@@ -61,12 +61,8 @@ for (i,θ) in enumerate(θRange)
 end
 
 # Load reference data (experiments from Technion)
-freqs_aoa0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/aeroelastic_freqs_aoa0.txt")
-freqs_aoa1_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/aeroelastic_freqs_aoa1.txt")
-freqs_aoa3_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/aeroelastic_freqs_aoa3.txt")
-freqs_aoa5_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/aeroelastic_freqs_aoa5.txt")
-freqs_aoa7_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/aeroelastic_freqs_aoa7.txt")
-freqs_aoa10_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/aeroelastic_freqs_aoa10.txt")
+# Columns: root pitch [deg], dynamic pressure [Pa], mode number, frequency [Hz]
+freqs_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/aeroelastic_freqs.csv", ','; header=true)
 
 ## Plots
 # Set paths
@@ -76,6 +72,7 @@ mkpath(absPath)
 
 # Plot configurations
 modeColors = cgrad(:rainbow, nModes, categorical=true)
+ρ = standard_atmosphere(0).ρ
 ts = 10
 fs = 16
 lfs = 8
@@ -91,19 +88,8 @@ scatter!([NaN], [NaN], ms=ms, msw=msw, mc=:white, msc=:black, label="Exp.")
 for (i,θ) in enumerate(θRange)
     for mode in 1:nModes
         plot!(URange, rads2Hz.(freqsOsc[i][mode,:]), c=modeColors[mode], lw=lw, alpha=0.1+0.9*i/length(θRange), label=false)
-        if i==1 && mode <= size(freqs_aoa0_ref,1)-1
-            scatter!(freqs_aoa0_ref[1,:], freqs_aoa0_ref[mode+1,:], ms=ms, msw=msw, mc=:white, msc=modeColors[mode], label=false)
-        elseif i==2 && mode <= size(freqs_aoa1_ref,1)-1
-            scatter!(freqs_aoa1_ref[1,:], freqs_aoa1_ref[mode+1,:], ms=ms, msw=msw, mc=:white, msc=modeColors[mode], label=false)
-        elseif i==3 && mode <= size(freqs_aoa3_ref,1)-1
-            scatter!(freqs_aoa3_ref[1,:], freqs_aoa3_ref[mode+1,:], ms=ms, msw=msw, mc=:white, msc=modeColors[mode], label=false)
-        elseif i==4 && mode <= size(freqs_aoa5_ref,1)-1
-            scatter!(freqs_aoa5_ref[1,:], freqs_aoa5_ref[mode+1,:], ms=ms, msw=msw, mc=:white, msc=modeColors[mode], label=false)
-        elseif i==5 && mode <= size(freqs_aoa7_ref,1)-1
-            scatter!(freqs_aoa7_ref[1,:], freqs_aoa7_ref[mode+1,:], ms=ms, msw=msw, mc=:white, msc=modeColors[mode], label=false)
-        elseif i==6 && mode <= size(freqs_aoa10_ref,1)-1
-            scatter!(freqs_aoa10_ref[1,:], freqs_aoa10_ref[mode+1,:], ms=ms, msw=msw, mc=:white, msc=modeColors[mode], label=false)      
-        end
+        rows = findall(r -> isapprox(r[1], rad2deg(θ), atol=1e-4) && r[3] == mode, eachrow(freqs_ref))
+        isempty(rows) || scatter!(sqrt.(2*freqs_ref[rows,2]/ρ), freqs_ref[rows,4], ms=ms, msw=msw, mc=:white, msc=modeColors[mode], label=false)
     end
 end
 plt_Vg = plot(xlabel="Airspeed [m/s]", ylabel="Damping Ratio", xlims=[0,101], ylims=[-0.2,0.1], xticks=vcat(0:10:100), tickfont=font(ts), guidefont=font(fs), legend=:topleft)

@@ -27,7 +27,7 @@ x1_0 = Array{Vector{Float64}}(undef,length(ΛRange))
 x2_0 = Array{Vector{Float64}}(undef,length(ΛRange))
 x3_0 = Array{Vector{Float64}}(undef,length(ΛRange))
 for (i,Λ) in enumerate(ΛRange)
-    model,_ = create_Pazy(upright=upright,sweepAngle=Λ)
+    model,_ = create_Pazy(sweepAngle=Λ,upright=false)
     wing = model.beams[1]
     x1_0[i] = vcat([vcat(wing.elements[e].assemblyData.r_n1[1],wing.elements[e].assemblyData.r_n2[1]) for e in 1:nElem]...)
     x2_0[i] = vcat([vcat(wing.elements[e].assemblyData.r_n1[2],wing.elements[e].assemblyData.r_n2[2]) for e in 1:nElem]...)
@@ -57,7 +57,7 @@ for (c,hasTipCorrection) in enumerate(hasTipCorrectionConfig)
                 # Display progress
                 println("Solving for configuration $c, Λ = $(round(Int,rad2deg(Λ))) deg, θ = $(round(Int,rad2deg(θ))) deg, U = $U m/s")
                 # Model
-                model,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,sweepAngle=Λ,pitchAngle=θ,airspeed=U,hasTipCorrection=hasTipCorrection)
+                model,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,sweepAngle=Λ,pitchAngle=θ,airspeed=U,hasTipCorrection=hasTipCorrection,upright=false,gravityVector=zeros(3))
                 # Create and solve problem
                 problem = create_SteadyProblem(model=model,x0=x0)
                 solve!(problem)
@@ -86,10 +86,14 @@ for (c,hasTipCorrection) in enumerate(hasTipCorrectionConfig)
 end
 
 # Load reference data (from AePW4 meetings)
-dispΛ0θ7U70_Sharpy = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/dispLambda0AoA7U70_Sharpy.txt")
-dispΛ10θ7U70_Sharpy = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/dispLambda10AoA7U70_Sharpy.txt")
-dispΛ20θ7U70_Sharpy = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/dispLambda20AoA7U70_Sharpy.txt")
-dispΛ30θ7U70_Sharpy = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/dispLambda30AoA7U70_Sharpy.txt")
+# Columns: source, sweep angle [deg], root pitch [deg], airspeed [m/s], normalized horizontal position, normalized vertical position
+deformed_shape, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/deformed_shape.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+dispΛ0θ7U70_Sharpy = select_ref(deformed_shape, [1=>"Sharpy", 2=>0, 3=>7, 4=>70], 5:6)
+dispΛ10θ7U70_Sharpy = select_ref(deformed_shape, [1=>"Sharpy", 2=>10, 3=>7, 4=>70], 5:6)
+dispΛ20θ7U70_Sharpy = select_ref(deformed_shape, [1=>"Sharpy", 2=>20, 3=>7, 4=>70], 5:6)
+dispΛ30θ7U70_Sharpy = select_ref(deformed_shape, [1=>"Sharpy", 2=>30, 3=>7, 4=>70], 5:6)
 
 ## Plots
 # Set paths
@@ -113,7 +117,7 @@ gr()
 # Deformed position at θ=7 deg, U=70 m/s
 plt_defPos = plot(xlabel="Normalized horizontal position", ylabel="Normalized vertical position", title=string("\$\\alpha_r=7^\\circ\$",", \$U=70\$ m/s"), xlims=[0,1], ylims=[0,0.8], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:topleft)
 plot!([NaN], [NaN], c=:black, lw=lw, ls=ls[1], label="No loss")
-plot!([NaN], [NaN], c=:black, lw=lw, ls=ls[2], label="VLM - deformed")
+plot!([NaN], [NaN], c=:black, lw=lw, ls=ls[2], label="VLM fit")
 scatter!([NaN], [NaN], c=:black, ms=ms, msw=msw, label="Sharpy (VLM)")
 for c in 1:length(hasTipCorrectionConfig)
     for i in eachindex(ΛRange)

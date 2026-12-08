@@ -131,14 +131,18 @@ HT_p1,HT_p2,HT_p3 = t -> HT_p(t)[1:3,:], t -> HT_p(t)[4:6,:], t -> HT_p(t)[7:9,:
 Ωdot1Analytical = t -> ΩdotAnalytical(t)[1]
 
 # Load reference data
-cnCFDLambda0_2 = readdlm(pkgdir(AeroBeams,"test","referenceData","timeVaryingFreestreamAndPitch", "cnCFDLambda0_2.txt"))
-cmCFDLambda0_2 = readdlm(pkgdir(AeroBeams,"test","referenceData","timeVaryingFreestreamAndPitch", "cmCFDLambda0_2.txt"))
-cnCFDLambda0_4 = readdlm(pkgdir(AeroBeams,"test","referenceData","timeVaryingFreestreamAndPitch", "cnCFDLambda0_4.txt"))
-cmCFDLambda0_4 = readdlm(pkgdir(AeroBeams,"test","referenceData","timeVaryingFreestreamAndPitch", "cmCFDLambda0_4.txt"))
-cnCFDLambda0_6 = readdlm(pkgdir(AeroBeams,"test","referenceData","timeVaryingFreestreamAndPitch", "cnCFDLambda0_6.txt"))
-cmCFDLambda0_6 = readdlm(pkgdir(AeroBeams,"test","referenceData","timeVaryingFreestreamAndPitch", "cmCFDLambda0_6.txt"))
-cnCFDLambda0_8 = readdlm(pkgdir(AeroBeams,"test","referenceData","timeVaryingFreestreamAndPitch", "cnCFDLambda0_8.txt"))
-cmCFDLambda0_8 = readdlm(pkgdir(AeroBeams,"test","referenceData","timeVaryingFreestreamAndPitch", "cmCFDLambda0_8.txt"))
+# Columns: quantity (cn_over_cn_qs: cn over its quasi-steady value, cm), normalized airspeed amplitude, normalized time t/T, value
+cfd_vs_t, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/timeVaryingFreestreamAndPitch/cfd_vs_t.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+cnCFDLambda0_2 = select_ref(cfd_vs_t, [1=>"cn_over_cn_qs", 2=>0.2], 3:4)
+cmCFDLambda0_2 = select_ref(cfd_vs_t, [1=>"cm", 2=>0.2], 3:4)
+cnCFDLambda0_4 = select_ref(cfd_vs_t, [1=>"cn_over_cn_qs", 2=>0.4], 3:4)
+cmCFDLambda0_4 = select_ref(cfd_vs_t, [1=>"cm", 2=>0.4], 3:4)
+cnCFDLambda0_6 = select_ref(cfd_vs_t, [1=>"cn_over_cn_qs", 2=>0.6], 3:4)
+cmCFDLambda0_6 = select_ref(cfd_vs_t, [1=>"cm", 2=>0.6], 3:4)
+cnCFDLambda0_8 = select_ref(cfd_vs_t, [1=>"cn_over_cn_qs", 2=>0.8], 3:4)
+cmCFDLambda0_8 = select_ref(cfd_vs_t, [1=>"cm", 2=>0.8], 3:4)
 
 cnCFD = Array{Matrix{Float64}}(undef,4)
 cmCFD = Array{Matrix{Float64}}(undef,4)

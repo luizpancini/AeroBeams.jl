@@ -97,17 +97,18 @@ for (ki,k) in enumerate(k2Range)
 end
 
 # Load reference data
-flutterSpeedVsTipLoadk0 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/SMW/flutterSpeedVsTipLoadk0.txt")
-flutterSpeedVsTipLoadk2 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/SMW/flutterSpeedVsTipLoadk2.txt")
-flutterSpeedVsTipDispk0 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/SMW/flutterSpeedVsTipDisp.txt")
-freqsVsTipOOP = readdlm(pkgdir(AeroBeams)*"/test/referenceData/SMW/freqsVsTipOOP.txt")
-
-# Adjust data for plots by padding matrices with NaN
-matrices = Dict(:freqsVsTipOOP => freqsVsTipOOP)
-for key in keys(matrices)
-    matrices[key] .= [x == "" ? NaN64 : x for x in matrices[key]]
-end
-freqsVsTipOOP = matrices[:freqsVsTipOOP]
+## Columns: wing pre-curvature k2 [1/m], tip load [N], flutter speed [m/s]
+flutterSpeedVsTipLoad, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/SMW/flutter_speed_vs_tip_load_k2.csv", ','; header=true)
+## Columns: quantity (flutter_speed_ms: flutter speed [m/s], flutter_freq_rads: flutter frequency [rad/s], flutter_speed_full_ms: flutter speed [m/s] of the complete curve), tip displacement [m], value
+flutter_vs_tip_disp, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/SMW/flutter_vs_tip_disp.csv", ','; header=true)
+## Columns: mode, tip OOP displacement [m], frequency [rad/s]
+freqsVsTipOOP_data, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/SMW/freqs_vs_tip_oop.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+flutterSpeedVsTipLoadk0 = select_ref(flutterSpeedVsTipLoad, [1=>0.0], 2:3)
+flutterSpeedVsTipLoadk2 = select_ref(flutterSpeedVsTipLoad, [1=>0.018], 2:3)
+flutterSpeedVsTipDispk0 = select_ref(flutter_vs_tip_disp, [1=>"flutter_speed_ms"], 2:3)
+freqsVsTipOOP = [select_ref(freqsVsTipOOP_data, [1=>mode], 2:3) for mode in 1:nModes]
 
 using Plots, ColorSchemes
 
@@ -168,7 +169,7 @@ for (i,F3) in enumerate(F3Range)
         end
         # Plot
         scatter!(tip_u3[1,i,:], [modeFrequencies[1,i,mode][1]], c=colorNow, shape=shapeNow, ms=ms, msw=msw, label=false)
-        plot!(freqsVsTipOOP[2*mode-1,:], freqsVsTipOOP[2*mode,:], c=modeColors[mode], lw=lw, ls=:dash, label=false)
+        plot!(freqsVsTipOOP[mode][1,:], freqsVsTipOOP[mode][2,:], c=modeColors[mode], lw=lw, ls=:dash, label=false)
     end
 end
 display(plt3)

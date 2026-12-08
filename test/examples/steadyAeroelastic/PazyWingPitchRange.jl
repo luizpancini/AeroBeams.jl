@@ -24,7 +24,7 @@ nElem,L,chord,referenceAxis,nodalPositions = geometrical_properties_Pazy(; mesh=
 
 ## Tip mass (for Avin et al.'s test 1, 0.01 kg, 40 mm behind the trailing-edge)
 tipMass = 0.01
-ηtipMass = [0; -chord*(1-referenceAxis)-0.04; 0]
+ηtipMass = [chord*(1-referenceAxis)+0.04; 0; 0]
 
 ## Strain gauge coordinates (the spar cs is 60 x 2.25 mm)
 SGelem = 3          # element number where the strain gauge is located (see Fig. 12 of https://doi.org/10.2514/1.J060621: FBG^1_3 is @ 127 mm spanwise, but wing root is at 32 mm -> actual spanwise position is 127 - 32 = 95 mm which is at the midpoint of element 3)
@@ -33,7 +33,7 @@ x3SG = 2.25e-3/2    # height: on top
 
 ## Root pitch angle [rad] and airspeed [m/s] ranges
 θRange = deg2rad.([3,5,7])
-URange = vcat(1e-3,1:1:60)
+URange = vcat(0:1:60)
 
 ## Initialize outputs
 problem = Array{SteadyProblem}(undef,length(θRange),length(URange))
@@ -64,8 +64,8 @@ for (i,θ) in enumerate(θRange)
         tipElemFinalAero = problem[i,j].loadstepHistory.aeroVariables[end][nElem]
         tipNodeFinalState = states[end][nElem].nodal
         tip_twist[i,j] = twist_angle(tipNodeFinalState.p2_b)
-        tip_OOP[i,j] = tipNodeFinalState.u2_b[3]
-        tip_IP[i,j] = -tipNodeFinalState.u2_b[2]
+        tip_OOP[i,j] = -tipNodeFinalState.u2[1]
+        tip_IP[i,j] = -tipNodeFinalState.u2[2]
         tip_AoA[i,j] = rad2deg(tipElemFinalAero.unsteadyKin.αₑ)
         ϵ11SG = states[end][SGelem].midpoint.γ[1]
         κ2SG = states[end][SGelem].midpoint.κ[2]
@@ -80,15 +80,21 @@ end
 # ### Post-processing
 # The post-processing begins by loading the reference data.
 ## Load reference data
-tip_u3VsU_rootPitch5_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3VsU_rootPitch5_UMNAST.txt")
-tip_u3VsU_rootPitch7_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3VsU_rootPitch7_UMNAST.txt")
-tip_thetaVsU_rootPitch5_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_thetaVsU_rootPitch5_UMNAST.txt")
-tip_thetaVsU_rootPitch7_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_thetaVsU_rootPitch7_UMNAST.txt")
-tip_u3Vsq_rootPitch3_ExpTest1 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3Vsq_rootPitch3_ExpTest1.txt")
-tip_u3Vsq_rootPitch5_ExpTest1 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3Vsq_rootPitch5_ExpTest1.txt")
-tip_u3Vsq_rootPitch7_ExpTest1 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3Vsq_rootPitch7_ExpTest1.txt")
-tip_thetaVsU_rootPitch5_Exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_thetaVsU_rootPitch5_Exp.txt")
-tip_thetaVsU_rootPitch7_Exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_thetaVsU_rootPitch7_Exp.txt")
+## Columns: source, quantity (tipOOP_pct: tip OOP displacement [% semispan], tipTwist_deg: tip twist [deg]), root pitch [deg], airspeed [m/s], value
+tip_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_vs_U.csv", ','; header=true)
+## Columns: test, root pitch [deg], dynamic pressure [Pa], tip OOP displacement [m]
+tip_u3_vs_q, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3_vs_q.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+tip_u3VsU_rootPitch5_UMNAST = select_ref(tip_vs_U, [1=>"UMNAST", 2=>"tipOOP_pct", 3=>5], 4:5)
+tip_u3VsU_rootPitch7_UMNAST = select_ref(tip_vs_U, [1=>"UMNAST", 2=>"tipOOP_pct", 3=>7], 4:5)
+tip_thetaVsU_rootPitch5_UMNAST = select_ref(tip_vs_U, [1=>"UMNAST", 2=>"tipTwist_deg", 3=>5], 4:5)
+tip_thetaVsU_rootPitch7_UMNAST = select_ref(tip_vs_U, [1=>"UMNAST", 2=>"tipTwist_deg", 3=>7], 4:5)
+tip_u3Vsq_rootPitch3_ExpTest1 = select_ref(tip_u3_vs_q, [1=>1, 2=>3], 3:4)
+tip_u3Vsq_rootPitch5_ExpTest1 = select_ref(tip_u3_vs_q, [1=>1, 2=>5], 3:4)
+tip_u3Vsq_rootPitch7_ExpTest1 = select_ref(tip_u3_vs_q, [1=>1, 2=>7], 3:4)
+tip_thetaVsU_rootPitch5_Exp = select_ref(tip_vs_U, [1=>"Exp", 2=>"tipTwist_deg", 3=>5], 4:5)
+tip_thetaVsU_rootPitch7_Exp = select_ref(tip_vs_U, [1=>"Exp", 2=>"tipTwist_deg", 3=>7], 4:5)
 #md nothing #hide
 
 #md # We can now plot the outputs for each of the root pitch angles, as a function of the dynamic pressure (tip out-of-plane displacement) and of the airspeed (the other outputs). The following experimental results were taken from Figure 33 of the paper by [Avin et al.](https://doi.org/10.2514/1.J060621). Note that the experimental twist angle was actually estimated by [Riso and Cesnik](https://arc.aiaa.org/doi/abs/10.2514/6.2023-0759) using the diffence between the leading- and trailing-edge out-of-plane displacements of [Avin et al.](https://doi.org/10.2514/1.J060621). The correlation with the experimental data and the reference numerical solution is very good.

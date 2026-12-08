@@ -68,9 +68,15 @@ for (i,λ) in enumerate(λRange)
 end
 
 # Load reference solutions
-trimAoAERef = readdlm(pkgdir(AeroBeams,"test","referenceData","cHALE", "trimAoAVsAirspeedElastic.txt"))
-trimAoARRef = readdlm(pkgdir(AeroBeams,"test","referenceData","cHALE", "trimAoAVsAirspeedRigid.txt"))
-trimDispRef = readdlm(pkgdir(AeroBeams,"test","referenceData","cHALE", "trimDispAtU25.txt"))
+# Columns: quantity (trimAoA_deg: trim root AoA [deg]), configuration (elastic or rigid), airspeed [m/s], value
+trim_aoa_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/cHALE/trim_aoa_vs_U.csv", ','; header=true)
+# Columns: spanwise length [m], vertical displacement [m] (deflected wingspan at U = 25 m/s)
+trim_disp_U25, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/cHALE/trim_disp_U25.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+trimAoAERef = select_ref(trim_aoa_vs_U, [1=>"trimAoA_deg", 2=>"elastic"], 3:4)
+trimAoARRef = select_ref(trim_aoa_vs_U, [1=>"trimAoA_deg", 2=>"rigid"], 3:4)
+trimDispRef = permutedims(Float64.(trim_disp_U25))
 
 ## Plots
 # Set paths

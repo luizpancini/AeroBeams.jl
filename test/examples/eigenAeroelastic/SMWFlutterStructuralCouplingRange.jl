@@ -64,9 +64,13 @@ for (i,Ψ) in enumerate(ΨRange)
 end
 
 # Load reference data
-flutterSpeedVsTipLoadΨ0 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterSpeedVsTipLoadPsi0_0.txt"))
-flutterSpeedVsTipLoadΨp02 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterSpeedVsTipLoadPsi0_2.txt"))
-flutterSpeedVsTipLoadΨm02 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterSpeedVsTipLoadPsi-0_2.txt"))
+# Columns: torsion / IP bending coupling factor Ψ, tip load [N], flutter speed [m/s]
+flutterSpeedVsTipLoadΨ, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW","flutter_speed_vs_tip_load_psi.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+flutterSpeedVsTipLoadΨ0 = select_ref(flutterSpeedVsTipLoadΨ, [1=>0.0], 2:3)
+flutterSpeedVsTipLoadΨp02 = select_ref(flutterSpeedVsTipLoadΨ, [1=>0.2], 2:3)
+flutterSpeedVsTipLoadΨm02 = select_ref(flutterSpeedVsTipLoadΨ, [1=>-0.2], 2:3)
 
 ## Plots
 # Set paths

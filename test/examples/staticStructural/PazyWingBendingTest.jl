@@ -13,7 +13,7 @@ for (i,m) in enumerate(mRange)
     # Display progress
     println("Solving for tip mass = $m kg")
     # Create model with current tip mass at the trailing-edge
-    PazyWingBendingTest,_ = create_Pazy(upright=false,aeroSolver=QuasiSteady(),tipMasses=[m],ηtipMasses=[[0; -chord*(1-referenceAxis); 0]],tipMassesInertias=[zeros(3,3)])
+    PazyWingBendingTest,_ = create_Pazy(upright=false,aeroSolver=QuasiSteady(),tipMasses=[m],ηtipMasses=[[chord*(1-referenceAxis); 0; 0]],tipMassesInertias=[zeros(3,3)])
     # Create and solve problem
     problem[i] = create_SteadyProblem(model=PazyWingBendingTest,systemSolver=create_NLsolver())
     solve!(problem[i])
@@ -24,8 +24,12 @@ for (i,m) in enumerate(mRange)
 end
 
 # Load reference data
-u3Exp = readdlm(pkgdir(AeroBeams,"test","referenceData","Pazy", "bending_u3VsMass_Exp.txt"))
-u3UMNAST = readdlm(pkgdir(AeroBeams,"test","referenceData","Pazy", "bending_u3VsMass_UMNAST.txt"))
+## Columns: source, test, tip mass [kg], tip OOP displacement [% semispan], tip twist [deg]
+torsion_bending_tests, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/torsion_bending_tests.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u3Exp = select_ref(torsion_bending_tests, [1=>"Exp", 2=>"bending"], [3,4])
+u3UMNAST = select_ref(torsion_bending_tests, [1=>"UMNAST", 2=>"bending"], [3,4])
 
 ## Plots
 # Set paths

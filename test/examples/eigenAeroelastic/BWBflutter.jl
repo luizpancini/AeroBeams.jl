@@ -95,11 +95,18 @@ end
 
 # We can load the reference solution found with the University of Michigan's Nonlinear Aeroelastic Simulation Tool (UM/NAST) in its 2024 version (not the version in Su's thesis).
 ## Load reference data
-trimAoARef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/trimAoA.txt")
-trimThrustRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/trimThrust.txt")
-trimδRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/trimDelta.txt")
-freqsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/freqs.txt")
-dampsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/damps.txt")
+## Columns: quantity (trimAoA_deg: trim root AoA [deg], trimThrust_N: trim thrust [N], trimDelta_deg: trim elevator deflection [deg]), airspeed [m/s], value
+trim_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/trim_vs_U.csv", ','; header=true)
+## Columns: mode, airspeed [m/s], frequency [Hz], damping [1/s]
+aeroelastic_roots, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/aeroelastic_roots.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+trimAoARef = select_ref(trim_vs_U, [1=>"trimAoA_deg"], 2:3)
+trimThrustRef = select_ref(trim_vs_U, [1=>"trimThrust_N"], 2:3)
+trimδRef = select_ref(trim_vs_U, [1=>"trimDelta_deg"], 2:3)
+## Frequencies and dampings: first row is the airspeed, the next rows are those of modes 1 to 8
+freqsRef = vcat(select_ref(aeroelastic_roots, [1=>1], 2:2), [select_ref(aeroelastic_roots, [1=>m], 3:3) for m in 1:8]...)
+dampsRef = vcat(select_ref(aeroelastic_roots, [1=>1], 2:2), [select_ref(aeroelastic_roots, [1=>m], 4:4) for m in 1:8]...)
 #md nothing #hide
 
 #md # We are ready to plot the results. The following plots show the trim root angle of attack, motor thrust and elevator deflection as functions of the airspeed. The correlation with the reference solution is very good, except for the thrust. This difference arises because of the way in which the airfoil tangential force is computed when a flap deflection is present: either as proportional to the total normal force, which includes the flap-induced component (in AeroBeams), or proportional to the effective angle of attack (in UM/NAST).

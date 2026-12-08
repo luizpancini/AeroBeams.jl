@@ -80,7 +80,11 @@ for (i,θ) in enumerate(θRange)
 end
 
 # Load reference data (from AePW4 meetings)
-dispΛ20θ7U70_Sharpy = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/dispLambda20AoA7U70_Sharpy.txt")
+# Columns: source, sweep angle [deg], root pitch [deg], airspeed [m/s], normalized horizontal position, normalized vertical position
+deformed_shape, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/deformed_shape.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+dispΛ20θ7U70_Sharpy = select_ref(deformed_shape, [1=>"Sharpy", 2=>20, 3=>7, 4=>70], 5:6)
 
 ## Plots
 # Set paths

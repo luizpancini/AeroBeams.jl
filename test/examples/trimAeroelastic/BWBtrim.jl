@@ -45,9 +45,13 @@ for (i,U) in enumerate(URange)
 end
 
 # Load reference solution
-trimAoARef = readdlm(pkgdir(AeroBeams,"test","referenceData","BWB", "trimAoA.txt"))
-trimThrustRef = readdlm(pkgdir(AeroBeams,"test","referenceData","BWB", "trimThrust.txt"))
-trimδRef = readdlm(pkgdir(AeroBeams,"test","referenceData","BWB", "trimDelta.txt"))
+# Columns: quantity (trimAoA_deg: trim root AoA [deg], trimThrust_N: trim thrust [N], trimDelta_deg: trim elevator deflection [deg]), airspeed [m/s], value
+trim_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/trim_vs_U.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+trimAoARef = select_ref(trim_vs_U, [1=>"trimAoA_deg"], 2:3)
+trimThrustRef = select_ref(trim_vs_U, [1=>"trimThrust_N"], 2:3)
+trimδRef = select_ref(trim_vs_U, [1=>"trimDelta_deg"], 2:3)
 
 ## Plots
 # Set paths

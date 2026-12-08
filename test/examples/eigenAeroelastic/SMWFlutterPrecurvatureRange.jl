@@ -82,8 +82,12 @@ for (i,k2) in enumerate(k2Range)
 end
 
 # Load reference data
-flutterSpeedVsTipLoadk0 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterSpeedVsTipLoadk0.txt"))
-flutterSpeedVsTipLoadk2 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterSpeedVsTipLoadk2.txt"))
+# Columns: wing pre-curvature k2 [1/m], tip load [N], flutter speed [m/s]
+flutterSpeedVsTipLoad, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW","flutter_speed_vs_tip_load_k2.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+flutterSpeedVsTipLoadk0 = select_ref(flutterSpeedVsTipLoad, [1=>0.0], 2:3)
+flutterSpeedVsTipLoadk2 = select_ref(flutterSpeedVsTipLoad, [1=>0.018], 2:3)
 
 ## Plots
 # Set paths

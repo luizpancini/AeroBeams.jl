@@ -12,14 +12,8 @@ airfoil = deepcopy(FlatPlate)
 # Pitch angle [rad]
 θ = deg2rad(7)
 
-# Gravity
-g = 0
-
-# Flag for small angles approximation
-smallAngles = true
-
 # Fixed geometrical and discretization properties
-nElem,L,chord,referenceAxis = geometrical_properties_Pazy()
+nElem,L,chord,referenceAxis,_ = geometrical_properties_Pazy()
 
 # Number of modes to track
 nModes = 5
@@ -40,7 +34,7 @@ for (i,U) in enumerate(URange)
     # Display progress
     println("Solving for U = $U m/s")
     # Model
-    PazyWingFreqsEvolution,_ = create_Pazy(aeroSolver=aeroSolver,airfoil=airfoil,pitchAngle=θ,airspeed=U,gravityVector=[0,0,-g],smallAngles=smallAngles)
+    PazyWingFreqsEvolution,_ = create_Pazy(aeroSolver=aeroSolver,airfoil=airfoil,pitchAngle=θ,airspeed=U,gravityVector=zeros(3))
     # Create and solve problem
     problem = create_EigenProblem(model=PazyWingFreqsEvolution,eigenmethod=eigenmethod,nev=nev,x0=x0)
     solve!(problem)
@@ -62,8 +56,9 @@ rads2Hz!(freqs)
 freqsOsc,dampsOsc,_ = filter_tracked_modes(freqs,damps; fmin=eps(), maxTracks=nModes)
 
 # Load reference data
-freqsVsU_alpha7 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/freqsVsU_alpha7.txt")
-freqsVsDisp_alpha7 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/freqsVsDisp_alpha7.txt")
+# Columns: branch, airspeed [m/s] or tip OOP displacement [% semispan], frequency [Hz]
+freqsVsU_alpha7, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/freqs_vs_U_alpha7.csv", ','; header=true)
+freqsVsDisp_alpha7, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/freqs_vs_disp_alpha7.csv", ','; header=true)
 
 ## Plots
 # Set paths
@@ -87,7 +82,7 @@ plot!([NaN], [NaN], c=:black, lw=lw, label="AeroBeams")
 plot!([NaN], [NaN], c=:black, lw=lw, ls=:dash, label="Riso & Cesnik (2023)")
 for mode in 1:nModes
     plot!(URange, freqsOsc[mode,:], c=modeColors[mode], lw=lw, label=false)
-    plot!(freqsVsU_alpha7[1,:], freqsVsU_alpha7[2,:], lw=lw, ls=:dash, c=:black, label=false)
+    plot!(freqsVsU_alpha7[:,2], freqsVsU_alpha7[:,3], group=freqsVsU_alpha7[:,1], lw=lw, ls=:dash, c=:black, label=false)
 end
 display(pltU)
 savefig(string(absPath,"/PazyWingFreqsEvolution_U.pdf"))
@@ -98,7 +93,7 @@ plot!([NaN], [NaN], c=:black, lw=lw, label="AeroBeams")
 plot!([NaN], [NaN], c=:black, lw=lw, ls=:dash, label="Riso & Cesnik (2023)")
 for mode in 1:nModes
     plot!(tipOOP*100/L, freqsOsc[mode,:], c=modeColors[mode], lw=lw, label=false)
-    plot!(freqsVsDisp_alpha7[1,:], freqsVsDisp_alpha7[2,:], lw=lw, ls=:dash, c=:black, label=false)
+    plot!(freqsVsDisp_alpha7[:,2], freqsVsDisp_alpha7[:,3], group=freqsVsDisp_alpha7[:,1], lw=lw, ls=:dash, c=:black, label=false)
 end
 display(pltDisp)
 savefig(string(absPath,"/PazyWingFreqsEvolution_disp.pdf"))

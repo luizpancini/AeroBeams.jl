@@ -73,19 +73,27 @@ for (i,θ) in enumerate(θRange)
 end
 
 # Load reference data
-flutterSpeedRef = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterSpeedVsRootAoA.txt"))
-flutterFreqRef = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterFreqVsRootAoA.txt"))
-flutterTipDispRef = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterTipDispVsRootAoA.txt"))
-speedVsDispRootAoA0 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "speedVsDispRootAoA0_0.txt"))
-speedVsDispRootAoA05 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "speedVsDispRootAoA0_5.txt"))
-speedVsDispRootAoA1 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "speedVsDispRootAoA1_0.txt"))
-speedVsDispRootAoA2 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "speedVsDispRootAoA2_0.txt"))
-freqVsSpeedRootAoA2 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "V-f-RootAoA2.txt"))
-dampVsSpeedRootAoA2 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "V-g-RootAoA2.txt"))
-freqVsSpeedRootAoA3 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "V-f-RootAoA3.txt"))
-dampVsSpeedRootAoA3 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "V-g-RootAoA3.txt"))
-freqVsSpeedRootAoA5 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "V-f-RootAoA5.txt"))
-dampVsSpeedRootAoA5 = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "V-g-RootAoA5.txt"))
+# Columns: quantity (flutter_speed_ms: flutter speed [m/s], flutter_freq_rads: flutter frequency [rad/s], flutter_tip_disp_m: flutter tip displacement [m]), root pitch [deg], value
+flutter_vs_root_aoa, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW","flutter_vs_root_aoa.csv"), ','; header=true)
+# Columns: root pitch [deg], tip displacement [m], airspeed [m/s]
+speed_vs_tip_disp, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW","speed_vs_tip_disp.csv"), ','; header=true)
+# Columns: quantity (freq_rads: frequency [rad/s], damping_1s: damping [1/s]), root pitch [deg], airspeed [m/s], value
+freq_damping_vs_U, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW","freq_damping_vs_U.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+flutterSpeedRef = select_ref(flutter_vs_root_aoa, [1=>"flutter_speed_ms"], 2:3)
+flutterFreqRef = select_ref(flutter_vs_root_aoa, [1=>"flutter_freq_rads"], 2:3)
+flutterTipDispRef = select_ref(flutter_vs_root_aoa, [1=>"flutter_tip_disp_m"], 2:3)
+speedVsDispRootAoA0 = select_ref(speed_vs_tip_disp, [1=>0.0], 2:3)
+speedVsDispRootAoA05 = select_ref(speed_vs_tip_disp, [1=>0.5], 2:3)
+speedVsDispRootAoA1 = select_ref(speed_vs_tip_disp, [1=>1.0], 2:3)
+speedVsDispRootAoA2 = select_ref(speed_vs_tip_disp, [1=>2.0], 2:3)
+freqVsSpeedRootAoA2 = select_ref(freq_damping_vs_U, [1=>"freq_rads", 2=>2], 3:4)
+dampVsSpeedRootAoA2 = select_ref(freq_damping_vs_U, [1=>"damping_1s", 2=>2], 3:4)
+freqVsSpeedRootAoA3 = select_ref(freq_damping_vs_U, [1=>"freq_rads", 2=>3], 3:4)
+dampVsSpeedRootAoA3 = select_ref(freq_damping_vs_U, [1=>"damping_1s", 2=>3], 3:4)
+freqVsSpeedRootAoA5 = select_ref(freq_damping_vs_U, [1=>"freq_rads", 2=>5], 3:4)
+dampVsSpeedRootAoA5 = select_ref(freq_damping_vs_U, [1=>"damping_1s", 2=>5], 3:4)
 
 ## Plots
 # Set paths

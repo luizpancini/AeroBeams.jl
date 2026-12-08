@@ -63,25 +63,13 @@ for (i,Λ) in enumerate(ΛRange)
 end
 
 # Load reference data
-flare10_mode1_damp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare10_mode1_damp.txt")
-flare10_mode2_damp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare10_mode2_damp.txt")
-flare10_mode1_freq = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare10_mode1_freq.txt")
-flare10_mode2_freq = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare10_mode2_freq.txt")
-
-flare15_mode1_damp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare15_mode1_damp.txt")
-flare15_mode2_damp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare15_mode2_damp.txt")
-flare15_mode1_freq = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare15_mode1_freq.txt")
-flare15_mode2_freq = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare15_mode2_freq.txt")
-
-flare20_mode1_damp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare20_mode1_damp.txt")
-flare20_mode2_damp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare20_mode2_damp.txt")
-flare20_mode1_freq = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare20_mode1_freq.txt")
-flare20_mode2_freq = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterFlareRangeURange/flare20_mode2_freq.txt")
-
+## Columns: flare angle [deg], quantity (freq_Hz: frequency [Hz], damping_ratio: damping ratio), mode, airspeed [m/s], value
+flutter_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaseline/flutter_vs_U_flare.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 healy = [
-    (f1=flare10_mode1_freq, f2=flare10_mode2_freq, d1=flare10_mode1_damp, d2=flare10_mode2_damp),
-    (f1=flare15_mode1_freq, f2=flare15_mode2_freq, d1=flare15_mode1_damp, d2=flare15_mode2_damp),
-    (f1=flare20_mode1_freq, f2=flare20_mode2_freq, d1=flare20_mode1_damp, d2=flare20_mode2_damp),
+    (f1=select_ref(flutter_vs_U, [1=>Λ, 2=>"freq_Hz", 3=>1], 4:5), f2=select_ref(flutter_vs_U, [1=>Λ, 2=>"freq_Hz", 3=>2], 4:5), d1=select_ref(flutter_vs_U, [1=>Λ, 2=>"damping_ratio", 3=>1], 4:5), d2=select_ref(flutter_vs_U, [1=>Λ, 2=>"damping_ratio", 3=>2], 4:5))
+    for Λ in (10,15,20)
 ]
 
 ## Plots

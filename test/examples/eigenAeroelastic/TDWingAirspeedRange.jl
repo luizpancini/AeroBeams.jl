@@ -53,15 +53,22 @@ for (i,θ) in enumerate(θRange)
 end
 
 # Load reference solutions
-u3_1deg_exp = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "u3_1deg_exp.txt"))
-u3_1deg_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "u3_1deg_num.txt"))
-u3_2_2deg_exp = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "u3_2_2deg_exp.txt"))
-u3_2_2deg_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "u3_2_2deg_num.txt"))
-th_1deg_exp = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "th_1deg_exp.txt"))
-th_1deg_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "th_1deg_num.txt"))
-th_2_2deg_exp = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "th_2_2deg_exp.txt"))
-th_2_2deg_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "th_2_2deg_num.txt"))
-freqs_ref = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "freqs.txt"))
+# Columns: source (Exp or Num), quantity (tipU3_m: tip flapwise displacement [m], tipTwist_deg: tip twist [deg]), root angle [deg], airspeed [m/s], value
+tip_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/TDWing/aeroelastic_tip_vs_U.csv", ','; header=true)
+# Columns: root angle [deg], mode (1: flapwise bending, 2: chordwise bending, 4: torsion), airspeed [m/s], frequency [Hz]
+aeroelastic_freqs, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/TDWing/aeroelastic_freqs.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u3_1deg_exp = select_ref(tip_vs_U, [1=>"Exp", 2=>"tipU3_m", 3=>1], 4:5)
+u3_1deg_num = select_ref(tip_vs_U, [1=>"Num", 2=>"tipU3_m", 3=>1], 4:5)
+u3_2_2deg_exp = select_ref(tip_vs_U, [1=>"Exp", 2=>"tipU3_m", 3=>2.2], 4:5)
+u3_2_2deg_num = select_ref(tip_vs_U, [1=>"Num", 2=>"tipU3_m", 3=>2.2], 4:5)
+th_1deg_exp = select_ref(tip_vs_U, [1=>"Exp", 2=>"tipTwist_deg", 3=>1], 4:5)
+th_1deg_num = select_ref(tip_vs_U, [1=>"Num", 2=>"tipTwist_deg", 3=>1], 4:5)
+th_2_2deg_exp = select_ref(tip_vs_U, [1=>"Exp", 2=>"tipTwist_deg", 3=>2.2], 4:5)
+th_2_2deg_num = select_ref(tip_vs_U, [1=>"Num", 2=>"tipTwist_deg", 3=>2.2], 4:5)
+# Frequencies: first row is the airspeed, the next rows are those of modes 1, 2 and 4
+freqs_ref = vcat(select_ref(aeroelastic_freqs, [1=>1, 2=>1], 3:3), [select_ref(aeroelastic_freqs, [1=>1, 2=>m], 4:4) for m in [1,2,4]]...)
 
 ## Plots
 # Set paths

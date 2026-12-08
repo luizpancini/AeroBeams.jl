@@ -64,12 +64,10 @@ for (i,Λ) in enumerate(ΛRange)
 end
 
 # Load reference data (from AePW4 meetings)
-undef_damp_Lambda0_NastranTechnion = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/undef_damp_Lambda0_NastranTechnion.txt")
-undef_damp_Lambda20_NastranTechnion = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/undef_damp_Lambda20_NastranTechnion.txt")
-undef_damp_Lambda30_NastranTechnion = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/undef_damp_Lambda30_NastranTechnion.txt")
-undef_freq_Lambda0_NastranTechnion = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/undef_freq_Lambda0_NastranTechnion.txt")
-undef_freq_Lambda20_NastranTechnion = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/undef_freq_Lambda20_NastranTechnion.txt")
-undef_freq_Lambda30_NastranTechnion = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/undef_freq_Lambda30_NastranTechnion.txt")
+# Columns: sweep angle [deg], quantity (freq_Hz: frequency [Hz], damp_g: structural damping g), mode number, airspeed [m/s], value
+undef_modal, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/undef_modal.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 
 ## Plots
 # Set paths
@@ -98,36 +96,18 @@ for (i,Λ) in enumerate(ΛRange)
     for mode in 1:nModes
         plot!(URange, rads2Hz(freqsOsc[i][mode,:]), c=modeColors[mode], lw=lw, label=false)
     end
-    if i == 1
-        scatter!(undef_freq_Lambda0_NastranTechnion[1,1:46],undef_freq_Lambda0_NastranTechnion[2,1:46], c=modeColors[1], ms=ms, msw=msw, label=false)
-        scatter!(undef_freq_Lambda0_NastranTechnion[1,48:93],undef_freq_Lambda0_NastranTechnion[2,48:93], c=modeColors[2], ms=ms, msw=msw, label=false)
-        scatter!(undef_freq_Lambda0_NastranTechnion[1,95:end],undef_freq_Lambda0_NastranTechnion[2,95:end], c=modeColors[3], ms=ms, msw=msw, label=false)
-    elseif i == 3
-        scatter!(undef_freq_Lambda20_NastranTechnion[1,1:31],undef_freq_Lambda20_NastranTechnion[2,1:31], c=modeColors[1], ms=ms, msw=msw, label=false)
-        scatter!(undef_freq_Lambda20_NastranTechnion[1,33:63],undef_freq_Lambda20_NastranTechnion[2,33:63], c=modeColors[2], ms=ms, msw=msw, label=false)
-        scatter!(undef_freq_Lambda20_NastranTechnion[1,65:end],undef_freq_Lambda20_NastranTechnion[2,65:end], c=modeColors[3], ms=ms, msw=msw, label=false)
-    elseif i == 4
-        scatter!(undef_freq_Lambda30_NastranTechnion[1,1:31],undef_freq_Lambda30_NastranTechnion[2,1:31], c=modeColors[1], ms=ms, msw=msw, label=false)    
-        scatter!(undef_freq_Lambda30_NastranTechnion[1,33:63],undef_freq_Lambda30_NastranTechnion[2,33:63], c=modeColors[2], ms=ms, msw=msw, label=false)  
-        scatter!(undef_freq_Lambda30_NastranTechnion[1,65:end],undef_freq_Lambda30_NastranTechnion[2,65:end], c=modeColors[3], ms=ms, msw=msw, label=false)  
+    for mode in 1:nModes
+        ref = select_ref(undef_modal, [1=>round(Int,rad2deg(Λ)), 2=>"freq_Hz", 3=>mode], 4:5)
+        scatter!(ref[1,:], ref[2,:], c=modeColors[mode], ms=ms, msw=msw, label=false)
     end
     plt_Vg = plot(xlabel="Airspeed [m/s]", ylabel="Damping Ratio", xlims=[0,100], ylims=[-0.15,0.075], xticks=0:10:100, yticks=-0.1:0.05:0.1, tickfont=font(ts), guidefont=font(fs))
     plot!(URange, zeros(length(URange)), c=:black, lw=lw, ls=:dash, label=false)
     for mode in 1:nModes
         plot!(URange, dampsOsc[i][mode,:]./freqsOsc[i][mode,:], c=modeColors[mode], lw=lw, label=false)
     end
-    if i == 1
-        scatter!(undef_damp_Lambda0_NastranTechnion[1,1:6],undef_damp_Lambda0_NastranTechnion[2,1:6]/2, c=modeColors[1], ms=ms, msw=msw, label=false)
-        scatter!(undef_damp_Lambda0_NastranTechnion[1,8:37],undef_damp_Lambda0_NastranTechnion[2,8:37]/2, c=modeColors[2], ms=ms, msw=msw, label=false)
-        scatter!(undef_damp_Lambda0_NastranTechnion[1,39:end],undef_damp_Lambda0_NastranTechnion[2,39:end]/2, c=modeColors[3], ms=ms, msw=msw, label=false)
-    elseif i == 3
-        scatter!(undef_damp_Lambda20_NastranTechnion[1,1:4],undef_damp_Lambda20_NastranTechnion[2,1:4]/2, c=modeColors[1], ms=ms, msw=msw, label=false)
-        scatter!(undef_damp_Lambda20_NastranTechnion[1,6:33],undef_damp_Lambda20_NastranTechnion[2,6:33]/2, c=modeColors[2], ms=ms, msw=msw, label=false)
-        scatter!(undef_damp_Lambda20_NastranTechnion[1,35:end],undef_damp_Lambda20_NastranTechnion[2,35:end]/2, c=modeColors[3], ms=ms, msw=msw, label=false)
-    elseif i == 4
-        scatter!(undef_damp_Lambda30_NastranTechnion[1,1:5],undef_damp_Lambda30_NastranTechnion[2,1:5]/2, c=modeColors[1], ms=ms, msw=msw, label=false)    
-        scatter!(undef_damp_Lambda30_NastranTechnion[1,6:36],undef_damp_Lambda30_NastranTechnion[2,6:36]/2, c=modeColors[2], ms=ms, msw=msw, label=false) 
-        scatter!(undef_damp_Lambda30_NastranTechnion[1,38:end],undef_damp_Lambda30_NastranTechnion[2,38:end]/2, c=modeColors[3], ms=ms, msw=msw, label=false) 
+    for mode in 1:nModes
+        ref = select_ref(undef_modal, [1=>round(Int,rad2deg(Λ)), 2=>"damp_g", 3=>mode], 4:5)
+        scatter!(ref[1,:], ref[2,:]/2, c=modeColors[mode], ms=ms, msw=msw, label=false)
     end
     annotate!([30],[0.05], text("\$\\Lambda=$Λstr ^\\circ\$", 30, :black))
     plt_Vgf = plot(plt_Vf,plt_Vg, layout=(2,1))

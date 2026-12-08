@@ -17,10 +17,10 @@ tf = 1.0
 F₀ = 1.0
 F = t -> ifelse(t>=Δt, F₀, 0.0)
 axialForce = create_BC(name="axialForce",beam=beam,node=nElem+1,conditions=Dict(:F1A=>t->F(t)))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-axialTractionCantilever = create_Model(name="axialTractionCantilever",beams=[beam],BCs=[clamp,axialForce])
+axialTractionCantilever = create_Model(name="axialTractionCantilever",beams=[beam],BCs=[clampBC,axialForce])
 
 # System solver
 systemSolver = create_NewtonRaphson()
@@ -49,8 +49,12 @@ u1_10 = vcat([vcat(states[ind_t_10][i].nodal.u1[1], states[ind_t_10][i].nodal.u2
 
 # Load reference solution (by Reddy)
 x1_ref = collect(LinRange(0,L,21))
-u1_08_ref = vec(readdlm(pkgdir(AeroBeams,"test","referenceData","axialTractionCantilever", "t08.txt")))
-u1_10_ref = vec(readdlm(pkgdir(AeroBeams,"test","referenceData","axialTractionCantilever", "t10.txt")))
+# Columns: time [s], axial displacement u1 [mm] (at the 21 equally spaced stations x1_ref)
+data, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","axialTractionCantilever","u1_vs_x1.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u1_08_ref = vec(select_ref(data, [1=>0.8], 2:2))
+u1_10_ref = vec(select_ref(data, [1=>1.0], 2:2))
 
 ## Plots
 # Set paths

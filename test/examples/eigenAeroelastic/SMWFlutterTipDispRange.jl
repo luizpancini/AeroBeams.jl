@@ -76,9 +76,13 @@ for (j,F3) in enumerate(F3Range)
 end
 
 # Load reference data
-flutterSpeedRef = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterSpeedVsTipDisp.txt"))
-flutterFreqRef = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterFreqVsTipDisp.txt"))
-flutterSpeedVsDispRef = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW", "flutterSpeedVsTipDispFull.txt"))
+# Columns: quantity (flutter_speed_ms: flutter speed [m/s], flutter_freq_rads: flutter frequency [rad/s], flutter_speed_full_ms: flutter speed [m/s] of the complete curve), tip displacement [m], value
+flutter_vs_tip_disp, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","SMW","flutter_vs_tip_disp.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+flutterSpeedRef = select_ref(flutter_vs_tip_disp, [1=>"flutter_speed_ms"], 2:3)
+flutterFreqRef = select_ref(flutter_vs_tip_disp, [1=>"flutter_freq_rads"], 2:3)
+flutterSpeedVsDispRef = select_ref(flutter_vs_tip_disp, [1=>"flutter_speed_full_ms"], 2:3)
 
 ## Plots
 # Set paths

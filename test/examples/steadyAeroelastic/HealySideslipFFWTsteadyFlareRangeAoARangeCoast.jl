@@ -89,12 +89,16 @@ for (i,Λ) in enumerate(ΛRange)
 end
 
 # Load reference data
-flare10_exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealySideslipFFWTsteadyFlareRangeAoARangeCoast/flare10_exp.txt")
-flare10_num = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealySideslipFFWTsteadyFlareRangeAoARangeCoast/flare10_num.txt")
-flare20_exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealySideslipFFWTsteadyFlareRangeAoARangeCoast/flare20_exp.txt")
-flare20_num = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealySideslipFFWTsteadyFlareRangeAoARangeCoast/flare20_num.txt")
-flare30_exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealySideslipFFWTsteadyFlareRangeAoARangeCoast/flare30_exp.txt")
-flare30_num = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealySideslipFFWTsteadyFlareRangeAoARangeCoast/flare30_num.txt")
+# Columns: source (exp: experimental, num: numerical), flare angle [deg], root pitch [deg], coast angle [deg]
+coast_vs_rootPitch, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealySideslip/coast_vs_rootPitch_flareRange.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+flare10_exp = select_ref(coast_vs_rootPitch, [1=>"exp", 2=>10], 3:4)
+flare10_num = select_ref(coast_vs_rootPitch, [1=>"num", 2=>10], 3:4)
+flare20_exp = select_ref(coast_vs_rootPitch, [1=>"exp", 2=>20], 3:4)
+flare20_num = select_ref(coast_vs_rootPitch, [1=>"num", 2=>20], 3:4)
+flare30_exp = select_ref(coast_vs_rootPitch, [1=>"exp", 2=>30], 3:4)
+flare30_num = select_ref(coast_vs_rootPitch, [1=>"num", 2=>30], 3:4)
 
 ## Plots
 # Set paths

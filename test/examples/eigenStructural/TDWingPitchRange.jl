@@ -46,17 +46,21 @@ freqs,_ = mode_tracking(eigensols)
 freqs,_ = filter_tracked_modes(rads2Hz.(freqs); fmin=eps(), maxTracks=nModes)
 
 # Load reference solutions
-u2_exp = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "u2_exp.txt"))
-u3_exp = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "u3_exp.txt"))
-th_exp = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "th_exp.txt"))
-u2_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "u2_num.txt"))
-u3_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "u3_num.txt"))
-th_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "th_num.txt"))
-freqs_exp = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "freqs_exp.txt"))
-freq1_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "freq1_num.txt"))
-freq2_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "freq2_num.txt"))
-freq4_num = readdlm(pkgdir(AeroBeams,"test","referenceData","TDWing", "freq4_num.txt"))
-freqs_num = [freq1_num, freq2_num, freq4_num]
+# Columns: source (Exp or Num), quantity (tipU3_m: tip flapwise displacement [m], tipU2_m: tip chordwise displacement [m], tipTwist_deg: tip twist [deg]), root angle [deg], value
+tip_vs_root_angle, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/TDWing/structural_tip_vs_root_angle.csv", ','; header=true)
+# Columns: source (Exp or Num), mode (1: flapwise bending, 2: chordwise bending, 4: torsion), root angle [deg], frequency [Hz]
+structural_freqs, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/TDWing/structural_freqs.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u2_exp = select_ref(tip_vs_root_angle, [1=>"Exp", 2=>"tipU2_m"], 3:4)
+u3_exp = select_ref(tip_vs_root_angle, [1=>"Exp", 2=>"tipU3_m"], 3:4)
+th_exp = select_ref(tip_vs_root_angle, [1=>"Exp", 2=>"tipTwist_deg"], 3:4)
+u2_num = select_ref(tip_vs_root_angle, [1=>"Num", 2=>"tipU2_m"], 3:4)
+u3_num = select_ref(tip_vs_root_angle, [1=>"Num", 2=>"tipU3_m"], 3:4)
+th_num = select_ref(tip_vs_root_angle, [1=>"Num", 2=>"tipTwist_deg"], 3:4)
+# Experimental frequencies: first row is the root angle, the next rows are those of modes 1, 2 and 4
+freqs_exp = vcat(select_ref(structural_freqs, [1=>"Exp", 2=>1], 3:3), [select_ref(structural_freqs, [1=>"Exp", 2=>m], 4:4) for m in [1,2,4]]...)
+freqs_num = [select_ref(structural_freqs, [1=>"Num", 2=>m], 3:4) for m in [1,2,4]]
 
 ## Plots
 # Set paths

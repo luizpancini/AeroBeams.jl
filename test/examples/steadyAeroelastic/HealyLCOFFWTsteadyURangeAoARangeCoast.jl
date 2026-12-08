@@ -91,14 +91,18 @@ for (i,θ) in enumerate(θRange)
 end
 
 # Load reference data
-aoa_25_exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyLCOFFWTsteadyURangeAoARangeCoast/aoa_2.5_exp.txt")
-aoa_50_exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyLCOFFWTsteadyURangeAoARangeCoast/aoa_5.0_exp.txt")
-aoa_75_exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyLCOFFWTsteadyURangeAoARangeCoast/aoa_7.5_exp.txt")
-aoa_10_exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyLCOFFWTsteadyURangeAoARangeCoast/aoa_10.0_exp.txt")
-aoa_25_num = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyLCOFFWTsteadyURangeAoARangeCoast/aoa_2.5_num.txt")
-aoa_50_num = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyLCOFFWTsteadyURangeAoARangeCoast/aoa_5.0_num.txt")
-aoa_75_num = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyLCOFFWTsteadyURangeAoARangeCoast/aoa_7.5_num.txt")
-aoa_10_num = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyLCOFFWTsteadyURangeAoARangeCoast/aoa_10.0_num.txt")
+# Columns: source (exp: experimental, num: numerical), root pitch [deg], airspeed [m/s], coast angle [deg]
+coast_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyLCO/coast_vs_U.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+aoa_25_exp = select_ref(coast_vs_U, [1=>"exp", 2=>2.5], 3:4)
+aoa_50_exp = select_ref(coast_vs_U, [1=>"exp", 2=>5.0], 3:4)
+aoa_75_exp = select_ref(coast_vs_U, [1=>"exp", 2=>7.5], 3:4)
+aoa_10_exp = select_ref(coast_vs_U, [1=>"exp", 2=>10.0], 3:4)
+aoa_25_num = select_ref(coast_vs_U, [1=>"num", 2=>2.5], 3:4)
+aoa_50_num = select_ref(coast_vs_U, [1=>"num", 2=>5.0], 3:4)
+aoa_75_num = select_ref(coast_vs_U, [1=>"num", 2=>7.5], 3:4)
+aoa_10_num = select_ref(coast_vs_U, [1=>"num", 2=>10.0], 3:4)
 
 ## Plots
 # Set paths

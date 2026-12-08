@@ -37,11 +37,11 @@ nElem = 1
 wing = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e10)],I=[inertia_matrix(ρA=0.1)],p0=transform_to_WM([0,0,0],from=:E321),surface=surf)
 
 # BCs
-clamp1 = create_BC(name="clamp1",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-clamp2 = create_BC(name="clamp2",beam=wing,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p2A=>0,:p3A=>0))
+clampBC1 = create_BC(name="clamp1",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC2 = create_BC(name="clamp2",beam=wing,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-plungingAirfoil = create_Model(name="plungingAirfoil",beams=[wing],BCs=[clamp1,clamp2],atmosphere=atmosphere,v_A=t->[0,U,hdot(t)])
+plungingAirfoil = create_Model(name="plungingAirfoil",beams=[wing],BCs=[clampBC1,clampBC2],atmosphere=atmosphere,v_A=t->[0,U,hdot(t)])
 
 # Time variables
 cycles = 10
@@ -66,10 +66,14 @@ cn = [aeroVars[i][1].aeroCoefficients.cn for i in eachindex(t)]
 cm = [aeroVars[i][1].aeroCoefficients.cm for i in eachindex(t)]
 
 # Load reference data by Tyler and Leishman - Analysis of Pitch and Plunge Effects on Unsteady Airfoil Behavior (1992)
-cn_exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/plungingAirfoil/cn_exp.txt")
-cn_num = readdlm(pkgdir(AeroBeams)*"/test/referenceData/plungingAirfoil/cn_num.txt")
-cm_exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/plungingAirfoil/cm_exp.txt")
-cm_num = readdlm(pkgdir(AeroBeams)*"/test/referenceData/plungingAirfoil/cm_num.txt")
+# Columns: source (Exp: experiment, Num: reference model), quantity (cn or cm), equivalent angle of attack [deg], value
+cn_cm_vs_alpha_eq, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/plungingAirfoil/cn_cm_vs_alpha_eq.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+cn_exp = select_ref(cn_cm_vs_alpha_eq, [1=>"Exp", 2=>"cn"], 3:4)
+cn_num = select_ref(cn_cm_vs_alpha_eq, [1=>"Num", 2=>"cn"], 3:4)
+cm_exp = select_ref(cn_cm_vs_alpha_eq, [1=>"Exp", 2=>"cm"], 3:4)
+cm_num = select_ref(cn_cm_vs_alpha_eq, [1=>"Num", 2=>"cm"], 3:4)
 
 ## Plots
 # Set paths

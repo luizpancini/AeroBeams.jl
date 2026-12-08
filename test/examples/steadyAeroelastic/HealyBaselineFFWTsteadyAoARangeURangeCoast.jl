@@ -70,25 +70,29 @@ for (i,θ) in enumerate(θRange)
 end
 
 # Load reference data
-fold_aoa_25 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/fold_aoa_25.txt")
-fold_aoa_50 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/fold_aoa_50.txt")
-fold_aoa_75 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/fold_aoa_75.txt")
+# Columns: root pitch [deg], quantity (hingeOOP_pct: hinge OOP displacement [% of semispan], rootBendingMoment_Nm: root bending moment [N.m], lift_N: lift [N], coastAngle_deg: coast angle [deg], theta: not plotted), airspeed [m/s], value
+steady_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaseline/steady_vs_U.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+fold_aoa_25 = select_ref(steady_vs_U, [1=>2.5, 2=>"coastAngle_deg"], 3:4)
+fold_aoa_50 = select_ref(steady_vs_U, [1=>5.0, 2=>"coastAngle_deg"], 3:4)
+fold_aoa_75 = select_ref(steady_vs_U, [1=>7.5, 2=>"coastAngle_deg"], 3:4)
 
-lift_aoa_25 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/lift_aoa_25.txt")
-lift_aoa_50 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/lift_aoa_50.txt")
-lift_aoa_75 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/lift_aoa_75.txt")
+lift_aoa_25 = select_ref(steady_vs_U, [1=>2.5, 2=>"lift_N"], 3:4)
+lift_aoa_50 = select_ref(steady_vs_U, [1=>5.0, 2=>"lift_N"], 3:4)
+lift_aoa_75 = select_ref(steady_vs_U, [1=>7.5, 2=>"lift_N"], 3:4)
 
-RBM_aoa_25 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/RBM_aoa_25.txt")
-RBM_aoa_50 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/RBM_aoa_50.txt")
-RBM_aoa_75 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/RBM_aoa_75.txt")
+RBM_aoa_25 = select_ref(steady_vs_U, [1=>2.5, 2=>"rootBendingMoment_Nm"], 3:4)
+RBM_aoa_50 = select_ref(steady_vs_U, [1=>5.0, 2=>"rootBendingMoment_Nm"], 3:4)
+RBM_aoa_75 = select_ref(steady_vs_U, [1=>7.5, 2=>"rootBendingMoment_Nm"], 3:4)
 
-disp_aoa_25 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/disp_aoa_25.txt")
-disp_aoa_50 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/disp_aoa_50.txt")
-disp_aoa_75 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/disp_aoa_75.txt")
+disp_aoa_25 = select_ref(steady_vs_U, [1=>2.5, 2=>"hingeOOP_pct"], 3:4)
+disp_aoa_50 = select_ref(steady_vs_U, [1=>5.0, 2=>"hingeOOP_pct"], 3:4)
+disp_aoa_75 = select_ref(steady_vs_U, [1=>7.5, 2=>"hingeOOP_pct"], 3:4)
 
-theta_aoa_25 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/theta_aoa_25.txt")
-theta_aoa_50 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/theta_aoa_50.txt")
-theta_aoa_75 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTsteadyAoARangeURangeCoast/theta_aoa_75.txt")
+theta_aoa_25 = select_ref(steady_vs_U, [1=>2.5, 2=>"theta"], 3:4)
+theta_aoa_50 = select_ref(steady_vs_U, [1=>5.0, 2=>"theta"], 3:4)
+theta_aoa_75 = select_ref(steady_vs_U, [1=>7.5, 2=>"theta"], 3:4)
 
 ## Plots
 # Set paths

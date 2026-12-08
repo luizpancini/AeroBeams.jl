@@ -35,11 +35,11 @@ nElem = 1
 wing = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e16)],I=[inertia_matrix(ρA=1)],surface=surf)
 
 # BCs
-clamp1 = create_BC(name="clamp1",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-clamp2 = create_BC(name="clamp2",beam=wing,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC1 = create_BC(name="clamp1",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC2 = create_BC(name="clamp2",beam=wing,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-flapOscillation = create_Model(name="flapOscillation",beams=[wing],BCs=[clamp1,clamp2],v_A=[0;U;0],atmosphere=atmosphere)
+flapOscillation = create_Model(name="flapOscillation",beams=[wing],BCs=[clampBC1,clampBC2],v_A=[0;U;0],atmosphere=atmosphere)
 
 # Time variables
 T = 2π/ω
@@ -64,10 +64,14 @@ cn = [aeroVars[i][1].aeroCoefficients.cn for i in eachindex(t)]
 cm = [aeroVars[i][1].aeroCoefficients.cm for i in eachindex(t)]
 
 # Load reference data by TIJDEMAN & SCHIPPERS (1973) and LEISHMAN (2006)
-cnExp = readdlm(pkgdir(AeroBeams,"test","referenceData","flapOscillation", "cnVsDeltaExp.txt"))
-cmExp = readdlm(pkgdir(AeroBeams,"test","referenceData","flapOscillation", "cmVsDeltaExp.txt"))
-cnRefMod = readdlm(pkgdir(AeroBeams,"test","referenceData","flapOscillation", "cnVsDeltaRefMod.txt"))
-cmRefMod = readdlm(pkgdir(AeroBeams,"test","referenceData","flapOscillation", "cmVsDeltaRefMod.txt"))
+# Columns: source (Exp: experiment, RefMod: reference model), quantity (cn or cm), flap deflection [deg], value
+cn_cm_vs_delta, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/flapOscillation/cn_cm_vs_delta.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+cnExp = select_ref(cn_cm_vs_delta, [1=>"Exp", 2=>"cn"], 3:4)
+cmExp = select_ref(cn_cm_vs_delta, [1=>"Exp", 2=>"cm"], 3:4)
+cnRefMod = select_ref(cn_cm_vs_delta, [1=>"RefMod", 2=>"cn"], 3:4)
+cmRefMod = select_ref(cn_cm_vs_delta, [1=>"RefMod", 2=>"cm"], 3:4)
 
 ## Plots
 # Set paths

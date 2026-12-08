@@ -83,43 +83,24 @@ end
 # ### Post-processing
 # The post-processing begins by loading the reference data.
 ## Load reference data
-fold_ST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/fold_ST.txt")
-fold_VLM = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/fold_VLM.txt")
-freq1_ST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/freq1_ST.txt")
-freq2_ST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/freq2_ST.txt")
-freq1_VLM = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/freq1_VLM.txt")
-freq2_VLM = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/freq2_VLM.txt")
-damp1_ST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/damp1_ST.txt")
-damp2_ST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/damp2_ST.txt")
-damp1_VLM = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/damp1_VLM.txt")
-damp2_VLM = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTfreeFlutterAoARangeURange/damp2_VLM.txt")
-
-## Adjust data for plots by padding matrices with NaN
-matrices = Dict(
-    :fold_ST => fold_ST,
-    :fold_VLM => fold_VLM,
-    :freq1_ST => freq1_ST,
-    :freq2_ST => freq2_ST,
-    :freq1_VLM => freq1_VLM,
-    :freq2_VLM => freq2_VLM,
-    :damp1_ST => damp1_ST,
-    :damp2_ST => damp2_ST,
-    :damp1_VLM => damp1_VLM,
-    :damp2_VLM => damp2_VLM,
-)
-for key in keys(matrices)
-    matrices[key] .= [x == "" ? NaN : x for x in matrices[key]]
-end
-fold_ST = matrices[:fold_ST]
-fold_VLM = matrices[:fold_VLM]
-freq1_ST = matrices[:freq1_ST]
-freq2_ST = matrices[:freq2_ST]
-freq1_VLM = matrices[:freq1_VLM]
-freq2_VLM = matrices[:freq2_VLM]
-damp1_ST = matrices[:damp1_ST]
-damp2_ST = matrices[:damp2_ST]
-damp1_VLM = matrices[:damp1_VLM]
-damp2_VLM = matrices[:damp2_VLM]
+## Columns: model (ST or VLM), root pitch [deg], airspeed [m/s], fold angle [deg]
+fold_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaseline/fold_vs_U_aoa.csv", ','; header=true)
+## Columns: model (ST or VLM), quantity (freq_Hz: frequency [Hz], damping_ratio: damping ratio), mode, root pitch [deg], airspeed [m/s], value
+flutter_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaseline/flutter_vs_U_aoa.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+## Reference data for each root pitch angle
+θRangeDeg = round.(Int,rad2deg.(θRange))
+fold_ST = [select_ref(fold_vs_U, [1=>"ST", 2=>θ], 3:4) for θ in θRangeDeg]
+fold_VLM = [select_ref(fold_vs_U, [1=>"VLM", 2=>θ], 3:4) for θ in θRangeDeg]
+freq1_ST = [select_ref(flutter_vs_U, [1=>"ST", 2=>"freq_Hz", 3=>1, 4=>θ], 5:6) for θ in θRangeDeg]
+freq2_ST = [select_ref(flutter_vs_U, [1=>"ST", 2=>"freq_Hz", 3=>2, 4=>θ], 5:6) for θ in θRangeDeg]
+freq1_VLM = [select_ref(flutter_vs_U, [1=>"VLM", 2=>"freq_Hz", 3=>1, 4=>θ], 5:6) for θ in θRangeDeg]
+freq2_VLM = [select_ref(flutter_vs_U, [1=>"VLM", 2=>"freq_Hz", 3=>2, 4=>θ], 5:6) for θ in θRangeDeg]
+damp1_ST = [select_ref(flutter_vs_U, [1=>"ST", 2=>"damping_ratio", 3=>1, 4=>θ], 5:6) for θ in θRangeDeg]
+damp2_ST = [select_ref(flutter_vs_U, [1=>"ST", 2=>"damping_ratio", 3=>2, 4=>θ], 5:6) for θ in θRangeDeg]
+damp1_VLM = [select_ref(flutter_vs_U, [1=>"VLM", 2=>"damping_ratio", 3=>1, 4=>θ], 5:6) for θ in θRangeDeg]
+damp2_VLM = [select_ref(flutter_vs_U, [1=>"VLM", 2=>"damping_ratio", 3=>2, 4=>θ], 5:6) for θ in θRangeDeg]
 
 #md nothing #hide
 
@@ -135,7 +116,7 @@ damp2_VLM = matrices[:damp2_VLM]
 #md plot!([NaN],[NaN], lc=:black, ls=:dash, lw=lw, label="Healy (2023) - ST")
 #md plot!([NaN],[NaN], lc=:black, ls=:solid, lw=lw, label="AeroBeams")
 #md for (j,θ) in enumerate(θRange)
-#md     plot!(fold_ST[2*j-1,:],fold_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(fold_ST[j][1,:], fold_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
 #md     plot!(URange, ϕHinge[2,j,:], c=colors[j], lw=lw, label="\$\\theta = $(round(Int,θ*180/π)) \\degree\$")
 #md end
 #md savefig("HealyBaselineFFWTfreeFlutterAoARangeURange_fold_tipLoss0.svg") #hide
@@ -145,7 +126,7 @@ damp2_VLM = matrices[:damp2_VLM]
 #md plot!([NaN],[NaN], lc=:black, ls=:dash, lw=lw, label="Healy (2023) - VLM")
 #md plot!([NaN],[NaN], lc=:black, ls=:solid, lw=lw, label="AeroBeams")
 #md for (j,θ) in enumerate(θRange)
-#md     plot!(fold_VLM[2*j-1,:],fold_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(fold_VLM[j][1,:], fold_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
 #md     plot!(URange, ϕHinge[1,j,:], c=colors[j], lw=lw, label="\$\\theta = $(round(Int,θ*180/π)) \\degree\$")
 #md end
 #md savefig("HealyBaselineFFWTfreeFlutterAoARangeURange_fold_tipLoss1.svg") #hide
@@ -160,10 +141,10 @@ damp2_VLM = matrices[:damp2_VLM]
 #md         plot!(plt31, URange, rads2Hz.(freqsOsc[2,j][mode,:]), c=colors[j], lw=lw, label=false)
 #md         plot!(plt32, URange, dampsOsc[2,j][mode,:]./freqsOsc[2,j][mode,:], c=colors[j], lw=lw, label=false)
 #md     end
-#md     plot!(plt31, freq1_ST[2*j-1,:], freq1_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-#md     plot!(plt31, freq2_ST[2*j-1,:], freq2_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-#md     plot!(plt32, damp1_ST[2*j-1,:], damp1_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-#md     plot!(plt32, damp2_ST[2*j-1,:], damp2_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(plt31, freq1_ST[j][1,:], freq1_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(plt31, freq2_ST[j][1,:], freq2_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(plt32, damp1_ST[j][1,:], damp1_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(plt32, damp2_ST[j][1,:], damp2_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
 #md     plot!(plt32,[NaN],[NaN], c=colors[j], ls=:solid, lw=lw, label="\$\\theta = $(round(Int,θ*180/π)) \\degree\$")
 #md end
 #md plt3 = plot(plt31,plt32, layout=(2,1))
@@ -179,10 +160,10 @@ damp2_VLM = matrices[:damp2_VLM]
 #md         plot!(plt41, URange, rads2Hz.(freqsOsc[1,j][mode,:]), c=colors[j], lw=lw, label=false)
 #md         plot!(plt42, URange, dampsOsc[1,j][mode,:]./freqsOsc[1,j][mode,:], c=colors[j], lw=lw, label=false)
 #md     end
-#md     plot!(plt41, freq1_VLM[2*j-1,:], freq1_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-#md     plot!(plt41, freq2_VLM[2*j-1,:], freq2_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-#md     plot!(plt42, damp1_VLM[2*j-1,:], damp1_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-#md     plot!(plt42, damp2_VLM[2*j-1,:], damp2_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(plt41, freq1_VLM[j][1,:], freq1_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(plt41, freq2_VLM[j][1,:], freq2_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(plt42, damp1_VLM[j][1,:], damp1_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+#md     plot!(plt42, damp2_VLM[j][1,:], damp2_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
 #md     plot!(plt42,[NaN],[NaN], c=colors[j], ls=:solid, lw=lw, label="\$\\theta = $(round(Int,θ*180/π)) \\degree\$")
 #md end
 #md plt4 = plot(plt41,plt42, layout=(2,1))
@@ -210,7 +191,7 @@ plt1 = plot(xlabel="Airspeed [m/s]", ylabel="Fold angle [deg]", xlims=[0,40], yl
 plot!([NaN],[NaN], lc=:black, ls=:dash, lw=lw, label="Healy (2023) - ST")
 plot!([NaN],[NaN], lc=:black, ls=:solid, lw=lw, label="AeroBeams")
 for (j,θ) in enumerate(θRange)
-    plot!(fold_ST[2*j-1,:],fold_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(fold_ST[j][1,:], fold_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
     plot!(URange, ϕHinge[2,j,:], c=colors[j], lw=lw, label="\$\\theta = $(round(Int,rad2deg(θ))) \\degree\$")
 end
 display(plt1)
@@ -220,7 +201,7 @@ plt2 = plot(xlabel="Airspeed [m/s]", ylabel="Fold angle [deg]", xlims=[0,40], yl
 plot!([NaN],[NaN], lc=:black, ls=:dash, lw=lw, label="Healy (2023) - ST")
 plot!([NaN],[NaN], lc=:black, ls=:solid, lw=lw, label="AeroBeams")
 for (j,θ) in enumerate(θRange)
-    plot!(fold_VLM[2*j-1,:],fold_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(fold_VLM[j][1,:], fold_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
     plot!(URange, ϕHinge[1,j,:], c=colors[j], lw=lw, label="\$\\theta = $(round(Int,rad2deg(θ))) \\degree\$")
 end
 display(plt2)
@@ -235,10 +216,10 @@ for (j,θ) in enumerate(θRange)
         plot!(plt31, URange, rads2Hz.(freqsOsc[2,j][mode,:]), c=colors[j], lw=lw, label=false)
         plot!(plt32, URange, dampsOsc[2,j][mode,:]./freqsOsc[2,j][mode,:], c=colors[j], lw=lw, label=false)
     end
-    plot!(plt31, freq1_ST[2*j-1,:], freq1_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-    plot!(plt31, freq2_ST[2*j-1,:], freq2_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-    plot!(plt32, damp1_ST[2*j-1,:], damp1_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-    plot!(plt32, damp2_ST[2*j-1,:], damp2_ST[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(plt31, freq1_ST[j][1,:], freq1_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(plt31, freq2_ST[j][1,:], freq2_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(plt32, damp1_ST[j][1,:], damp1_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(plt32, damp2_ST[j][1,:], damp2_ST[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
     plot!(plt32,[NaN],[NaN], c=colors[j], ls=:solid, lw=lw, label="\$\\theta = $(round(Int,rad2deg(θ))) \\degree\$")
 end
 plt3 = plot(plt31,plt32, layout=(2,1))
@@ -254,10 +235,10 @@ for (j,θ) in enumerate(θRange)
         plot!(plt41, URange, rads2Hz.(freqsOsc[1,j][mode,:]), c=colors[j], lw=lw, label=false)
         plot!(plt42, URange, dampsOsc[1,j][mode,:]./freqsOsc[1,j][mode,:], c=colors[j], lw=lw, label=false)
     end
-    plot!(plt41, freq1_VLM[2*j-1,:], freq1_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-    plot!(plt41, freq2_VLM[2*j-1,:], freq2_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-    plot!(plt42, damp1_VLM[2*j-1,:], damp1_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
-    plot!(plt42, damp2_VLM[2*j-1,:], damp2_VLM[2*j,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(plt41, freq1_VLM[j][1,:], freq1_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(plt41, freq2_VLM[j][1,:], freq2_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(plt42, damp1_VLM[j][1,:], damp1_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
+    plot!(plt42, damp2_VLM[j][1,:], damp2_VLM[j][2,:], c=colors[j], ls=:dash, lw=lw, label=false)
     plot!(plt42,[NaN],[NaN], c=colors[j], ls=:solid, lw=lw, label="\$\\theta = $(round(Int,rad2deg(θ))) \\degree\$")
 end
 plt4 = plot(plt41,plt42, layout=(2,1))

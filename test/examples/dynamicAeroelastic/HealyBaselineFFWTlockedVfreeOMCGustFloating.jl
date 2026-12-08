@@ -70,8 +70,12 @@ for (c,config) in enumerate(hingeConfigurations)
 end
 
 # Load reference data
-ΔWRBM_locked_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTlockedVfreeOMCGustFloating/DWRBM_locked.txt")
-ΔWRBM_free_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTlockedVfreeOMCGustFloating/DWRBM_free.txt")
+## Columns: hinge configuration (free or locked), branch (1: first set of peaks, 2: second set of peaks), gust frequency [Hz], root OOP bending moment increment [N.m]
+gust_peak_dwrbm, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaseline/gust_peak_dwrbm_vs_freq.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+ΔWRBM_locked_ref = select_ref(gust_peak_dwrbm, [1=>"locked"], 3:4)
+ΔWRBM_free_ref = select_ref(gust_peak_dwrbm, [1=>"free"], 3:4)
 
 
 ## Plots
