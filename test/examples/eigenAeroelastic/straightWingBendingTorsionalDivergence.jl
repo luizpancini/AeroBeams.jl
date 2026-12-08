@@ -31,16 +31,16 @@ surf = create_AeroSurface(ppSolver=aeroSolver,airfoil=airfoil,c=c,referenceAxis=
 # Wing
 L = 1
 GJ = 10
-EIy = 10
+EI2 = 10
 ρA = 1
 ∞ = 1e9
-wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,GJ=GJ,EIy=EIy)],I=[inertia_matrix(ρA=ρA,e2=e2)],surface=surf,p0=transform_to_WM([0;0;θ],from=:E321))
+wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,GJ=GJ,EI2=EI2)],I=[inertia_matrix(ρA=ρA,e2=e2)],surface=surf,p0=transform_to_WM([0;0;θ],from=:E321))
 
 # BCs
-clamp = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-straightWingBendingTorsionalDivergence = create_Model(name="straightWingBendingTorsionalDivergence",beams=[wing],BCs=[clamp],atmosphere=atmosphere)
+straightWingBendingTorsionalDivergence = create_Model(name="straightWingBendingTorsionalDivergence",beams=[wing],BCs=[clampBC],atmosphere=atmosphere)
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit

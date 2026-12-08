@@ -2,11 +2,11 @@ using AeroBeams
 
 # Beam 
 L = 1
-EIy = 1
+EI2 = 1
 nElem = 40
 midElem = div(nElem,2)
 hingedNode = midElem+1
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)],hingedNodes=[hingedNode],hingedNodesDoF=[[false,true,false]])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)],hingedNodes=[hingedNode],hingedNodesDoF=[[false,true,false]])
 
 # Spring
 k = 1e0
@@ -17,10 +17,10 @@ add_spring_to_beams!(beams=[beam,beam],spring=springOOP,nodesLocalIDs=[hingedNod
 M = π/2
 inboardMoment = create_BC(name="moment",beam=beam,node=hingedNode-1,conditions=Dict(:M2A=>-M))
 outboardMoment = create_BC(name="moment",beam=beam,node=hingedNode+1,conditions=Dict(:M2A=>M))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-drivenSpringedHingedBeam2 = create_Model(name="drivenSpringedHingedBeam2",beams=[beam],BCs=[clamp,inboardMoment,outboardMoment])
+drivenSpringedHingedBeam2 = create_Model(name="drivenSpringedHingedBeam2",beams=[beam],BCs=[clampBC,inboardMoment,outboardMoment])
 
 # System solver
 systemSolver = create_NLsolver(displayStatus=true,method=:newton,linesearch=true)

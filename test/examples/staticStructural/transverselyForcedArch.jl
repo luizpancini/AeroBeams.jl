@@ -3,19 +3,19 @@ using AeroBeams
 # Beam 
 R,θ = 0.5, π
 L = R*θ
-A,Iy = 1e-4, 0.5e-8
+A,I2 = 1e-4, 0.5e-8
 E = 72e9
 ∞ = 1e12
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(E=E,A=A,Iy=Iy,∞=∞)],p0=transform_to_WM([0;-π/2;0],from=:E321),k=[0;1/R;0])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(E=E,A=A,I2=I2,∞=∞)],p0=transform_to_WM([0;-π/2;0],from=:E321),k=[0;1/R;0])
 
 # BCs
 F = -5.5e3
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipFollowerForce = create_BC(name="tipFollowerForce",beam=beam,node=nElem+1,conditions=Dict(:Ff1A=>F))
 
 # Model
-transverselyForcedArch = create_Model(name="transverselyForcedArch",beams=[beam],BCs=[clamp,tipFollowerForce])
+transverselyForcedArch = create_Model(name="transverselyForcedArch",beams=[beam],BCs=[clampBC,tipFollowerForce])
 
 # Set system solver options
 σ0 = 0
@@ -35,9 +35,13 @@ tip_u3 = [states[i][end].nodal.u2[3] for i in 1:length(σVec)]
 tip_angle = [states[i][end].nodal.θ[2] for i in 1:length(σVec)]
 
 # Load reference solution
-u1Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","transverselyForcedArch","u1.txt"))
-u3Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","transverselyForcedArch","u3.txt"))
-θRef = readdlm(pkgdir(AeroBeams,"test","referenceData","transverselyForcedArch","theta.txt"))
+# Columns: quantity (u1, u3, theta: tip generalized displacements), normalized displacement, force F [kN]
+data, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","transverselyForcedArch","tip_disp_vs_F.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u1Ref = select_ref(data, [1=>"u1"], 2:3)
+u3Ref = select_ref(data, [1=>"u3"], 2:3)
+θRef = select_ref(data, [1=>"theta"], 2:3)
 
 ## Plots
 # Set paths

@@ -1,13 +1,13 @@
 using AeroBeams
 
 # Beam
-L = EIy = ρA = 1
+L = EI2 = ρA = 1
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)],I=[inertia_matrix(ρA=ρA)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)],I=[inertia_matrix(ρA=ρA)])
 
 # Spring
 μ = 1
-k = μ*EIy/L
+k = μ*EI2/L
 spring = create_Spring(kp=k)
 add_spring_to_beam!(beam=beam,spring=spring,nodeID=1,p=[π/2;0;0])
 
@@ -46,7 +46,7 @@ u3_modeShapes = [reduce(vcat,
                   for e in 1:nElem) for m in 1:nModes]
 
 # Reference solution for frequencies (values of Tables 3.10 and 3.11 for κ=1 of Hodges and Pierce (2011))
-freqsRef = [1.55730; 16.2501]*sqrt(ρA*L^4/EIy)
+freqsRef = [1.55730; 16.2501]*sqrt(ρA*L^4/EI2)
 
 # Show frequency comparison
 ϵ_rel = freqs./freqsRef .- 1.0

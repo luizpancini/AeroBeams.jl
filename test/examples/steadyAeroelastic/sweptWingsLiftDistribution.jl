@@ -14,10 +14,10 @@ L = 1
 chord = 0.15
 
 # Wing spar properties
-EIy = 100
-GJ = 1*EIy
+EI2 = 100
+GJ = 1*EI2
 ∞ = 1e12
-S = isotropic_stiffness_matrix(∞=∞,GJ=GJ,EIy=EIy)
+S = isotropic_stiffness_matrix(∞=∞,GJ=GJ,EI2=EI2)
 
 # Tip loss options
 hasTipCorrection = true
@@ -37,9 +37,9 @@ for (i,Λ,θ) in zip(1:length(ΛRange),ΛRange,θRange)
     # Wing beam
     beam = create_Beam(name="beam",length=L,nElements=nElem,S=[S],surface=wingSurf,p0=transform_to_WM([-Λ,0,θ],from=:E321))
     # BCs
-    clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+    clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
     # Wing model
-    wing = create_Model(name="wing",beams=[beam],BCs=[clamp],v_A=[0,U,0])
+    wing = create_Model(name="wing",beams=[beam],BCs=[clampBC],v_A=[0,U,0])
     # Create and solve steady problem
     problem = create_SteadyProblem(model=wing)
     solve!(problem)

@@ -53,10 +53,10 @@ end
 # - `C12`: sectional compliance matrix block 12
 # - `C21`: sectional compliance matrix block 21
 # - `C22`: sectional compliance matrix block 22
-# - `I11`: sectional inertia matrix block 11
-# - `I12`: sectional inertia matrix block 12
-# - `I21`: sectional inertia matrix block 21
-# - `I22`: sectional inertia matrix block 22
+# - `I_11`: sectional inertia matrix block 11
+# - `I_12`: sectional inertia matrix block 12
+# - `I_21`: sectional inertia matrix block 21
+# - `I_22`: sectional inertia matrix block 22
 # - `ηtilde`: skew-symmetric matrix of the sectional mass center position vector
 # - `μ`: sectional mass per unit length
 # - `μd`: sectional structural damping coefficients matrix (the total resultants are the elastic ones plus μd times their rates)
@@ -76,10 +76,10 @@ struct ElementSectional
     C21::SMatrix{3,3,Float64,9}
     C22::SMatrix{3,3,Float64,9}
 
-    I11::SMatrix{3,3,Float64,9}
-    I12::SMatrix{3,3,Float64,9}
-    I21::SMatrix{3,3,Float64,9}
-    I22::SMatrix{3,3,Float64,9}
+    I_11::SMatrix{3,3,Float64,9}
+    I_12::SMatrix{3,3,Float64,9}
+    I_21::SMatrix{3,3,Float64,9}
+    I_22::SMatrix{3,3,Float64,9}
 
     ηtilde::SMatrix{3,3,Float64,9}
     μ::Float64
@@ -770,8 +770,8 @@ struct RotationMatrices
 
 end
 RotationMatrices(R0) = RotationMatrices(
-    MMatrix{3,3,Float64,9}(I3), MMatrix{3,3,Float64,9}(R0), MMatrix{3,3,Float64,9}(R0'), zeros(MMatrix{3,3,Float64,9}),
-    ntuple(_ -> MMatrix{3,3,Float64,9}(I3), 2)...,
+    MMatrix{3,3,Float64,9}(eye3), MMatrix{3,3,Float64,9}(R0), MMatrix{3,3,Float64,9}(R0'), zeros(MMatrix{3,3,Float64,9}),
+    ntuple(_ -> MMatrix{3,3,Float64,9}(eye3), 2)...,
     ntuple(_ -> zeros(MMatrix{3,3,Float64,9}), 6)...,
     ntuple(_ -> zeros(MMatrix{3,3,Float64,9}), 6)...,
     ntuple(_ -> zeros(MMatrix{3,3,Float64,9}), 3)...,
@@ -1481,10 +1481,10 @@ end
 function get_hinged_nodes_matrices(hingedNodes,hingedNodesDoF,nodesLocalIDs)
 
     # Create 3x3 boolean identity matrix
-    I3bit = Matrix(true*LinearAlgebra.I,3,3)
+    eye3bit = Matrix(true*LinearAlgebra.I,3,3)
 
     # Initialize outputs
-    hingedNode1Mat,hingedNode2Mat,notHingedNode1Mat = falses(3,3),falses(3,3),I3bit
+    hingedNode1Mat,hingedNode2Mat,notHingedNode1Mat = falses(3,3),falses(3,3),eye3bit
 
     # Initialize flags of hinged DoFs on element's nodes
     hingedNode1DoF,hingedNode2DoF = falses(3),falses(3)
@@ -1506,10 +1506,10 @@ function get_hinged_nodes_matrices(hingedNodes,hingedNodesDoF,nodesLocalIDs)
     end
 
     # Hinged node bit matrices
-    hingedNode1Mat = (hingedNode1DoF*hingedNode1DoF') .* I3bit
-    hingedNode2Mat = (hingedNode2DoF*hingedNode2DoF') .* I3bit
-    notHingedNode1Mat = .!hingedNode1Mat .* I3bit
-    notHingedNode2Mat = .!hingedNode2Mat .* I3bit
+    hingedNode1Mat = (hingedNode1DoF*hingedNode1DoF') .* eye3bit
+    hingedNode2Mat = (hingedNode2DoF*hingedNode2DoF') .* eye3bit
+    notHingedNode1Mat = .!hingedNode1Mat .* eye3bit
+    notHingedNode2Mat = .!hingedNode2Mat .* eye3bit
 
     # Convert to correct type
     hingedNode1Mat = SMatrix{3,3,Bool,9}(hingedNode1Mat)
@@ -1537,15 +1537,15 @@ function element_sectional(beamS,beamI,beamμ,localID)
     I = length(beamI) == 1 ? 
         beamI[1] :
         beamI[localID]
-    I11 = I[1:3,1:3]
-    I12 = I[1:3,4:6]
-    I21 = I[4:6,1:3]
-    I22 = I[4:6,4:6]
+    I_11 = I[1:3,1:3]
+    I_12 = I[1:3,4:6]
+    I_21 = I[4:6,1:3]
+    I_22 = I[4:6,4:6]
 
     # Mass per unit length and sectional centroid position's skew-symmetric matrix with respect to reference point, resolved in basis b
     μ = I[1,1]
     ηtilde = μ > 0 ?
-             I21/μ :
+             I_21/μ :
              Z3
 
     # Sectional structural damping coefficients matrix and submatrices
@@ -1559,7 +1559,7 @@ function element_sectional(beamS,beamI,beamμ,localID)
     hasDamping = !iszero(μd)
 
     # Create element sectional data
-    sectional = ElementSectional(C,I,C11,C12,C21,C22,I11,I12,I21,I22,ηtilde,μ,μd,μd11,μd12,μd21,μd22,hasDamping)             
+    sectional = ElementSectional(C,I,C11,C12,C21,C22,I_11,I_12,I_21,I_22,ηtilde,μ,μd,μd11,μd12,μd21,μd22,hasDamping)             
 
     return sectional
 
@@ -1608,23 +1608,23 @@ function add_point_inertia_to_element!(element,pointInertia)
     @unpack mass,η,inertiaMatrix = pointInertia
 
     # Add to sectional inertia matrix 
-    I += 1/Δℓ * [      mass*I3                -mass*tilde(η);
+    I += 1/Δℓ * [      mass*eye3              -mass*tilde(η);
                  mass*tilde(η) inertiaMatrix-mass*tilde(η)^2]
 
     # Inertia submatrices
-    I11 = I[1:3,1:3]
-    I12 = I[1:3,4:6]
-    I21 = I[4:6,1:3]
-    I22 = I[4:6,4:6]
+    I_11 = I[1:3,1:3]
+    I_12 = I[1:3,4:6]
+    I_21 = I[4:6,1:3]
+    I_22 = I[4:6,4:6]
 
     # Mass per unit length and skew-symmetric matrix of sectional position of the element
     μ = I[1,1]
     ηtilde = μ > 0 ? 
-             I21/μ :
+             I_21/μ :
              Z3
 
     # Update element sectional data
-    setfield!(element, :sectional, ElementSectional(C,I,C11,C12,C21,C22,I11,I12,I21,I22,ηtilde,μ,μd,μd11,μd12,μd21,μd22,hasDamping))
+    setfield!(element, :sectional, ElementSectional(C,I,C11,C12,C21,C22,I_11,I_12,I_21,I_22,ηtilde,μ,μd,μd11,μd12,μd21,μd22,hasDamping))
 
 end
 

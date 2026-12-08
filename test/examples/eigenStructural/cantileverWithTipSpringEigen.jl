@@ -2,22 +2,22 @@ using AeroBeams
 
 # Beam
 L = 1
-EIy = 1
+EI2 = 1
 ρA = 1
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)],I=[inertia_matrix(ρA=ρA)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)],I=[inertia_matrix(ρA=ρA)])
 
 # Spring
 μ = 1
-k = μ*EIy
+k = μ*EI2
 spring = create_Spring(ku=k)
 add_spring_to_beam!(beam=beam,spring=spring,nodeID=nElem+1,p=[0;π/2;0])
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-cantileverWithTipSpringEigen = create_Model(name="cantileverWithTipSpringEigen",beams=[beam],BCs=[clamp])
+cantileverWithTipSpringEigen = create_Model(name="cantileverWithTipSpringEigen",beams=[beam],BCs=[clampBC])
 
 # System solver
 solver = create_LinearSolver()
@@ -56,7 +56,7 @@ modeShapes = problem.eigensolution.modeShapes
 
 # Filter negative frequencies and keep desired number of modes
 freqs,_,modeShapes,_ = filter_tracked_modes(imag.(λ),real.(λ),Vector{Union{Nothing,AeroBeams.ModeShape}}(modeShapes); fmin=0, maxTracks=nModes)
-freqsNorm = freqs*L^2*sqrt(ρA/EIy)
+freqsNorm = freqs*L^2*sqrt(ρA/EI2)
 
 # Get nodal arclength positions
 x1 = vcat([vcat(beam.elements[e].geometry.x1_n1,

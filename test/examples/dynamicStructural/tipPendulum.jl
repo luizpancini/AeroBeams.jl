@@ -13,7 +13,7 @@ I = J/2
 E,G,ρ = 200e9, 80e9, 7.9e3
 nElem = 10
 beamMass = ρ*A*L
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GAy=G*A,GAz=G*A,GJ=G*J,EIy=E*I,EIz=E*I)],I=[inertia_matrix(ρA=ρ*A,ρIy=ρ*I,ρIz=ρ*I)],p0=transform_to_WM([0,(π/2-θ₀),0],from=:E321))
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GA2=G*A,GA3=G*A,GJ=G*J,EI2=E*I,EI3=E*I)],I=[inertia_matrix(ρA=ρ*A,ρI2=ρ*I,ρI3=ρ*I)],p0=transform_to_WM([0,(π/2-θ₀),0],from=:E321))
 
 # Pendulum's tip mass
 massRatio = 10

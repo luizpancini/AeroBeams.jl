@@ -13,11 +13,11 @@ p2 = x1 -> 4*tan.(θ2(x1)/4)
 L = 1
 EA = 1e6
 GA = 1e4
-EIy = 1
+EI2 = 1
 ∞ = 1e9
 ρA = 1
 nElem = 40
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GAy=GA,GAz=GA,EIy=EIy,∞=∞)],I=[inertia_matrix(ρA=ρA)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GA2=GA,GA3=GA,EI2=EI2,∞=∞)],I=[inertia_matrix(ρA=ρA)])
 if initialConditions == :displacement
     add_initial_conditions_to_beam!(beam=beam, conditions=Dict(:u0_of_x1 => x1->[0; 0; u3(x1)]))
 elseif initialConditions == :rotation
@@ -29,11 +29,11 @@ else
 end
 
 # BCs
-clamp1 = create_BC(name="clamp1",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-clamp2 = create_BC(name="clamp2",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC1 = create_BC(name="clamp1",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC2 = create_BC(name="clamp2",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-biclampedBeam = create_Model(name="biclampedBeam",beams=[beam],BCs=[clamp1,clamp2])
+biclampedBeam = create_Model(name="biclampedBeam",beams=[beam],BCs=[clampBC1,clampBC2])
 
 # Time and frequency variables
 ω = Hz2rads(3.5653)

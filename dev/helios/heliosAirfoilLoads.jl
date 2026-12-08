@@ -47,7 +47,7 @@ for (i,frame,airfoil,a₀,a₁,b,k,Ma,U) in zip(1:length(frames),frames,airfoil_
         # Aerodynamic surface
         surf = create_AeroSurface(ppSolver=aeroSolver,airfoil=airfoil,c=2*b,referenceAxis=0.25,updateAirfoilParameters=false)
         # Wing
-        wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞)],I=[inertia_matrix(ρA=ρA,ρIy=ρI,ρIz=ρI)],rotationParametrization="E321",p0=[0;0;a₀-a₁],aeroSurface=surf,pdot0_of_x1=x1->[pdot(0); 0.0; 0.0])
+        wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞)],I=[inertia_matrix(ρA=ρA,ρI2=ρI,ρI3=ρI)],rotationParametrization="E321",p0=[0;0;a₀-a₁],aeroSurface=surf,pdot0_of_x1=x1->[pdot(0); 0.0; 0.0])
         # BCs
         driver = create_BC(name="driver",beam=wing,node=1,types=["u1A","u2A","u3A","p1A","p2A","p3A"],values=[0,0,0,t -> p(t),0,0])
         journal = create_BC(name="journal",beam=wing,node=nElem+1,types=["u1A","u2A","u3A","p2A","p3A"],values=[0,0,0,0,0])
@@ -74,11 +74,15 @@ end
 cnRef = Array{Matrix{Float64}}(undef,length(frames))
 cmRef = Array{Matrix{Float64}}(undef,length(frames))
 ctRef = Array{Matrix{Float64}}(undef,length(frames))
+# Columns: frame (code without underscores or leading zeros, e.g. 02_000_101 is 2000101), quantity (cn, cm or ct), pitch angle [deg], value
+cn_cm_ct_vs_alpha, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/GUframes/cn_cm_ct_vs_alpha.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 for (i,frame) in enumerate(frames)
-    onlyNumbersFrameStr = replace(frame, "_" => "")
-    cnRef[i] = readdlm(pkgdir(AeroBeams)*"/test/referenceData/GUframes/"*onlyNumbersFrameStr*"_cn.txt")
-    cmRef[i] = readdlm(pkgdir(AeroBeams)*"/test/referenceData/GUframes/"*onlyNumbersFrameStr*"_cm.txt")
-    ctRef[i] = readdlm(pkgdir(AeroBeams)*"/test/referenceData/GUframes/"*onlyNumbersFrameStr*"_ct.txt")
+    frameCode = parse(Int, replace(frame, "_" => ""))
+    cnRef[i] = select_ref(cn_cm_ct_vs_alpha, [1=>frameCode, 2=>"cn"], 3:4)
+    cmRef[i] = select_ref(cn_cm_ct_vs_alpha, [1=>frameCode, 2=>"cm"], 3:4)
+    ctRef[i] = select_ref(cn_cm_ct_vs_alpha, [1=>frameCode, 2=>"ct"], 3:4)
 end
 
 # Set paths

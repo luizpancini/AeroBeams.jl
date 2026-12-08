@@ -731,7 +731,7 @@ function validate_and_set_sectional_data(S,I,μ,nElements)
 
     # Set a default sectional inertia matrix if not provided (not needed for steady problems)
     if ismissing(I)
-        I = [inertia_matrix(ρA=1,ρIy=1,ρIz=1)]
+        I = [inertia_matrix(ρA=1,ρI2=1,ρI3=1)]
     end
 
     # Sectional inertia matrix
@@ -763,7 +763,7 @@ end
 
 
 # Gets the array of 6x6 structural damping coefficients matrices from the input: a scalar (multiple of the identity), a vector with the 6 diagonal entries, a 6x6 matrix, or an array of 6x6 matrices
-damping_coefficients_matrices(μ::Real) = [SMatrix{6,6,Float64,36}(μ*I6)]
+damping_coefficients_matrices(μ::Real) = [SMatrix{6,6,Float64,36}(μ*eye6)]
 damping_coefficients_matrices(μ::AbstractMatrix{<:Real}) = (@assert size(μ) == (6,6) "structural damping coefficients matrices must be of size (6,6)"; [SMatrix{6,6,Float64,36}(μ)])
 function damping_coefficients_matrices(μ::AbstractVector)
     if all(x -> x isa Real, μ)

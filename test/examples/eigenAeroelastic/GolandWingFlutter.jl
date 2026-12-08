@@ -30,21 +30,21 @@ surf = create_AeroSurface(ppSolver=aeroSolver,airfoil=airfoil,c=chord,referenceA
 
 # Wing beam
 L = feet2meters(20)
-EIy = 9.77e6
+EI2 = 9.77e6
 GJ = 0.99e6
 ρA = 35.71
-ρIx = 8.64
+ρI1 = 8.64
 σ = 0.1
-ρIy,ρIz = σ*ρIx, (1-σ)*ρIx
+ρI2,ρI3 = σ*ρI1, (1-σ)*ρI1
 e2 = -(normCGPos-referenceAxis)*chord
 nElem = 20
-beam = create_Beam(name="wingBeam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(GJ=GJ,EIy=EIy)],I=[inertia_matrix(ρA=ρA,ρIy=ρIy,ρIz=ρIz,e2=e2)],p0=transform_to_WM([0,0,θ],from=:E321),surface=surf)
+beam = create_Beam(name="wingBeam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(GJ=GJ,EI2=EI2)],I=[inertia_matrix(ρA=ρA,ρI2=ρI2,ρI3=ρI3,e2=e2)],p0=transform_to_WM([0,0,θ],from=:E321),surface=surf)
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-GolandWing = create_Model(name="GolandWing",beams=[beam],BCs=[clamp],gravityVector=[0;0;g],atmosphere=atmosphere)
+GolandWing = create_Model(name="GolandWing",beams=[beam],BCs=[clampBC],gravityVector=[0;0;g],atmosphere=atmosphere)
 
 # Number of modes to track
 nModes = 2

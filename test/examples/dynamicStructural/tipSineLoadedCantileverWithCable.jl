@@ -4,16 +4,16 @@ using AeroBeams
 L = 0.5
 b,h = 5e-2, 1e-3
 A = b*h
-Iy, Iz = b*h^3/12, b^3*h/12
+I2, I3 = b*h^3/12, b^3*h/12
 E = 70e9
 ρ = 2.7e3
 μ = 1e-4
 ∞ = 1e12
 nElements = 20
-beam = create_Beam(name="beam",length=L,nElements=nElements,S=[isotropic_stiffness_matrix(EA=E*A,EIy=E*Iy,EIz=E*Iz,∞=∞)],I=[inertia_matrix(ρA=ρ*A,ρIy=ρ*Iy,ρIz=ρ*Iz)],μ=μ)
+beam = create_Beam(name="beam",length=L,nElements=nElements,S=[isotropic_stiffness_matrix(EA=E*A,EI2=E*I2,EI3=E*I3,∞=∞)],I=[inertia_matrix(ρA=ρ*A,ρI2=ρ*I2,ρI3=ρ*I3)],μ=μ)
 
 # Cable stiffness range, as a multiple of the beam's tip bending stiffness
-kBeam = 3*E*Iy/L^3
+kBeam = 3*E*I2/L^3
 γRange = [0, 1, 4]
 kCable = kBeam*γRange
 
@@ -22,10 +22,10 @@ cableForce = (K,x) -> K*[x[1],x[2],min(x[3],0)]
 
 # Boundary conditions (sinusoidal tip force with frequency as a multiple of the first natural frequency and root clamp)
 F = 1e0
-ω1 = (1.875^2) * sqrt(E*Iy/(ρ*A*L^4))
+ω1 = (1.875^2) * sqrt(E*I2/(ρ*A*L^4))
 ω = 0.5 * ω1
 force = create_BC(name="force",beam=beam,node=nElements+1,conditions=Dict(:F3A=>t->F*sin(ω*t)))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Static tip displacement of the cantilever under the force amplitude alone
 u3Static = F/kBeam
@@ -55,7 +55,7 @@ for (i,k) in enumerate(kCable)
     # Add the cable to the tip of the beam, in the perpendicular direction
     add_spring_to_beam!(beam=beam,spring=create_Spring(ku=k,forceFunction=cableForce),nodeID=nElements+1,p=[0,-π/2,0])
     # Model
-    model = create_Model(name="tipSineLoadedCantileverWithCable",beams=[beam],BCs=[clamp,force])
+    model = create_Model(name="tipSineLoadedCantileverWithCable",beams=[beam],BCs=[clampBC,force])
     # Create and solve the problem
     problem[i] = create_DynamicProblem(model=model,finalTime=tf,Δt=Δt,integrationMethod=integrationMethod)
     solve!(problem[i])

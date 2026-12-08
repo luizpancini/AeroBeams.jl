@@ -2,20 +2,20 @@ using AeroBeams
 
 # Beam frame
 L = 0.24
-E, A,Iy = 7.124e10, 0.18e-4, 0.135e-8
+E, A,I2 = 7.124e10, 0.18e-4, 0.135e-8
 ∞ = 1e12
-S = isotropic_stiffness_matrix(EA=E*A,EIy=E*Iy,∞=∞)
+S = isotropic_stiffness_matrix(EA=E*A,EI2=E*I2,∞=∞)
 nElem = 20
 beam1 = create_Beam(name="beam1",length=L,nElements=nElem,S=[S])
 beam2 = create_Beam(name="beam2",length=L,nElements=nElem,S=[S],p0=transform_to_WM([0;π/2;0],from=:E321))
 
 # BCs
 F = 5e3
-clamp = create_BC(name="clamp",beam=beam1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipFollowerForce = create_BC(name="tipFollowerForce",beam=beam2,node=nElem+1,conditions=Dict(:Ff3b=>-F))
 
 # Model
-rightAngledFrame = create_Model(name="rightAngledFrame",beams=[beam1,beam2],BCs=[clamp,tipFollowerForce])
+rightAngledFrame = create_Model(name="rightAngledFrame",beams=[beam1,beam2],BCs=[clampBC,tipFollowerForce])
 
 # Set system solver options
 σ0 = 0.0
@@ -35,9 +35,13 @@ tip_u3 = [states[i][end].nodal.u2[3] for i in 1:length(σVec)]
 tip_angle = [states[i][end].nodal.θ[2] for i in 1:length(σVec)]
 
 # Load reference solution
-u1Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","rightAngledFrame", "u1.txt"))
-u3Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","rightAngledFrame", "u3.txt"))
-θRef = readdlm(pkgdir(AeroBeams,"test","referenceData","rightAngledFrame", "theta.txt"))
+# Columns: quantity (u1, u3, theta: tip generalized displacements), normalized displacement, force F [N]
+data, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","rightAngledFrame","tip_disp_vs_F.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u1Ref = select_ref(data, [1=>"u1"], 2:3)
+u3Ref = select_ref(data, [1=>"u3"], 2:3)
+θRef = select_ref(data, [1=>"theta"], 2:3)
 
 ## Plots
 # Set paths

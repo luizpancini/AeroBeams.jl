@@ -5,19 +5,19 @@ kRange = vcat(5e-3,1e-2,1e-1,5e-1,1,10)
 
 # Beam 
 L = 1
-EIy = 1
+EI2 = 1
 nElem = 20
 hingeNode = div(nElem,2)+1
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)],hingedNodes=[hingeNode],hingedNodesDoF=[[false,true,false]])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)],hingedNodes=[hingeNode],hingedNodesDoF=[[false,true,false]])
 
 # BCs
 q₀ = -1
 q = (x1,t) -> q₀
 add_distributed_loads_to_beam!(beam=beam,loads=Dict(:f_A_of_x1t => (x1,t)->[0; 0; q(x1,t)]))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-clampedHingedBeamSpringRange = create_Model(name="clampedHingedBeamSpringRange",beams=[beam],BCs=[clamp])
+clampedHingedBeamSpringRange = create_Model(name="clampedHingedBeamSpringRange",beams=[beam],BCs=[clampBC])
 
 # Initialize outputs
 u1 = Vector{Vector{Float64}}(undef,length(kRange))

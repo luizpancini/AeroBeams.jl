@@ -34,16 +34,16 @@ surf = create_AeroSurface(ppSolver=aeroSolver,airfoil=airfoil,c=c,referenceAxis=
 # Wing
 L = 1
 GJ = 10
-EIy = 10
+EI2 = 10
 ρA = 1
 ∞ = 1e9
-wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,GJ=GJ,EIy=EIy)],I=[inertia_matrix(ρA=ρA,e2=e2)],surface=surf,p0=transform_to_WM([-Λ,0,θ],from=:E321))
+wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,GJ=GJ,EI2=EI2)],I=[inertia_matrix(ρA=ρA,e2=e2)],surface=surf,p0=transform_to_WM([-Λ,0,θ],from=:E321))
 
 # BCs
-clamp = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-sweptWingBendingTorsionalDivergence = create_Model(name="sweptWingBendingTorsionalDivergence",beams=[wing],BCs=[clamp],atmosphere=atmosphere)
+sweptWingBendingTorsionalDivergence = create_Model(name="sweptWingBendingTorsionalDivergence",beams=[wing],BCs=[clampBC],atmosphere=atmosphere)
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
@@ -76,8 +76,8 @@ divergenceSpeeds,_ = find_divergence(URange,freqsNonOsc,dampsNonOsc)
 UD = minimum(divergenceSpeeds)
 
 # Approximate divergence speed - Eq. 4.113 of Hodges and Pierce
-Λ∞ = atan(76*EIy*e/(3*π^2*GJ*L)) 
-qDRef = 19/3*EIy/(2π*c*L^3)*(1+tan(Λ)^2)/(tan(Λ∞)-tan(Λ))
+Λ∞ = atan(76*EI2*e/(3*π^2*GJ*L)) 
+qDRef = 19/3*EI2/(2π*c*L^3)*(1+tan(Λ)^2)/(tan(Λ∞)-tan(Λ))
 UDRef = sqrt(2*qDRef/ρ)
 
 # Relative error in divergence speed

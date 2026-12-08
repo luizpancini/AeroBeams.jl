@@ -4,21 +4,21 @@ using AeroBeams
 R,θ = 2.54, deg2rad(120)
 k2 = 1/R
 L = R*θ
-A,Iy = 4.05e-4, 13.1e-8
+A,I2 = 4.05e-4, 13.1e-8
 E = 70.4e9
-EA,EIy = E*A,E*Iy
+EA,EI2 = E*A,E*I2
 nElem = 80
-beam = create_Beam(name="arch",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,EA=EA,EIy=EIy)],p0=transform_to_WM([0;-θ/2;0]; from=:E321),k=[0;k2;0]);
+beam = create_Beam(name="arch",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,EA=EA,EI2=EI2)],p0=transform_to_WM([0;-θ/2;0]; from=:E321),k=[0;k2;0]);
 
 # BCs
 λ = 8.7
-q = -λ*EIy/R^2
+q = -λ*EI2/R^2
 add_distributed_loads_to_beam!(beam=beam,loads=Dict(:f_A_of_x1t => (x1,t)->[0; 0; q]))
-clamp1 = create_BC(name="clamp1",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-clamp2 = create_BC(name="clamp2",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC1 = create_BC(name="clamp1",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC2 = create_BC(name="clamp2",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-archUnderDeadPressure = create_Model(name="archUnderDeadPressure",beams=[beam],BCs=[clamp1,clamp2])
+archUnderDeadPressure = create_Model(name="archUnderDeadPressure",beams=[beam],BCs=[clampBC1,clampBC2])
 
 # System solver
 σ0 = 0

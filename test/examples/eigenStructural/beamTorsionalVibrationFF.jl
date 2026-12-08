@@ -1,9 +1,9 @@
 using AeroBeams
 
 # Beam
-L = GJ = ρIx = 1
+L = GJ = ρI1 = 1
 nElem = 100
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,GJ=GJ)],I=[inertia_matrix(ρIy=ρIx/2,ρIz=ρIx/2)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,GJ=GJ)],I=[inertia_matrix(ρI2=ρI1/2,ρI3=ρI1/2)])
 
 # BCs: free - free
 BCs = Vector{BC}()
@@ -43,7 +43,7 @@ p1_modeShapes = [reduce(vcat,
                   for e in 1:nElem) for m in 1:nModes]
 
 # Analytical solution
-c = sqrt(GJ/ρIx)
+c = sqrt(GJ/ρI1)
 freqsAnalytical = [π*c/L*m for m in 1:nModes]
 
 # Show frequency comparison

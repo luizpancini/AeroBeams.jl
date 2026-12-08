@@ -3,20 +3,20 @@ using AeroBeams
 # Beam 
 R,θ = 100, deg2rad(215)
 L = R*θ
-E,A,Iy = 1.5e6, 2, 2/3
+E,A,I2 = 1.5e6, 2, 2/3
 ∞ = 1e10
 nElem = 80
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,EIy=E*Iy,∞=∞)],p0=transform_to_WM([0;-θ/2;0],from=:E321),k=[0;1/R;0])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,EI2=E*I2,∞=∞)],p0=transform_to_WM([0;-θ/2;0],from=:E321),k=[0;1/R;0])
 
 # BCs
 λ = 9.0
 elemForce = div(nElem,2)
 pin = create_BC(name="pin",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p3A=>0))
-clamp = create_BC(name="clamp",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-force = create_BC(name="force",beam=beam,node=elemForce+1,conditions=Dict(:F3A=>-λ*E*Iy/R^2))
+clampBC = create_BC(name="clamp",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+force = create_BC(name="force",beam=beam,node=elemForce+1,conditions=Dict(:F3A=>-λ*E*I2/R^2))
 
 # Model
-pinnedClampedArch = create_Model(name="pinnedClampedArch",beams=[beam],BCs=[pin,clamp,force],units=create_UnitsSystem(length="in",force="lbf"))
+pinnedClampedArch = create_Model(name="pinnedClampedArch",beams=[beam],BCs=[pin,clampBC,force],units=create_UnitsSystem(length="in",force="lbf"))
 
 # Set system solver options (arclength continuation is required to trace the snap-through path)
 systemSolver = create_ArclengthSolver(maxArcLength=5)
@@ -33,8 +33,12 @@ u1_atForce = [states[i][elemForce].nodal.u2[1] for i in 1:length(σVec)]
 u3_atForce = [states[i][elemForce].nodal.u2[3] for i in 1:length(σVec)]
 
 # Load reference solution
-u1Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","pinnedClampedArch", "u1.txt"))
-u3Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","pinnedClampedArch", "u3.txt"))
+# Columns: quantity (u1, u3: displacements at the point of force application), normalized displacement, load factor lambda
+data, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","pinnedClampedArch","disp_vs_lambda.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u1Ref = select_ref(data, [1=>"u1"], 2:3)
+u3Ref = select_ref(data, [1=>"u3"], 2:3)
 
 ## Plots
 # Set paths

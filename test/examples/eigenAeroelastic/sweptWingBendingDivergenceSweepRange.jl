@@ -32,7 +32,7 @@ e2 = -(d-a)*c/2
 
 # Wing spar properties
 L = 1
-EIy = 10
+EI2 = 10
 ρA = 1
 ∞ = 1e9
 
@@ -49,11 +49,11 @@ for (i,Λ) in enumerate(ΛRange)
     # Aero surface
     surf = create_AeroSurface(ppSolver=aeroSolver,airfoil=airfoil,c=c,referenceAxis=referenceAxis,Λ=Λ,updateAirfoilParameters=false,smallAngles=true)
     # Wing
-    wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EIy=EIy)],I=[inertia_matrix(ρA=ρA,e2=e2)],surface=surf,p0=transform_to_WM([-Λ,0,θ],from=:E321))
+    wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EI2=EI2)],I=[inertia_matrix(ρA=ρA,e2=e2)],surface=surf,p0=transform_to_WM([-Λ,0,θ],from=:E321))
     # BCs
-    clamp = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+    clampBC = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
     # Model
-    model = create_Model(name="wingModel",beams=[wing],BCs=[clamp],atmosphere=atmosphere)
+    model = create_Model(name="wingModel",beams=[wing],BCs=[clampBC],atmosphere=atmosphere)
     # Sweep airspeed
     for (j,U) in enumerate(URange)
         println("Solving for Λ = $(round(Int,rad2deg(Λ))) deg, U = $U m/s")
@@ -76,7 +76,7 @@ for (i,Λ) in enumerate(ΛRange)
 end
 
 # Approximate divergence speed - Eq. 4.103 of Hodges and Pierce
-UDRef = @. sqrt(2*-19/3*EIy/(ρ*c*2π*L^3*sin(ΛRange)*cos(ΛRange)))
+UDRef = @. sqrt(2*-19/3*EI2/(ρ*c*2π*L^3*sin(ΛRange)*cos(ΛRange)))
 
 # Maximum relative error
 ϵmax = maximum(abs.(UD - UDRef)./UDRef)

@@ -15,15 +15,15 @@ using AeroBeams
 L = 10
 EA = GA = GJ = 1e6
 EI = 1e4
-ρA = ρI1 = 1
-ρI2 = 10
+ρA = ρIa = 1
+ρIb = 10
 θ₀ = atan(4/3)
 nElem = 20
 midElem = div(nElem,2)
-I1 = inertia_matrix(ρA=ρA,ρIy=ρI1,ρIz=ρI1)
-I2 = inertia_matrix(ρA=ρA,ρIy=ρI2,ρIz=ρI2)
-I = vcat([I2 for _ in 1:midElem],[I1 for _ in 1:midElem])
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GAy=GA,GAz=GA,GJ=GJ,EIy=EI,EIz=EI)],I=I,p0=transform_to_WM([0,θ₀,0],from=:E321),hingedNodes=[div(nElem,2)+1],hingedNodesDoF=[[false,true,false]])
+Ia = inertia_matrix(ρA=ρA,ρI2=ρIa,ρI3=ρIa)
+Ib = inertia_matrix(ρA=ρA,ρI2=ρIb,ρI3=ρIb)
+I = vcat([Ib for _ in 1:midElem],[Ia for _ in 1:midElem])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GA2=GA,GA3=GA,GJ=GJ,EI2=EI,EI3=EI)],I=I,p0=transform_to_WM([0,θ₀,0],from=:E321),hingedNodes=[div(nElem,2)+1],hingedNodesDoF=[[false,true,false]])
 #md nothing #hide
 
 # ### Boundary conditions

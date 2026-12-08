@@ -1,16 +1,16 @@
 using AeroBeams
 
 # Beam
-L = GJ = ρIx = 1
+L = GJ = ρI1 = 1
 nElem = 100
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,GJ=GJ)],I=[inertia_matrix(ρIy=ρIx/2,ρIz=ρIx/2)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,GJ=GJ)],I=[inertia_matrix(ρI2=ρI1/2,ρI3=ρI1/2)])
 
 # BCs: clamped - clamped
-clamp1 = create_BC(name="clamp1",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-clamp2 = create_BC(name="clamp2",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC1 = create_BC(name="clamp1",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC2 = create_BC(name="clamp2",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-beamTorsionalVibrationCC = create_Model(name="beamTorsionalVibrationCC",beams=[beam],BCs=[clamp1,clamp2])
+beamTorsionalVibrationCC = create_Model(name="beamTorsionalVibrationCC",beams=[beam],BCs=[clampBC1,clampBC2])
 
 # System solver
 solver = create_LinearSolver()
@@ -44,7 +44,7 @@ p1_modeShapes = [reduce(vcat,
                   for e in 1:nElem) for m in 1:nModes]
 
 # Analytical solution
-c = sqrt(GJ/ρIx)
+c = sqrt(GJ/ρI1)
 freqsAnalytical = [π*c/L*m for m in 1:nModes]
 
 # Show frequency comparison

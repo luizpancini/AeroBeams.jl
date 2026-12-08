@@ -7,7 +7,7 @@ GJ = EI = 5e2
 ρA,ρI = 1, 10
 θ₀ = atan(4/3)
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GAy=GA,GAz=GA,GJ=GJ,EIy=EI,EIz=EI)],I=[inertia_matrix(ρA=ρA,ρIy=ρI,ρIz=ρI)],p0=transform_to_WM([0,θ₀,0],from=:E321))
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GA2=GA,GA3=GA,GJ=GJ,EI2=EI,EI3=EI)],I=[inertia_matrix(ρA=ρA,ρI2=ρI,ρI3=ρI)],p0=transform_to_WM([0,θ₀,0],from=:E321))
 
 # BCs 
 M₀ = 80

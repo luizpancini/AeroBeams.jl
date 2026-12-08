@@ -28,7 +28,7 @@ for (i,k2) in enumerate(k2Range)
     ρ = 1/k2
     θ = 16/ρ
     z = abs(k2) > 0 ? ρ*(1-cos(θ)) : 0
-    dummyBeam = create_Beam(length=1,nElements=nElem,S=[AeroBeams.I6])
+    dummyBeam = create_Beam(length=1,nElements=nElem,S=[AeroBeams.eye6])
     roller = create_BC(name="roller",beam=dummyBeam,node=nElem+1,conditions=Dict(:u3A => z-LGheight))
     # Initialize model
     SMW,L = create_SMW(nElem=nElem,stiffnessFactor=λ,altitude=h,k2=k2,additionalBCs=[roller])

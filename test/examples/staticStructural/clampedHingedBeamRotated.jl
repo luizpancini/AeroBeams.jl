@@ -14,10 +14,10 @@ surf = create_AeroSurface(airfoil=deepcopy(NACA0018),c=0.1,referenceAxis=0.25)
 
 # Beam 
 L = 1
-EIy = 1
+EI2 = 1
 nElem = 20
 hingeNode = div(nElem,2)+1
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)],hingedNodes=[hingeNode],hingedNodesDoF=[[true,true,true]],p0=transform_to_WM([α;β;0];from=:E321),surface=surf)
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)],hingedNodes=[hingeNode],hingedNodesDoF=[[true,true,true]],p0=transform_to_WM([α;β;0];from=:E321),surface=surf)
 
 # Hinge axis constraint
 hingeAxisConstraint = create_HingeAxisConstraint(beam=beam,localHingeAxis=[0;1;0],pHValue=4*tan(θ/4))
@@ -31,10 +31,10 @@ q = (x1,t) -> ifelse.(x1.<=L*(hingeNode-1)/nElem,qᵢ,0) .+ ifelse.(x1.>L*(hinge
 add_distributed_loads_to_beam!(beam=beam,loads=Dict(:f_A_of_x1t=>(x1,t)->[0; 0; q(x1,t)]))
 hingeForce = create_BC(name="hingeForce",beam=beam,node=hingeNode,conditions=Dict(:F3A=>Fₕ))
 tipForce = create_BC(name="tipForce",beam=beam,node=nElem+1,conditions=Dict(:F3A=>Fₜ))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-clampedHingedBeamRotated = create_Model(name="clampedHingedBeamRotated",beams=[beam],BCs=[clamp,hingeForce,tipForce],hingeAxisConstraints=[hingeAxisConstraint])
+clampedHingedBeamRotated = create_Model(name="clampedHingedBeamRotated",beams=[beam],BCs=[clampBC,hingeForce,tipForce],hingeAxisConstraints=[hingeAxisConstraint])
 
 # System solver
 NR = create_NLsolver(method=:newton,linesearch=true)

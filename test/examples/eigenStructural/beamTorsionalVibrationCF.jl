@@ -1,15 +1,15 @@
 using AeroBeams
 
 # Beam
-L = GJ = ρIx = 1
+L = GJ = ρI1 = 1
 nElem = 100
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,GJ=GJ)],I=[inertia_matrix(ρIy=ρIx/2,ρIz=ρIx/2)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,GJ=GJ)],I=[inertia_matrix(ρI2=ρI1/2,ρI3=ρI1/2)])
 
 # BCs: clamped-free
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-beamTorsionalVibrationCF = create_Model(name="beamTorsionalVibrationCF",beams=[beam],BCs=[clamp])
+beamTorsionalVibrationCF = create_Model(name="beamTorsionalVibrationCF",beams=[beam],BCs=[clampBC])
 
 # System solver
 solver = create_LinearSolver()
@@ -43,7 +43,7 @@ p1_modeShapes = [reduce(vcat,
                   for e in 1:nElem) for m in 1:nModes]
 
 # Analytical solution
-c = sqrt(GJ/ρIx)
+c = sqrt(GJ/ρI1)
 freqsAnalytical = [π*c/L*(2*m-1)/2 for m in 1:nModes]
 
 # Show frequency comparison

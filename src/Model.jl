@@ -1368,7 +1368,7 @@ function get_initial_inertia_properties(elements)
     inertiaMatrix = zeros(3,3)
     for e in eachindex(elements)
         r = elementsR[e] - centerOfMass # position vector from the assembly's center of mass to element's center of mass, resolved in basis A
-        inertiaMatrix .+= elementsI[e] + elementsMass[e] * (dot(r,r) * I3 - r*r')
+        inertiaMatrix .+= elementsI[e] + elementsMass[e] * (dot(r,r) * eye3 - r*r')
     end
 
     # Convert to SVector and SMatrix types
@@ -1985,7 +1985,7 @@ function update_initial_states!(beams,elements,specialNodes,kinematicsBasisA,atm
         RR0T .= RR0'
 
         # Sectional strains, resolved in basis b
-        γ .= (R-I3) * a1 + RR0T * u_prime
+        γ .= (R-eye3) * a1 + RR0T * u_prime
         κ .= R0T * HT * p_prime
         sectionalStrains = [γ; κ]
 

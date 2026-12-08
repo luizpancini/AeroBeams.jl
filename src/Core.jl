@@ -324,7 +324,7 @@ function element_states!(model,element,x)
 
     @unpack forceScaling = model.assemblyData
     @unpack DOF_u,DOF_p,DOF_F,DOF_M,DOF_V,DOF_Ω,DOF_χ = element.assemblyIndices
-    @unpack C11,C12,C21,C22,I11,I12,I21,I22 = element.sectional
+    @unpack C11,C12,C21,C22,I_11,I_12,I_21,I_22 = element.sectional
     @unpack u,p,F,M,V,Ω,γ,κ,P,H,Fε,Mε,χ = element.state.midpoint
 
     # Actual midpoint states
@@ -339,8 +339,8 @@ function element_states!(model,element,x)
     # Complementary midpoint states
     γ .= C11 * Fε + C12 * Mε
     κ .= C21 * Fε + C22 * Mε
-    P .= I11 * V + I12 * Ω
-    H .= I21 * V + I22 * Ω
+    P .= I_11 * V + I_12 * Ω
+    H .= I_21 * V + I_22 * Ω
     F .= Fε
     M .= Mε
 
@@ -358,7 +358,7 @@ end
 # Sets the states' rates of the element, ẋ = c x - ẋEquiv, where the coefficient c and the equivalent rates ẋEquiv are set by the time integration method at the begin of the time step (with an infinite time step, the rates are kept), and adds the contributions of the structural damping to the total forces
 function element_states_rates!(element,Δt)
 
-    @unpack I11,I12,I21,I22,μd11,μd12,μd21,μd22,hasDamping = element.sectional
+    @unpack I_11,I_12,I_21,I_22,μd11,μd12,μd21,μd22,hasDamping = element.sectional
     @unpack u,p,V,Ω,F,M,Fε,Mε,χ = element.state.midpoint
     @unpack udot,pdot,Vdot,Ωdot,Pdot,Hdot,Fεdot,Mεdot,χdot = element.state.rates
     @unpack c,udotEquiv,pdotEquiv,VdotEquiv,ΩdotEquiv,FεdotEquiv,MεdotEquiv,χdotEquiv = element.stateCache.equivStatesRates
@@ -372,8 +372,8 @@ function element_states_rates!(element,Δt)
         Fεdot .= c * Fε - FεdotEquiv
         Mεdot .= c * Mε - MεdotEquiv
         χdot .= c * χ - χdotEquiv
-        Pdot .= I11 * Vdot + I12 * Ωdot
-        Hdot .= I21 * Vdot + I22 * Ωdot
+        Pdot .= I_11 * Vdot + I_12 * Ωdot
+        Hdot .= I_21 * Vdot + I_22 * Ωdot
     end
 
     # Total forces: elastic + viscous (Kelvin-Voigt structural damping)
@@ -759,7 +759,7 @@ end
 function element_jacobians!(model,element,timeNow,Δt,isDynamicProblem,skipAeroJacobianUpdate)
 
     @unpack Δℓ,R0 = element.geometry
-    @unpack C11,C12,C21,C22,I11,I12,I21,I22,μd11,μd12,μd21,μd22,hasDamping = element.sectional
+    @unpack C11,C12,C21,C22,I_11,I_12,I_21,I_22,μd11,μd12,μd21,μd22,hasDamping = element.sectional
     @unpack F,M,V,Ω,γ,κ,P,H,χ = element.state.midpoint
     @unpack pdot,Vdot,Ωdot,Pdot,Hdot,χdot = element.state.rates
     @unpack ω = element.stateCache.kinematicsBasisb
@@ -788,7 +788,7 @@ function element_jacobians!(model,element,timeNow,Δt,isDynamicProblem,skipAeroJ
     element_static_jacobians!(F_u1_p,F_u2_p,F_u1_F,F_u2_F,F_p1_p,F_p2_p,F_p1_F,F_p2_F,F_p1_M,F_p2_M,F_F1_u,F_F2_u,F_F1_p,F_F2_p,F_F1_F,F_F2_F,F_F1_M,F_F2_M,F_M1_p,F_M2_p,F_M1_F,F_M2_F,F_M1_M,F_M2_M,Δℓ,R0,C11,C12,C21,C22,F,M,γ,κ,RR0,HTinv,R_p1,R_p2,R_p3,HTinv_p1,HTinv_p2,HTinv_p3,f1_p,f2_p,m1_p,m2_p)
 
     # Steady-state terms
-    element_steady_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F_u1_χ,F_u2_χ,F_u1_δ,F_u2_δ,F_p1_p,F_p2_p,F_p1_V,F_p2_V,F_p1_Ω,F_p2_Ω,F_p1_χ,F_p2_χ,F_p1_δ,F_p2_δ,F_V_u,F_V_p,F_V_V,F_Ω_p,F_Ω_Ω,Δℓ,I11,I12,I21,I22,R0,ω,V,P,H,Ω,RR0,R_p1,R_p2,R_p3,f1χ_V,f2χ_V,f1χ_Ω,f2χ_Ω,m1χ_V,m2χ_V,m1χ_Ω,m2χ_Ω,f1χ_χ,f2χ_χ,m1χ_χ,m2χ_χ,f1χ_δ,f2χ_δ,m1χ_δ,m2χ_δ)
+    element_steady_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F_u1_χ,F_u2_χ,F_u1_δ,F_u2_δ,F_p1_p,F_p2_p,F_p1_V,F_p2_V,F_p1_Ω,F_p2_Ω,F_p1_χ,F_p2_χ,F_p1_δ,F_p2_δ,F_V_u,F_V_p,F_V_V,F_Ω_p,F_Ω_Ω,Δℓ,I_11,I_12,I_21,I_22,R0,ω,V,P,H,Ω,RR0,R_p1,R_p2,R_p3,f1χ_V,f2χ_V,f1χ_Ω,f2χ_Ω,m1χ_V,m2χ_V,m1χ_Ω,m2χ_Ω,f1χ_χ,f2χ_χ,m1χ_χ,m2χ_χ,f1χ_δ,f2χ_δ,m1χ_δ,m2χ_δ)
 
     # Structural damping terms: in dynamic problems, the total forces depend on the elastic ones through their rates (the derivatives of the translational equilibrium equations w.r.t. the elastic moments exist only through these rates)
     if hasDamping
@@ -797,7 +797,7 @@ function element_jacobians!(model,element,timeNow,Δt,isDynamicProblem,skipAeroJ
     end
 
     # Transient dynamic terms
-    isDynamicProblem && element_transient_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F_p1_p,F_p2_p,F_p1_V,F_p2_V,F_p1_Ω,F_p2_Ω,F_V_u,F_Ω_p,F_χ_V,F_χ_Ω,F_χ_χ,F_χ_Vdot,F_χ_Ωdot,f1χ_Vdot,f2χ_Vdot,f1χ_Ωdot,f2χ_Ωdot,m1χ_Vdot,m2χ_Vdot,m1χ_Ωdot,m2χ_Ωdot,element.stateCache.equivStatesRates.c,Δℓ,I11,I12,I21,I22,R0,P,H,pdot,Pdot,Hdot,RR0,RdotR0,HT,R_p1,R_p2,R_p3,HT_p1,HT_p2,HT_p3,Rdot_p1,Rdot_p2,Rdot_p3)
+    isDynamicProblem && element_transient_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F_p1_p,F_p2_p,F_p1_V,F_p2_V,F_p1_Ω,F_p2_Ω,F_V_u,F_Ω_p,F_χ_V,F_χ_Ω,F_χ_χ,F_χ_Vdot,F_χ_Ωdot,f1χ_Vdot,f2χ_Vdot,f1χ_Ωdot,f2χ_Ωdot,m1χ_Vdot,m2χ_Vdot,m1χ_Ωdot,m2χ_Ωdot,element.stateCache.equivStatesRates.c,Δℓ,I_11,I_12,I_21,I_22,R0,P,H,pdot,Pdot,Hdot,RR0,RdotR0,HT,R_p1,R_p2,R_p3,HT_p1,HT_p2,HT_p3,Rdot_p1,Rdot_p2,Rdot_p3)
 
     # @logmsg LogLevel(show_debug() ? 0 : -1) "ELEMENT $(element.assemblyData.globalID) JACOBIANS"
     # @logmsg LogLevel(show_debug() ? 0 : -1) "F_u1_p: $F_u1_p"
@@ -1219,8 +1219,8 @@ function element_static_jacobians!(F_u1_p,F_u2_p,F_u1_F,F_u2_F,F_p1_p,F_p2_p,F_p
 
     # --- F_F --- #
     # F_F_u (already set as constants)
-    # F_F1_u .=  I3
-    # F_F2_u .= -I3
+    # F_F1_u .=  eye3
+    # F_F2_u .= -eye3
     # F_F_p
     F_F1_p .= -Δℓ/2 * mul3(R_p1,R_p2,R_p3,R0*(a1+γ))
     F_F2_p .= F_F1_p
@@ -1234,8 +1234,8 @@ function element_static_jacobians!(F_u1_p,F_u2_p,F_u1_F,F_u2_F,F_p1_p,F_p2_p,F_p
     # --- F_M --- #
     # F_M_p
     tmp = Δℓ/2 * mul3(HTinv_p1,HTinv_p2,HTinv_p3,SVector(R0*κ))
-    F_M1_p .=  I3 - tmp
-    F_M2_p .= -I3 - tmp
+    F_M1_p .=  eye3 - tmp
+    F_M2_p .= -eye3 - tmp
     # F_M_F
     tmp = -Δℓ/2 * SMatrix(HTinv * R0)
     F_M1_F .= tmp * C21
@@ -1247,7 +1247,7 @@ function element_static_jacobians!(F_u1_p,F_u2_p,F_u1_F,F_u2_F,F_p1_p,F_p2_p,F_p
 end
 
 # Computes steady-state contributions to the Jacobian matrix from the current element
-function element_steady_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F_u1_χ,F_u2_χ,F_u1_δ,F_u2_δ,F_p1_p,F_p2_p,F_p1_V,F_p2_V,F_p1_Ω,F_p2_Ω,F_p1_χ,F_p2_χ,F_p1_δ,F_p2_δ,F_V_u,F_V_p,F_V_V,F_Ω_p,F_Ω_Ω,Δℓ,I11,I12,I21,I22,R0,ω,V,P,H,Ω,RR0,R_p1,R_p2,R_p3,f1χ_V,f2χ_V,f1χ_Ω,f2χ_Ω,m1χ_V,m2χ_V,m1χ_Ω,m2χ_Ω,f1χ_χ,f2χ_χ,m1χ_χ,m2χ_χ,f1χ_δ,f2χ_δ,m1χ_δ,m2χ_δ)
+function element_steady_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F_u1_χ,F_u2_χ,F_u1_δ,F_u2_δ,F_p1_p,F_p2_p,F_p1_V,F_p2_V,F_p1_Ω,F_p2_Ω,F_p1_χ,F_p2_χ,F_p1_δ,F_p2_δ,F_V_u,F_V_p,F_V_V,F_Ω_p,F_Ω_Ω,Δℓ,I_11,I_12,I_21,I_22,R0,ω,V,P,H,Ω,RR0,R_p1,R_p2,R_p3,f1χ_V,f2χ_V,f1χ_Ω,f2χ_Ω,m1χ_V,m2χ_V,m1χ_Ω,m2χ_Ω,f1χ_χ,f2χ_χ,m1χ_χ,m2χ_χ,f1χ_δ,f2χ_δ,m1χ_δ,m2χ_δ)
 
     # Repeatedly used variables
     ω̃ = tilde(ω)
@@ -1260,11 +1260,11 @@ function element_steady_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F
     F_u1_p .+= tmp
     F_u2_p .+= tmp
     # F_u_V
-    tmp = Δℓ/2 * ω̃RR0 * I11
+    tmp = Δℓ/2 * ω̃RR0 * I_11
     F_u1_V .= tmp - f1χ_V
     F_u2_V .= tmp - f2χ_V
     # F_u_Ω
-    tmp = Δℓ/2 * ω̃RR0 * I12
+    tmp = Δℓ/2 * ω̃RR0 * I_12
     F_u1_Ω .= tmp - f1χ_Ω
     F_u2_Ω .= tmp - f2χ_Ω
     # F_u_χ
@@ -1281,11 +1281,11 @@ function element_steady_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F
     F_p1_p .+= tmp 
     F_p2_p .+= tmp
     # F_p_V
-    tmp = Δℓ/2 * (ω̃RR0 * I21 + RR0 * ( Ṽ * I11 - tilde(P) ))
+    tmp = Δℓ/2 * (ω̃RR0 * I_21 + RR0 * ( Ṽ * I_11 - tilde(P) ))
     F_p1_V .= tmp - m1χ_V
     F_p2_V .= tmp - m2χ_V
     # F_p_Ω
-    tmp = Δℓ/2 * (ω̃RR0 * I22 + RR0 * Ṽ * I12)
+    tmp = Δℓ/2 * (ω̃RR0 * I_22 + RR0 * Ṽ * I_12)
     F_p1_Ω .= tmp - m1χ_Ω
     F_p2_Ω .= tmp - m2χ_Ω
     # F_p_χ
@@ -1344,7 +1344,7 @@ end
 
 
 # Computes transient dynamic contributions to the Jacobian matrix from the current element (c is the coefficient of the states in their rates, i.e., the derivative of the rates w.r.t. the states, set by the time integration method)
-function element_transient_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F_p1_p,F_p2_p,F_p1_V,F_p2_V,F_p1_Ω,F_p2_Ω,F_V_u,F_Ω_p,F_χ_V,F_χ_Ω,F_χ_χ,F_χ_Vdot,F_χ_Ωdot,f1χ_Vdot,f2χ_Vdot,f1χ_Ωdot,f2χ_Ωdot,m1χ_Vdot,m2χ_Vdot,m1χ_Ωdot,m2χ_Ωdot,c,Δℓ,I11,I12,I21,I22,R0,P,H,pdot,Pdot,Hdot,RR0,RdotR0,HT,R_p1,R_p2,R_p3,HT_p1,HT_p2,HT_p3,Rdot_p1,Rdot_p2,Rdot_p3)
+function element_transient_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_Ω,F_p1_p,F_p2_p,F_p1_V,F_p2_V,F_p1_Ω,F_p2_Ω,F_V_u,F_Ω_p,F_χ_V,F_χ_Ω,F_χ_χ,F_χ_Vdot,F_χ_Ωdot,f1χ_Vdot,f2χ_Vdot,f1χ_Ωdot,f2χ_Ωdot,m1χ_Vdot,m2χ_Vdot,m1χ_Ωdot,m2χ_Ωdot,c,Δℓ,I_11,I_12,I_21,I_22,R0,P,H,pdot,Pdot,Hdot,RR0,RdotR0,HT,R_p1,R_p2,R_p3,HT_p1,HT_p2,HT_p3,Rdot_p1,Rdot_p2,Rdot_p3)
 
     # Repeatedly used variables
     RdotR0_plus_cRR0 = SMatrix(RdotR0 + c*RR0)
@@ -1356,11 +1356,11 @@ function element_transient_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_�
     F_u1_p .+= tmp
     F_u2_p .+= tmp
     # F_u_V
-    tmp = Δℓ/2 * RdotR0_plus_cRR0 * I11
+    tmp = Δℓ/2 * RdotR0_plus_cRR0 * I_11
     F_u1_V .+= tmp - f1χ_Vdot * c
     F_u2_V .+= tmp - f2χ_Vdot * c
     # F_u_Ω
-    tmp = Δℓ/2 * RdotR0_plus_cRR0 * I12
+    tmp = Δℓ/2 * RdotR0_plus_cRR0 * I_12
     F_u1_Ω .+= tmp - f1χ_Ωdot * c
     F_u2_Ω .+= tmp - f2χ_Ωdot * c
 
@@ -1371,17 +1371,17 @@ function element_transient_jacobians!(F_u1_p,F_u2_p,F_u1_V,F_u2_V,F_u1_Ω,F_u2_�
     F_p1_p .+= tmp
     F_p2_p .+= tmp
     # F_p_V
-    tmp = Δℓ/2 * RdotR0_plus_cRR0 * I21
+    tmp = Δℓ/2 * RdotR0_plus_cRR0 * I_21
     F_p1_V .+= tmp - m1χ_Vdot * c
     F_p2_V .+= tmp - m2χ_Vdot * c
     # F_p_Ω
-    tmp = Δℓ/2 * RdotR0_plus_cRR0 * I22
+    tmp = Δℓ/2 * RdotR0_plus_cRR0 * I_22
     F_p1_Ω .+= tmp - m1χ_Ωdot * c
     F_p2_Ω .+= tmp - m2χ_Ωdot * c
     
     # --- F_V --- #
     # F_V_u
-    F_V_u .+= - c * I3
+    F_V_u .+= - c * eye3
 
     # --- F_Ω --- #
     # F_Ω_p
@@ -1511,7 +1511,7 @@ end
 function element_inertia_resultants!(model,element,timeNow,Δt,isDynamicProblem)
 
     @unpack Δℓ,R0 = element.geometry
-    @unpack I11,I12,I21,I22,μd11,μd12,μd21,μd22,hasDamping = element.sectional
+    @unpack I_11,I_12,I_21,I_22,μd11,μd12,μd21,μd22,hasDamping = element.sectional
     @unpack P,H,γ = element.state.midpoint
     @unpack RR0,HT,R_p1,R_p2,R_p3 = element.stateCache.rotationMatrices
     @unpack f1χ_Vdot,f2χ_Vdot,f1χ_Ωdot,f2χ_Ωdot,m1χ_Vdot,m2χ_Vdot,m1χ_Ωdot,m2χ_Ωdot = element.stateCache.aeroLoadsJacobians
@@ -1524,7 +1524,7 @@ function element_inertia_resultants!(model,element,timeNow,Δt,isDynamicProblem)
     aero_derivatives_states_rates!(model,element,timeNow,Δt,isDynamicProblem)
 
     # Compute nominal resultants
-    element_inertia_resultants!(F_u1_pdot,F_u2_pdot,F_u1_Vdot,F_u2_Vdot,F_u1_Ωdot,F_u2_Ωdot,F_p1_pdot,F_p2_pdot,F_p1_Vdot,F_p2_Vdot,F_p1_Ωdot,F_p2_Ωdot,F_V_udot,F_Ω_pdot,Δℓ,R0,I11,I12,I21,I22,P,H,RR0,HT,R_p1,R_p2,R_p3,f1χ_Vdot,f2χ_Vdot,f1χ_Ωdot,f2χ_Ωdot,m1χ_Vdot,m2χ_Vdot,m1χ_Ωdot,m2χ_Ωdot)
+    element_inertia_resultants!(F_u1_pdot,F_u2_pdot,F_u1_Vdot,F_u2_Vdot,F_u1_Ωdot,F_u2_Ωdot,F_p1_pdot,F_p2_pdot,F_p1_Vdot,F_p2_Vdot,F_p1_Ωdot,F_p2_Ωdot,F_V_udot,F_Ω_pdot,Δℓ,R0,I_11,I_12,I_21,I_22,P,H,RR0,HT,R_p1,R_p2,R_p3,f1χ_Vdot,f2χ_Vdot,f1χ_Ωdot,f2χ_Ωdot,m1χ_Vdot,m2χ_Vdot,m1χ_Ωdot,m2χ_Ωdot)
 
     # Compute structural damping resultants, if applicable
     hasDamping && element_damping_inertia_resultants!(F_u1_Fdot,F_u2_Fdot,F_u1_Mdot,F_u2_Mdot,F_p1_Fdot,F_p2_Fdot,F_p1_Mdot,F_p2_Mdot,Δℓ,μd11,μd12,μd21,μd22,γ,RR0)
@@ -1710,7 +1710,7 @@ end
 end
 
 # Computes the structural and aerodynamic contributions from the current element to the inertia matrix
-function element_inertia_resultants!(F_u1_pdot,F_u2_pdot,F_u1_Vdot,F_u2_Vdot,F_u1_Ωdot,F_u2_Ωdot,F_p1_pdot,F_p2_pdot,F_p1_Vdot,F_p2_Vdot,F_p1_Ωdot,F_p2_Ωdot,F_V_udot,F_Ω_pdot,Δℓ,R0,I11,I12,I21,I22,P,H,RR0,HT,R_p1,R_p2,R_p3,f1χ_Vdot,f2χ_Vdot,f1χ_Ωdot,f2χ_Ωdot,m1χ_Vdot,m2χ_Vdot,m1χ_Ωdot,m2χ_Ωdot)
+function element_inertia_resultants!(F_u1_pdot,F_u2_pdot,F_u1_Vdot,F_u2_Vdot,F_u1_Ωdot,F_u2_Ωdot,F_p1_pdot,F_p2_pdot,F_p1_Vdot,F_p2_Vdot,F_p1_Ωdot,F_p2_Ωdot,F_V_udot,F_Ω_pdot,Δℓ,R0,I_11,I_12,I_21,I_22,P,H,RR0,HT,R_p1,R_p2,R_p3,f1χ_Vdot,f2χ_Vdot,f1χ_Ωdot,f2χ_Ωdot,m1χ_Vdot,m2χ_Vdot,m1χ_Ωdot,m2χ_Ωdot)
 
     # --- F_u --- #
     # F_u_pdot
@@ -1718,11 +1718,11 @@ function element_inertia_resultants!(F_u1_pdot,F_u2_pdot,F_u1_Vdot,F_u2_Vdot,F_u
     F_u1_pdot .= tmp
     F_u2_pdot .= tmp
     # F_u_Vdot
-    tmp = Δℓ/2 * SMatrix(RR0 * I11)
+    tmp = Δℓ/2 * SMatrix(RR0 * I_11)
     F_u1_Vdot .= tmp - f1χ_Vdot
     F_u2_Vdot .= tmp - f2χ_Vdot
     # F_u_Ωdot
-    tmp = Δℓ/2 * SMatrix(RR0 * I12)
+    tmp = Δℓ/2 * SMatrix(RR0 * I_12)
     F_u1_Ωdot .= tmp - f1χ_Ωdot
     F_u2_Ωdot .= tmp - f2χ_Ωdot
 
@@ -1732,17 +1732,17 @@ function element_inertia_resultants!(F_u1_pdot,F_u2_pdot,F_u1_Vdot,F_u2_Vdot,F_u
     F_p1_pdot .= tmp
     F_p2_pdot .= tmp
     # F_p_Vdot
-    tmp = Δℓ/2 * SMatrix(RR0 * I21)
+    tmp = Δℓ/2 * SMatrix(RR0 * I_21)
     F_p1_Vdot .= tmp - m1χ_Vdot
     F_p2_Vdot .= tmp - m2χ_Vdot
     # F_p_Ωdot
-    tmp = Δℓ/2 * SMatrix(RR0 * I22)
+    tmp = Δℓ/2 * SMatrix(RR0 * I_22)
     F_p1_Ωdot .= tmp - m1χ_Ωdot
     F_p2_Ωdot .= tmp - m2χ_Ωdot
 
     # --- F_V --- #
     # F_V_udot (already set as constant)
-    # F_V_udot .= - I3
+    # F_V_udot .= - eye3
 
     # --- F_Ω --- #
     # F_Ω_pdot
@@ -1922,28 +1922,28 @@ function special_node_states!(model,specialNode,x,σ)
             # Add non-trim forces
             if isLoad[i] && !isTrim[i]
                 # Add dead forces (dead values are constant when resolved in basis A)
-                F̂ .+= σ * currentValue[i] * !isFollower[i] * I3[:,i]
+                F̂ .+= σ * currentValue[i] * !isFollower[i] * eye3[:,i]
                 # Add follower forces (follower values are constant when resolved in basis B - transform to basis A)
                 F̂ .+= σ * currentValue[i] * isFollower[i] * R[:,i]
             end
             # Add trim forces
             if isTrim[i]
                 # Add dead trim forces
-                Ftrim .+= x[DOF_T[i]] * !isFollower[i] * I3[:,i] * forceScaling
+                Ftrim .+= x[DOF_T[i]] * !isFollower[i] * eye3[:,i] * forceScaling
                 # Add follower trim forces
                 Ftrim .+= x[DOF_T[i]] * isFollower[i] * R[:,i] * forceScaling
             end
             # Add non-trim moments
             if isLoad[i+3] && !isTrim[i+3]
                 # Add dead moments (dead values are constant when resolved in basis A)
-                M̂ .+= σ * currentValue[i+3] * !isFollower[i+3] * I3[:,i]
+                M̂ .+= σ * currentValue[i+3] * !isFollower[i+3] * eye3[:,i]
                 # Add follower moments (follower values are constant when resolved in basis B - transform to basis A)
                 M̂ .+= σ * currentValue[i+3] * isFollower[i+3] * R[:,i]
             end
             # Add trim moments
             if isTrim[i+3]
                 # Add dead trim moments
-                Mtrim .+= x[DOF_T[i+3]] * !isFollower[i+3] * I3[:,i] * forceScaling
+                Mtrim .+= x[DOF_T[i+3]] * !isFollower[i+3] * eye3[:,i] * forceScaling
                 # Add follower trim moments
                 Mtrim .+= x[DOF_T[i+3]] * isFollower[i+3] * R[:,i] * forceScaling
             end
@@ -2556,7 +2556,7 @@ end
 function element_modal_states!(element,modalState,eigenvector,forceScaling)
 
     @unpack Δℓ,k,R0,R0_n1,R0_n2,R0T_n1,R0T_n2 = element.geometry
-    @unpack C11,C12,C21,C22,I11,I12,I21,I22 = element.sectional
+    @unpack C11,C12,C21,C22,I_11,I_12,I_21,I_22 = element.sectional
     @unpack DOF_u,DOF_p,DOF_F,DOF_M,DOF_V,DOF_Ω = element.assemblyIndices
     @unpack f1,f2,m1,m2 = element.stateCache.loadsResultants
     @unpack u,p,F,M,V,Ω,γ,κ,P,H = modalState.midpoint
@@ -2585,8 +2585,8 @@ function element_modal_states!(element,modalState,eigenvector,forceScaling)
     # Midpoint complementary states
     γ .= C11 * F + C12 * M
     κ .= C21 * F + C22 * M
-    P .= I11 * V + I12 * Ω
-    H .= I21 * V + I22 * Ω
+    P .= I_11 * V + I_12 * Ω
+    H .= I_21 * V + I_22 * Ω
 
     # Rotation tensors
     R = rotation_tensor_WM(p)

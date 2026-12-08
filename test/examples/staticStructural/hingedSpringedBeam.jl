@@ -6,10 +6,10 @@ linearSolution = true
 # Beam 
 L = 2
 EA = 1e6
-EIy = 1e6
+EI2 = 1e6
 nElem = 20
 hingeNode = div(nElem,2) + 1
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,EIy=EIy)],hingedNodes=[hingeNode],hingedNodesDoF=[[false,true,false]])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,EI2=EI2)],hingedNodes=[hingeNode],hingedNodesDoF=[[false,true,false]])
 
 # Spring
 spring = create_Spring(kp=1e5)
@@ -20,10 +20,10 @@ q₀ = 1e4
 q = (x1,t) -> ifelse.(x1.>=L/2,-q₀,0)
 add_distributed_loads_to_beam!(beam=beam,loads=Dict(:f_A_of_x1t=>(x1,t)->[0; 0; q(x1,t)]))
 pin = create_BC(name="pin",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p3A=>0))
-clamp = create_BC(name="clamp",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-hingedSpringedBeam = create_Model(name="hingedSpringedBeam",beams=[beam],BCs=[pin,clamp])
+hingedSpringedBeam = create_Model(name="hingedSpringedBeam",beams=[beam],BCs=[pin,clampBC])
 
 # System solver
 solver = linearSolution ?

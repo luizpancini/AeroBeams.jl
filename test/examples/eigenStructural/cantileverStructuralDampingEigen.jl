@@ -6,13 +6,13 @@ EI = 1.0
 ρA = 1.0
 μs = 1e-3
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e6,EIy=EI)],I=[inertia_matrix(ρA=ρA)],μ=μs)
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e6,EI2=EI)],I=[inertia_matrix(ρA=ρA)],μ=μs)
 
 # BCs: clamped-free
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-cantileverStructuralDampingEigen = create_Model(name="cantileverStructuralDampingEigen",beams=[beam],BCs=[clamp])
+cantileverStructuralDampingEigen = create_Model(name="cantileverStructuralDampingEigen",beams=[beam],BCs=[clampBC])
 
 # Eigenproblem
 problem = create_EigenProblem(model=cantileverStructuralDampingEigen,systemSolver=create_LinearSolver(),eigenmethod=:krylovkit,nev=12)

@@ -44,7 +44,7 @@ surf = create_AeroSurface(ppSolver=aeroSolver,airfoil=airfoil,c=c,referenceAxis=
 ## Rigid wing
 L = 1
 ∞ = 1e10
-wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞)],I=[inertia_matrix(ρA=m,ρIy=Iα/2,ρIz=Iα/2,e2=e2)],surface=surf)
+wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞)],I=[inertia_matrix(ρA=m,ρI2=Iα/2,ρI3=Iα/2,e2=e2)],surface=surf)
 #md nothing #hide
 
 ## Attachment springs (in pitch and plunge)
@@ -119,8 +119,12 @@ divergenceSpeed = minimum(divergenceSpeeds)
 
 # We also load a reference solution obtained using the ``p`` method for stability analysis using the unsteady aerodynamic theory of [Peters et al.](https://doi.org/10.2514/3.46718), as proposed in problem 5.7 of [Hodges and Pierce](https://doi.org/10.1017/CBO9780511997112). 
 ## Load reference data
-freqsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/typicalSectionFlutterAndDivergence/freqs.txt")
-dampsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/typicalSectionFlutterAndDivergence/damps.txt")
+## Columns: quantity (freq_ratio: frequency over ωα, damping_ratio: damping over ωα), branch (the curve is split into branches), normalized airspeed U/(bωα), value
+vgf_pmethod, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/typicalSectionFlutterAndDivergence/vgf_pmethod.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+freqsRef = select_ref(vgf_pmethod, [1=>"freq_ratio"], 2:4)
+dampsRef = select_ref(vgf_pmethod, [1=>"damping_ratio"], 2:4)
 #md nothing #hide
 
 #md # We'll visualize the results through the V-g-f diagrams, *i.e.*, the evolution of the frequencies and dampings (both normalized by the *in vacuo* pitching frequency) with airspeed. The flutter speed is that at which the damping of an oscillatory mode, in this case the pitch mode, becomes positive. Conversely, the divergence speed is that at which the damping of a non-oscillatory mode becomes positive. The results match almost exactly.
@@ -140,7 +144,7 @@ dampsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/typicalSectionFlutterA
 #md for mode in 1:nModesOsc
 #md     plot!(URangeNorm, freqsOsc[mode,:]/ωα, c=modeColors[mode], lw=lw, label=false)
 #md end
-#md plot!(freqsRef[1,:], freqsRef[2,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label=false)
+#md plot!(freqsRef[2,:], freqsRef[3,:], group=freqsRef[1,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label=false)
 ## Damping plot
 #md plt12 = plot(xlabel="Normalized airspeed, \$U/b\\omega_\\alpha\$", ylabel="Damping ratio", xlims=extrema(URangeNorm), ylims=[-0.15,0.15], legend=:topleft)
 #md for mode in 1:nModesOsc
@@ -149,7 +153,8 @@ dampsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/typicalSectionFlutterA
 #md for mode in 1:nModesNonOsc
 #md     plot!(URangeNorm, dampsNonOsc[mode,:]/ωα, c=modeColors[nModesOsc+mode], lw=lw, label=modeLabels[nModesOsc+mode])
 #md end
-#md plot!(dampsRef[1,:], dampsRef[2,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label="Hodges & Pierce (2011) - \$p\$ method")
+#md plot!([NaN], [NaN], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label="Hodges & Pierce (2011) - \$p\$ method")
+#md plot!(dampsRef[2,:], dampsRef[3,:], group=dampsRef[1,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label=false)
 #md plt1 = plot(plt11, plt12, layout=(2,1))
 #md savefig("typicalSectionFlutter_Vgf.svg") #hide
 #md nothing #hide
@@ -210,7 +215,7 @@ plt11 = plot(ylabel="Frequency ratio", xlims=extrema(URangeNorm), ylims=[0,1.02]
 for mode in 1:nModesOsc
     plot!(URangeNorm, freqsOsc[mode,:]/ωα, c=modeColors[mode], lw=lw,  label=false)
 end
-plot!(freqsRef[1,:], freqsRef[2,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label=false)
+plot!(freqsRef[2,:], freqsRef[3,:], group=freqsRef[1,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label=false)
 plt12 = plot(xlabel="Normalized airspeed, \$U/b\\omega_\\alpha\$", ylabel="Damping Ratio", xlims=extrema(URangeNorm), ylims=[-0.15,0.15],legend=:topleft)
 for mode in 1:nModesOsc
     plot!(URangeNorm, dampsOsc[mode,:]/ωα, c=modeColors[mode], lw=lw, label=modeLabels[mode])
@@ -218,7 +223,8 @@ end
 for mode in 1:nModesNonOsc
     plot!(URangeNorm, dampsNonOsc[mode,:]/ωα, c=modeColors[nModesOsc+mode], lw=lw, label=modeLabels[nModesOsc+mode])
 end
-plot!(dampsRef[1,:], dampsRef[2,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label="Hodges & Pierce (2011) - \$p\$ method")
+plot!([NaN], [NaN], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label="Hodges & Pierce (2011) - \$p\$ method")
+plot!(dampsRef[2,:], dampsRef[3,:], group=dampsRef[1,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label=false)
 plt1 = plot(plt11,plt12, layout=(2,1))
 display(plt1)
 savefig(string(absPath,"/typicalSectionFlutter_Vgf.pdf"))

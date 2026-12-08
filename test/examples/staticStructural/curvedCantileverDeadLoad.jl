@@ -3,21 +3,21 @@ using AeroBeams
 # Beam
 R,θ = 100, π/4
 A = 1
-Iy = Iz = 1/12
-J = Iy+Iz
+I2 = I3 = 1/12
+J = I2+I3
 L = R*θ
 E,ν = 1e7, 0
 G = E/(2*(1+ν))
 nElem = 16
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GAy=G*A,GAz=G*A,GJ=G*J,EIy=E*Iy,EIz=E*Iz)],k=[0;0;1/R])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GA2=G*A,GA3=G*A,GJ=G*J,EI2=E*I2,EI3=E*I3)],k=[0;0;1/R])
 
 # BCs
 F = 600
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipForce = create_BC(name="tipForce",beam=beam,node=nElem+1,conditions=Dict(:F3A=>F))
 
 # Model
-curvedCantilever = create_Model(name="curvedCantilever",beams=[beam],BCs=[clamp,tipForce])
+curvedCantilever = create_Model(name="curvedCantilever",beams=[beam],BCs=[clampBC,tipForce])
 
 # Set system solver options
 σ0 = 0.05

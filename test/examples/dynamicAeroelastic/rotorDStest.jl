@@ -36,11 +36,11 @@ surf = create_AeroSurface(ppSolver=aeroSolver,airfoil=airfoil,c=2*b,referenceAxi
 # Wing
 L = 10*2b
 r0 = [L/4; 0; 0]
-EIy,GJ = 5e6,1e8
-ρA,ρIy,ρIz = 10,1e-2,1e-2
+EI2, GJ = 5e6,1e8
+ρA,ρI2,ρI3 = 10,1e-2,1e-2
 nElem = 20
 ∞ = 1e12
-wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,GJ=GJ,EIy=EIy,EIz=10*EIy)],I=[inertia_matrix(ρA=ρA,ρIy=ρIy,ρIz=ρIz)],p0=transform_to_WM([0,0,a₀-a₁],from=:E321),surface=surf)
+wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,GJ=GJ,EI2=EI2,EI3=10*EI2)],I=[inertia_matrix(ρA=ρA,ρI2=ρI2,ρI3=ρI3)],p0=transform_to_WM([0,0,a₀-a₁],from=:E321),surface=surf)
 
 # Set initial conditions
 add_initial_conditions_to_beam!(beam=wing, conditions=Dict(:pdot0_of_x1 => x1->[pdot(0),0,0]))
@@ -84,9 +84,13 @@ cdrag = [cn[e].*sind.(α[e]) .- ct[e].*cosd.(α[e]) for e in eachindex(elemRange
 x1_e = [rotorDStest.assemblyData.elements[e].geometry.x1 for e in elemRangePlot]
 
 # Load reference data from McAlister et al.
-clRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/NASAframes/"*string(frame)*"_cl.txt")
-cmRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/NASAframes/"*string(frame)*"_cm.txt")
-cdRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/NASAframes/"*string(frame)*"_cd.txt")
+# Columns: frame, quantity (cl, cm or cd), angle of attack [deg], value
+cl_cm_cd_vs_alpha, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/NASAframes/cl_cm_cd_vs_alpha.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+clRef = select_ref(cl_cm_cd_vs_alpha, [1=>frame, 2=>"cl"], 3:4)
+cmRef = select_ref(cl_cm_cd_vs_alpha, [1=>frame, 2=>"cm"], 3:4)
+cdRef = select_ref(cl_cm_cd_vs_alpha, [1=>frame, 2=>"cd"], 3:4)
 
 ## Plots
 # Set paths for saving figures

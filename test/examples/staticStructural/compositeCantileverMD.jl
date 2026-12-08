@@ -31,26 +31,26 @@ m = 0.5
 W = m*g
 
 ## Beam 1
-beam1 = create_Beam(name="beam1",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=3.7e6,GAy=2.6e5,GAz=2.9e5,GJ=0.183,EIy=0.707,EIz=276)])
+beam1 = create_Beam(name="beam1",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=3.7e6,GA2=2.6e5,GA3=2.9e5,GJ=0.183,EI2=0.707,EI3=276)])
 
 ## Beam 2
-beam2 = create_Beam(name="beam2",length=L,nElements=nElem,S=[anisotropic_stiffness_matrix(EA=4e6,GAy=2.6e5,GAz=5.5e5,GJ=0.368,EIy=0.522,EIz=298,c12=-2.7e5,c45=-0.102)])
+beam2 = create_Beam(name="beam2",length=L,nElements=nElem,S=[anisotropic_stiffness_matrix(EA=4e6,GA2=2.6e5,GA3=5.5e5,GJ=0.368,EI2=0.522,EI3=298,c12=-2.7e5,c45=-0.102)])
 
 ## Beam 3
-beam3 = create_Beam(name="beam3",length=L,nElements=nElem,S=[anisotropic_stiffness_matrix(EA=3.9e6,GAy=1.1e6,GAz=1.2e5,GJ=1.18,EIy=0.983,EIz=290,c14=-522)])
+beam3 = create_Beam(name="beam3",length=L,nElements=nElem,S=[anisotropic_stiffness_matrix(EA=3.9e6,GA2=1.1e6,GA3=1.2e5,GJ=1.18,EI2=0.983,EI3=290,c14=-522)])
 
 ## BCs
-clamp1 = create_BC(name="clamp1",beam=beam1,node=1,conditions=Dict(:u1A=>0, :u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC1 = create_BC(name="clamp1",beam=beam1,node=1,conditions=Dict(:u1A=>0, :u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipLoad1 = create_BC(name="tipLoad1",beam=beam1,node=nElem+1,conditions=Dict(:F3A=>-W))
-clamp2 = create_BC(name="clamp2",beam=beam2,node=1,conditions=Dict(:u1A=>0, :u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC2 = create_BC(name="clamp2",beam=beam2,node=1,conditions=Dict(:u1A=>0, :u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipLoad2 = create_BC(name="tipLoad2",beam=beam2,node=nElem+1,conditions=Dict(:F3A=>-W))
-clamp3 = create_BC(name="clamp3",beam=beam3,node=1,conditions=Dict(:u1A=>0, :u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC3 = create_BC(name="clamp3",beam=beam3,node=1,conditions=Dict(:u1A=>0, :u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipLoad3 = create_BC(name="tipLoad3",beam=beam3,node=nElem+1,conditions=Dict(:F3A=>-W))
 
 ## Models
-compositeCantilever1 = create_Model(name="compositeCantilever1",beams=[beam1],BCs=[clamp1,tipLoad1])
-compositeCantilever2 = create_Model(name="compositeCantilever2",beams=[beam2],BCs=[clamp2,tipLoad2])
-compositeCantilever3 = create_Model(name="compositeCantilever3",beams=[beam3],BCs=[clamp3,tipLoad3])
+compositeCantilever1 = create_Model(name="compositeCantilever1",beams=[beam1],BCs=[clampBC1,tipLoad1])
+compositeCantilever2 = create_Model(name="compositeCantilever2",beams=[beam2],BCs=[clampBC2,tipLoad2])
+compositeCantilever3 = create_Model(name="compositeCantilever3",beams=[beam3],BCs=[clampBC3,tipLoad3])
 
 ## Set system solver options
 σ0 = 0
@@ -104,24 +104,28 @@ end
 # ### Post-processing
 # Let's load the reference experimental solution by [Minguet and Dugundji](https://doi.org/10.2514/3.25255).
 ## Load reference solution
-u1_b1_th0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b1_th0_u1.txt")
-u2_b1_th0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b1_th0_u2.txt")
-u3_b1_th0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b1_th0_u3.txt")
-u1_b1_th45_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b1_th45_u1.txt")
-u2_b1_th45_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b1_th45_u2.txt")
-u3_b1_th45_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b1_th45_u3.txt")
-u1_b2_th0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b2_th0_u1.txt")
-u2_b2_th0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b2_th0_u2.txt")
-u3_b2_th0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b2_th0_u3.txt")
-u1_b2_th45_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b2_th45_u1.txt")
-u2_b2_th45_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b2_th45_u2.txt")
-u3_b2_th45_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b2_th45_u3.txt")
-u1_b3_th0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b3_th0_u1.txt")
-u2_b3_th0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b3_th0_u2.txt")
-u3_b3_th0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b3_th0_u3.txt")
-u1_b3_th45_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b3_th45_u1.txt")
-u2_b3_th45_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b3_th45_u2.txt")
-u3_b3_th45_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/b3_th45_u3.txt")
+## Columns: beam, root rotation angle theta [deg], quantity (u1, u2, u3: tip displacements), displacement [m], tip load [grams]
+data, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/compositeCantileverMD/disp_vs_load.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u1_b1_th0_ref = select_ref(data, [1=>1, 2=>0, 3=>"u1"], 4:5)
+u2_b1_th0_ref = select_ref(data, [1=>1, 2=>0, 3=>"u2"], 4:5)
+u3_b1_th0_ref = select_ref(data, [1=>1, 2=>0, 3=>"u3"], 4:5)
+u1_b1_th45_ref = select_ref(data, [1=>1, 2=>45, 3=>"u1"], 4:5)
+u2_b1_th45_ref = select_ref(data, [1=>1, 2=>45, 3=>"u2"], 4:5)
+u3_b1_th45_ref = select_ref(data, [1=>1, 2=>45, 3=>"u3"], 4:5)
+u1_b2_th0_ref = select_ref(data, [1=>2, 2=>0, 3=>"u1"], 4:5)
+u2_b2_th0_ref = select_ref(data, [1=>2, 2=>0, 3=>"u2"], 4:5)
+u3_b2_th0_ref = select_ref(data, [1=>2, 2=>0, 3=>"u3"], 4:5)
+u1_b2_th45_ref = select_ref(data, [1=>2, 2=>45, 3=>"u1"], 4:5)
+u2_b2_th45_ref = select_ref(data, [1=>2, 2=>45, 3=>"u2"], 4:5)
+u3_b2_th45_ref = select_ref(data, [1=>2, 2=>45, 3=>"u3"], 4:5)
+u1_b3_th0_ref = select_ref(data, [1=>3, 2=>0, 3=>"u1"], 4:5)
+u2_b3_th0_ref = select_ref(data, [1=>3, 2=>0, 3=>"u2"], 4:5)
+u3_b3_th0_ref = select_ref(data, [1=>3, 2=>0, 3=>"u3"], 4:5)
+u1_b3_th45_ref = select_ref(data, [1=>3, 2=>45, 3=>"u1"], 4:5)
+u2_b3_th45_ref = select_ref(data, [1=>3, 2=>45, 3=>"u2"], 4:5)
+u3_b3_th45_ref = select_ref(data, [1=>3, 2=>45, 3=>"u3"], 4:5)
 #md nothing #hide
 
 #md # Finally, we may plot the displacements at ``x_1 = 500`` mm for each beam in each configuration. The correlation with the experimental data is good, and matches the numerical results of [Minguet and Dugundji](https://doi.org/10.2514/3.25255) as well (not shown).

@@ -27,14 +27,14 @@ u0(x1) = [0; 0; δ*φ(x1)]
 p0(x1) = [0; 4*tan(-δ*dφ(x1)/4); 0]
 
 # Beam
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e6,EIy=EI)],I=[inertia_matrix(ρA=ρA)],μ=μs)
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e6,EI2=EI)],I=[inertia_matrix(ρA=ρA)],μ=μs)
 add_initial_conditions_to_beam!(beam=beam, conditions=Dict(:u0_of_x1 => u0, :p0_of_x1 => p0))
 
 # BCs: clamped-free
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-cantileverStructuralDampingFreeDecay = create_Model(name="cantileverStructuralDampingFreeDecay",beams=[beam],BCs=[clamp])
+cantileverStructuralDampingFreeDecay = create_Model(name="cantileverStructuralDampingFreeDecay",beams=[beam],BCs=[clampBC])
 
 # Integration method
 integrationMethod = :newmark

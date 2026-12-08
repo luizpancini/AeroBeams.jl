@@ -3,22 +3,22 @@ using AeroBeams
 # Beam
 L = 1
 EA = 1e6
-EIy = 1
+EI2 = 1
 ρA = 1
 nElem = 100
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,EIy=EIy)],I=[inertia_matrix(ρA=ρA)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,EI2=EI2)],I=[inertia_matrix(ρA=ρA)])
 
 # Point inertia
 μ = 1
-pointMass = create_PointInertia(Iyy=μ*ρA*L^3,η=[L/nElem/2;0;0])
+pointMass = create_PointInertia(I22=μ*ρA*L^3,η=[L/nElem/2;0;0])
 add_point_inertia_to_beam!(beam=beam,elementID=nElem,pointInertia=pointMass)
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 pin = create_BC(name="pin",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p3A=>0))
 
 # Model
-clampedSSBeamWIthTipInertia = create_Model(name="clampedSSBeamWIthTipInertia",beams=[beam],BCs=[clamp,pin])
+clampedSSBeamWIthTipInertia = create_Model(name="clampedSSBeamWIthTipInertia",beams=[beam],BCs=[clampBC,pin])
 
 # Number of modes to track
 nModes = 4
@@ -49,7 +49,7 @@ u3_modeShapes = [reduce(vcat,
                   for e in 1:nElem) for m in 1:nModes]
 
 # Reference solution for first normalized frequency at μ=1 (Problem 3.14 of Hodges and Pierce (2011))
-freqRef = 1.99048*sqrt(EIy/(ρA*L^4))
+freqRef = 1.99048*sqrt(EI2/(ρA*L^4))
 
 # Show frequency comparison
 ϵ_rel = freqs[1]/freqRef - 1.0

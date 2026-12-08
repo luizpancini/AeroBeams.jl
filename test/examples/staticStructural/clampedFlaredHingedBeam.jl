@@ -14,11 +14,11 @@ g = standard_atmosphere(0).g
 
 # Beam
 L = 1
-EIy = 1e1
+EI2 = 1e1
 ρA = 1e-1
 nElem = 10
 hingeNode = div(nElem,2)+1
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)],I=[inertia_matrix(ρA=ρA)],hingedNodes=[hingeNode],hingedNodesDoF=[[true,true,true]],surface=surf,p0=transform_to_WM([α;0;0], from=:E321))
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)],I=[inertia_matrix(ρA=ρA)],hingedNodes=[hingeNode],hingedNodesDoF=[[true,true,true]],surface=surf,p0=transform_to_WM([α;0;0], from=:E321))
 
 # Hinge axis constraint (with hinge axis defined in the local, undeformed beam basis)
 hingeAxisConstraint = create_HingeAxisConstraint(beam=beam,localHingeAxis=rotation_tensor_E321([-Λ; 0; 0]) * AeroBeams.a2,pHValue=4*tan(π/2/4))
@@ -33,13 +33,13 @@ add_spring_to_beams!(beams=[beam,beam],nodesLocalIDs=[hingeNode-1,hingeNode+1],s
 add_spring_to_beams!(beams=[beam,beam],nodesLocalIDs=[hingeNode-1,hingeNode+1],spring=springIP,p=[0;π/2;0])
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # System solver
 NR = create_NLsolver(method=:newton,linesearch=true)
 
 # Model
-clampedFlaredHingedBeam = create_Model(name="clampedFlaredHingedBeam",beams=[beam],BCs=[clamp],gravityVector=[0,0,-g],hingeAxisConstraints=[hingeAxisConstraint])
+clampedFlaredHingedBeam = create_Model(name="clampedFlaredHingedBeam",beams=[beam],BCs=[clampBC],gravityVector=[0,0,-g],hingeAxisConstraints=[hingeAxisConstraint])
 
 # Create and solve the problem
 problem = create_SteadyProblem(model=clampedFlaredHingedBeam,systemSolver=NR)

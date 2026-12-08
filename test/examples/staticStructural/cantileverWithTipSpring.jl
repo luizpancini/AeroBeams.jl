@@ -2,10 +2,10 @@ using AeroBeams
 
 # Beam
 L = 1
-EIy = 1e4
+EI2 = 1e4
 θ = deg2rad(30)
 nElem = 10
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)],p0=transform_to_WM([0;θ;0]; from=:E321))
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)],p0=transform_to_WM([0;θ;0]; from=:E321))
 
 # Set spring in perpendicular bending direction at tip node (rotation of π/2 around x2-axis), with a custom force function and a pre-deformation
 f = (k,x) -> k * x.^1 # + 100 * k * x.^3
@@ -15,11 +15,11 @@ add_spring_to_beam!(beam=beam,spring=spring,nodeID=nElem+1,p=[0;π/2;0],Δu0=Δu
 
 # BCs
 F = 1e3
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipForce = create_BC(name="tipForce",beam=beam,node=nElem+1,conditions=Dict(:F3b=>F))
 
 # Model
-cantileverWithTipSpring = create_Model(name="cantileverWithTipSpring",beams=[beam],BCs=[clamp,tipForce])
+cantileverWithTipSpring = create_Model(name="cantileverWithTipSpring",beams=[beam],BCs=[clampBC,tipForce])
 
 # Create and solve the problem
 problem = create_SteadyProblem(model=cantileverWithTipSpring)

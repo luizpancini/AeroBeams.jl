@@ -12,7 +12,7 @@ A,I = b*H, b*H^3/12
 E,ρ = 200e9, 7.8e3
 ∞ = 1e16
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,EIy=E*I,∞=∞)],I=[inertia_matrix(ρA=ρ*A,ρIy=ρ*I,ρIz=ρ*I)],p0=transform_to_WM([0,(π/2-θ₀),0],from=:E321),hingedNodes=[div(nElem,2)+1],hingedNodesDoF=[[false,true,false]])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,EI2=E*I,∞=∞)],I=[inertia_matrix(ρA=ρ*A,ρI2=ρ*I,ρI3=ρ*I)],p0=transform_to_WM([0,(π/2-θ₀),0],from=:E321),hingedNodes=[div(nElem,2)+1],hingedNodesDoF=[[false,true,false]])
 
 # BCs
 support = create_BC(name="support",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p3A=>0))

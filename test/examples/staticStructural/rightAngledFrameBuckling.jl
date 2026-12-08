@@ -4,13 +4,13 @@ using AeroBeams
 
 # Beam frame
 L,b,H = 2.4e-1, 6e-4, 3e-2
-A,Iy,Iz = b*H, b*H^3/12, H*b^3/12
-J = Iy+Iz
-Ksz,Ksy,Kt = 5/6, 1/20, 1/50
+A,I2,I3 = b*H, b*H^3/12, H*b^3/12
+J = I2+I3
+Ks3,Ks2,Kt = 5/6, 1/20, 1/50
 E = 7.124e10
 ν = 0.31
 G = E/(2*(1+ν))
-S = isotropic_stiffness_matrix(EA=E*A,GAy=G*A*Ksy,GAz=G*A*Ksz,GJ=G*J*Kt,EIy=E*Iy,EIz=E*Iz)
+S = isotropic_stiffness_matrix(EA=E*A,GA2=G*A*Ks2,GA3=G*A*Ks3,GJ=G*J*Kt,EI2=E*I2,EI3=E*I3)
 nElem = 10
 beam1 = create_Beam(name="beam1",length=L,nElements=nElem,S=[S])
 beam2 = create_Beam(name="beam2",length=L,nElements=nElem,S=[S],p0=transform_to_WM([0;π/2;0],from=:E321))
@@ -18,11 +18,11 @@ beam2 = create_Beam(name="beam2",length=L,nElements=nElem,S=[S],p0=transform_to_
 # BCs
 δ = 1e-3
 F = 2
-clamp = create_BC(name="clamp",beam=beam1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipMisalignedForce = create_BC(name="tipMisalignedForce",beam=beam2,node=nElem+1,conditions=Dict(:F1A=>F,:F2A=>F*δ))
 
 # Model
-rightAngledFrameBuckling = create_Model(name="rightAngledFrameBuckling",beams=[beam1,beam2],BCs=[clamp,tipMisalignedForce])
+rightAngledFrameBuckling = create_Model(name="rightAngledFrameBuckling",beams=[beam1,beam2],BCs=[clampBC,tipMisalignedForce])
 
 # Set system solver options
 σ0 = 0.0

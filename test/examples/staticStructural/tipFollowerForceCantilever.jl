@@ -3,18 +3,18 @@ using AeroBeams
 # Beam
 L = 100
 E = 420e6
-A,Iy = 1, 1/12
+A,I2 = 1, 1/12
 ∞ = 1e14
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EA=E*A,EIy=E*Iy)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EA=E*A,EI2=E*I2)])
 
 # BCs
 F = 130e3
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipFollowerForce = create_BC(name="tipFollowerForce",beam=beam,node=nElem+1,conditions=Dict(:Ff3A=>F))
 
 # Model
-tipFollowerForceCantilever = create_Model(name="tipFollowerForceCantilever",beams=[beam],BCs=[clamp,tipFollowerForce],units=create_UnitsSystem(length="in",force="lbf"))
+tipFollowerForceCantilever = create_Model(name="tipFollowerForceCantilever",beams=[beam],BCs=[clampBC,tipFollowerForce],units=create_UnitsSystem(length="in",force="lbf"))
 
 # Set system solver options
 σ0 = 0.0
@@ -33,8 +33,12 @@ tip_u1 = [states[i][nElem].nodal.u2[1] for i in 1:length(σVec)]
 tip_u3 = [states[i][nElem].nodal.u2[3] for i in 1:length(σVec)]
 
 # Load reference solution
-u1Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","tipFollowerForceCantilever", "u1.txt"))
-u3Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","tipFollowerForceCantilever", "u3.txt"))
+# Columns: quantity (u1, u3: tip displacements), force F [kip], displacement [in]
+data, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","tipFollowerForceCantilever","tip_disp_vs_F.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u1Ref = select_ref(data, [1=>"u1"], 2:3)
+u3Ref = select_ref(data, [1=>"u3"], 2:3)
 
 ## Plots
 # Set paths

@@ -4,18 +4,18 @@ using AeroBeams
 L = 1
 EI = 1000/3
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EI)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI)])
 
 # BCs
 F = 1
 trimF3Guess = 0
 trimM2Guess = 0
 tipForce = create_BC(name="tipForce",beam=beam,node=nElem+1,conditions=Dict(:F3A=>-F))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 clampReactions = create_BC(name="clampReactions",beam=beam,node=1,conditions=Dict(:F3A=>trimF3Guess,:M2A=>trimM2Guess),toBeTrimmed=trues(2))
 
 # Model
-tipLoadedCantileverTrim = create_Model(name="tipLoadedCantileverTrim",beams=[beam],BCs=[clamp,tipForce,clampReactions])
+tipLoadedCantileverTrim = create_Model(name="tipLoadedCantileverTrim",beams=[beam],BCs=[clampBC,tipForce,clampReactions])
 
 # Set NR system solver
 solver = create_NewtonRaphson(displayStatus=true)

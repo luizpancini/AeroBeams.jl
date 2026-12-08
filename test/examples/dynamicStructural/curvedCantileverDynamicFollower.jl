@@ -6,16 +6,16 @@ L = R*θ
 EA,GA,GJ,EI = 1e7, 5e6, 833_333, 833_333
 ρA,ρI = 1, 10
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GAy=GA,GAz=GA,GJ=GJ,EIy=EI,EIz=EI)],I=[inertia_matrix(ρA=ρA,ρIy=ρI,ρIz=ρI)],k=[0; 0; 1/R])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GA2=GA,GA3=GA,GJ=GJ,EI2=EI,EI3=EI)],I=[inertia_matrix(ρA=ρA,ρI2=ρI,ρI3=ρI)],k=[0; 0; 1/R])
 
 # BCs
 F₀ = 100
 F = t -> F₀*t
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipForce = create_BC(name="tipForce",beam=beam,node=nElem+1,conditions=Dict(:Ff3A=>(t)->F(t)))
 
 # Model
-curvedCantileverDynamicFollower = create_Model(name="curvedCantileverDynamicFollower",beams=[beam],BCs=[clamp,tipForce])
+curvedCantileverDynamicFollower = create_Model(name="curvedCantileverDynamicFollower",beams=[beam],BCs=[clampBC,tipForce])
 
 # Time variables
 tf = 10

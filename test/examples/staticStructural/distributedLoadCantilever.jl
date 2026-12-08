@@ -3,18 +3,18 @@ using AeroBeams
 # Beam
 L = 1
 E = 210e6
-A,Iy = 20e-4, 5/3*1e-8
+A,I2 = 20e-4, 5/3*1e-8
 ∞ = 1e12
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,EIy=E*Iy,∞=∞)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,EI2=E*I2,∞=∞)])
 
 # BCs
 q = 100
 add_distributed_loads_to_beam!(beam=beam,loads=Dict(:ff_b_of_x1t => (x1,t)->[0; 0; q]))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-distributedLoadCantilever = create_Model(name="distributedLoadCantilever",beams=[beam],BCs=[clamp],units=create_UnitsSystem(length="in",force="lbf"))
+distributedLoadCantilever = create_Model(name="distributedLoadCantilever",beams=[beam],BCs=[clampBC],units=create_UnitsSystem(length="in",force="lbf"))
 
 # Set system solver options
 σ0 = 0
@@ -34,9 +34,13 @@ tip_u3 = [states[i][nElem].nodal.u2[3] for i in 1:length(σVec)]
 tip_angle = [states[i][nElem].nodal.θ[2] for i in 1:length(σVec)]
 
 # Load reference solution
-u1Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","distributedLoadCantilever", "u1.txt"))
-u3Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","distributedLoadCantilever", "u3.txt"))
-θRef = readdlm(pkgdir(AeroBeams,"test","referenceData","distributedLoadCantilever", "theta.txt"))
+# Columns: quantity (u1, u3, theta: tip generalized displacements), normalized displacement, distributed load q [kip]
+data, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","distributedLoadCantilever","tip_disp_vs_q.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u1Ref = select_ref(data, [1=>"u1"], 2:3)
+u3Ref = select_ref(data, [1=>"u3"], 2:3)
+θRef = select_ref(data, [1=>"theta"], 2:3)
 
 ## Plots
 # Set paths

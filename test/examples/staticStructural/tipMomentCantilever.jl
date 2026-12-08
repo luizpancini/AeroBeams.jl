@@ -2,16 +2,16 @@ using AeroBeams
 
 # Beam
 L = 1
-EIy = 1
+EI2 = 1
 nElem = 40
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)])
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-tipMoment = create_BC(name="tipMoment",beam=beam,node=nElem+1,conditions=Dict(:M2A=>2*π*EIy/L))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+tipMoment = create_BC(name="tipMoment",beam=beam,node=nElem+1,conditions=Dict(:M2A=>2*π*EI2/L))
 
 # Model
-tipMomentCantilever = create_Model(name="tipMomentCantilever",beams=[beam],BCs=[clamp,tipMoment],units=create_UnitsSystem(length="in",force="lbf"))
+tipMomentCantilever = create_Model(name="tipMomentCantilever",beams=[beam],BCs=[clampBC,tipMoment],units=create_UnitsSystem(length="in",force="lbf"))
 
 # Set system NLsol options
 σ0 = 0.0

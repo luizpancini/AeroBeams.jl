@@ -18,11 +18,11 @@ referenceAxis = 0.5
 thickness = 1e-3
 
 # Sectional stiffness properties
-EA, GJ, EIy, EIz = 1e7, 10, 10, 3000
+EA, GJ, EI2, EI3 = 1e7, 10, 10, 3000
 
 # Sectional inertia properties
 ρA = 0.5
-ρIy, ρIz = ρA*thickness^2/12, ρA*chord^2/12
+ρI2, ρI3 = ρA*thickness^2/12, ρA*chord^2/12
 
 # Airfoil and aerodynamic surface
 airfoil = deepcopy(FlatPlate)
@@ -30,7 +30,7 @@ update_all_airfoil_parameters!(airfoil,U/standard_atmosphere(0).a)
 surf = create_AeroSurface(airfoil=airfoil,c=chord,referenceAxis=referenceAxis,hasTipCorrection=false)
 
 # Wing beam
-beam = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GJ=GJ,EIy=EIy,EIz=EIz)],I=[inertia_matrix(ρA=ρA,ρIy=ρIy,ρIz=ρIz)],p0=transform_to_WM([0;0;θ],from=:E321),surface=surf,hingedNodes=[hingeNode],hingedNodesDoF=[trues(3)])
+beam = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GJ=GJ,EI2=EI2,EI3=EI3)],I=[inertia_matrix(ρA=ρA,ρI2=ρI2,ρI3=ρI3)],p0=transform_to_WM([0;0;θ],from=:E321),surface=surf,hingedNodes=[hingeNode],hingedNodesDoF=[trues(3)])
 
 # BCs
 rootClamp = create_BC(name="clamp",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))

@@ -3,10 +3,10 @@ using AeroBeams
 # Beam frame
 L = 120
 A = 6
-Iy = 2
+I2 = 2
 E = 7.2e6
 ∞ = 1e10
-S = isotropic_stiffness_matrix(EA=E*A,EIy=E*Iy,∞=∞)
+S = isotropic_stiffness_matrix(EA=E*A,EI2=E*I2,∞=∞)
 nElem = 20
 beam1 = create_Beam(name="beam1",length=L,nElements=nElem,S=[S],p0=transform_to_WM([0;-π/2;0],from=:E321))
 beam2 = create_Beam(name="beam2",length=L,nElements=nElem,S=[S])
@@ -36,8 +36,12 @@ u1_atForce = [states[i][nElem+elemForce].nodal.u2[1] for i in 1:length(σVec)]
 u3_atForce = [states[i][nElem+elemForce].nodal.u2[3] for i in 1:length(σVec)]
 
 # Load reference solution
-u1Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","LeeFrameFollowerLoad", "u1.txt"))
-u3Ref = readdlm(pkgdir(AeroBeams,"test","referenceData","LeeFrameFollowerLoad", "u3.txt"))
+# Columns: quantity (u1, u3: displacements at the point of force application), displacement [in], force F [kip]
+data, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","LeeFrameFollowerLoad","disp_vs_F.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u1Ref = select_ref(data, [1=>"u1"], 2:3)
+u3Ref = select_ref(data, [1=>"u3"], 2:3)
 
 ## Plots
 # Set paths

@@ -33,16 +33,16 @@ surf = create_AeroSurface(ppSolver=aeroSolver,airfoil=airfoil,c=c,referenceAxis=
 
 # Wing
 L = 1
-EIy = 10
+EI2 = 10
 ρA = 1
 ∞ = 1e9
-wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EIy=EIy)],I=[inertia_matrix(ρA=ρA,e2=e2)],surface=surf,p0=transform_to_WM([-Λ,0,θ],from=:E321))
+wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EI2=EI2)],I=[inertia_matrix(ρA=ρA,e2=e2)],surface=surf,p0=transform_to_WM([-Λ,0,θ],from=:E321))
 
 # BCs
-clamp = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-sweptWingBendingDivergence = create_Model(name="sweptWingBendingDivergence",beams=[wing],BCs=[clamp],atmosphere=atmosphere)
+sweptWingBendingDivergence = create_Model(name="sweptWingBendingDivergence",beams=[wing],BCs=[clampBC],atmosphere=atmosphere)
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
@@ -76,7 +76,7 @@ UD = minimum(divergenceSpeeds)
 
 # Approximate divergence speed - Eq. 4.104 of Hodges and Pierce
 βD = -19/3
-qDRef = βD*EIy/(c*2π*L^3*sin(Λ)*cos(Λ))
+qDRef = βD*EI2/(c*2π*L^3*sin(Λ)*cos(Λ))
 UDRef = sqrt(2*qDRef/ρ)
 
 # Relative error in divergence speed

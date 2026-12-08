@@ -3,16 +3,16 @@ using AeroBeams
 # Beam
 L,b,H = 1, 1e-2, 1e-3
 E,ρ = 200e9, 7.8e3
-A,Iy = b*H, b*H^3/12
+A,I2 = b*H, b*H^3/12
 ∞ = 1e12
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,EIy=E*Iy,∞=∞)],I=[inertia_matrix(ρA=ρ*A)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,EI2=E*I2,∞=∞)],I=[inertia_matrix(ρA=ρ*A)])
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-cantileverUnderSelfWeight = create_Model(name="cantileverUnderSelfWeight",beams=[beam],BCs=[clamp],gravityVector=[0,0,-9.81])
+cantileverUnderSelfWeight = create_Model(name="cantileverUnderSelfWeight",beams=[beam],BCs=[clampBC],gravityVector=[0,0,-9.81])
 
 # Set system solver
 σ0 = 0

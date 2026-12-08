@@ -23,14 +23,14 @@ freqs,_ = filter_tracked_modes(imag.(λ); fmin=eps(), maxTracks=nModes)
 # Extract sectional properties
 S = SMWModal.beams[1].sectional.S[1]
 I = SMWModal.beams[1].sectional.I[1]
-GJ, EIy, EIz = S[4,4], S[5,5], S[6,6]
+GJ, EI2, EI3 = S[4,4], S[5,5], S[6,6]
 ρA, ρIs = I[1,1], I[4,4]
 
 # Analytical solution
 βL = [1.87510407; 4.69409113; 7.85475744]
 
-flapwiseBendingFreqsAnalytical = (βL/L).^2*sqrt(EIy/ρA)
-chordwiseBendingFreqsAnalytical = (βL/L).^2*sqrt(EIz/ρA)
+flapwiseBendingFreqsAnalytical = (βL/L).^2*sqrt(EI2/ρA)
+chordwiseBendingFreqsAnalytical = (βL/L).^2*sqrt(EI3/ρA)
 torsionalFreqAnalytical = π/(2L)*sqrt(GJ/ρIs)
 
 freqsAnalytical = vcat(flapwiseBendingFreqsAnalytical[1:2],torsionalFreqAnalytical,chordwiseBendingFreqsAnalytical[1],flapwiseBendingFreqsAnalytical[3])

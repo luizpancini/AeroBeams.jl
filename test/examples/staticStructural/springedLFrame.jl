@@ -1,28 +1,28 @@
 using AeroBeams
 
 # Beam 1
-L1 = 2
-EIy1 = 1e16
+La = 2
+EI2a = 1e16
 nElem1 = 10
-beam1 = create_Beam(name="beam1",length=L1,nElements=nElem1,S=[isotropic_stiffness_matrix(EIy=EIy1)])
+beam1 = create_Beam(name="beam1",length=La,nElements=nElem1,S=[isotropic_stiffness_matrix(EI2=EI2a)])
 
 # Beam 2
-L2 = 1
-EIy2 = 1e4
+Lb = 1
+EI2b = 1e4
 nElem2 = 20
-beam2 = create_Beam(name="beam2",length=L2,nElements=nElem2,S=[isotropic_stiffness_matrix(EIy=EIy2)],p0=transform_to_WM([0;π/2;0],from=:E321))
+beam2 = create_Beam(name="beam2",length=Lb,nElements=nElem2,S=[isotropic_stiffness_matrix(EI2=EI2b)],p0=transform_to_WM([0;π/2;0],from=:E321))
 
-# # Spring
-# spring = create_Spring(ku=1e4)
-# add_spring_to_beams!(beams=[beam1,beam2],spring=spring,nodesLocalIDs=[div(nElem1,2)+1,nElem2+1],p=[0;π/2;0])
+# Spring
+spring = create_Spring(ku=1e4)
+add_spring_to_beams!(beams=[beam1,beam2],spring=spring,nodesLocalIDs=[div(nElem1,2)+1,nElem2+1],p=[0;π/2;0])
 
 # BCs
 F = 1e2
-clamp = create_BC(name="clamp",beam=beam1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipForce = create_BC(name="tipForce",beam=beam2,node=nElem2+1,conditions=Dict(:F3b=>F))
 
 # Model
-springedLFrame = create_Model(name="springedLFrame",beams=[beam1,beam2],BCs=[clamp,tipForce])
+springedLFrame = create_Model(name="springedLFrame",beams=[beam1,beam2],BCs=[clampBC,tipForce])
 
 # System solver
 NR = create_NewtonRaphson(displayStatus=true)
@@ -56,7 +56,7 @@ lw = 2
 gr()
 
 # Plots
-plt1 = plot(x1/L2, u3_b/L2, lw=lw, label=false, xlabel="\$x_1/L_2\$", ylabel="\$u_3^{+}/L_2\$")
+plt1 = plot(x1/Lb, u3_b/Lb, lw=lw, label=false, xlabel="\$x_1/L_2\$", ylabel="\$u_3^{+}/L_2\$")
 display(plt1)
 savefig(string(absPath,"/springedLFrame_disp.pdf"))
 

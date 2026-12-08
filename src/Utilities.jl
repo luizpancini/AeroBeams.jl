@@ -22,10 +22,10 @@ const Z3 = @SMatrix zeros(3,3)
 const Z6 = @SMatrix zeros(6,6)
 
 # 3x3 identity matrix
-const I3 = SMatrix{3,3,Float64,9}(LinearAlgebra.I)
+const eye3 = SMatrix{3,3,Float64,9}(LinearAlgebra.I)
 
 # 6x6 identity matrix
-const I6 = SMatrix{6,6,Float64,36}(LinearAlgebra.I)
+const eye6 = SMatrix{6,6,Float64,36}(LinearAlgebra.I)
 
 # Empty 3-element StaticVector and 3x3 StaticMatrix
 const empty_SVector = SVector{0,Float64}()
@@ -217,7 +217,7 @@ function position_vector(R0,k,x1)
 
     # Set according to knorm
     r = knorm > 0 ?
-        R0 * (1/knorm * (I3 - kkT/knorm2) * sin(knorm*x1) +
+        R0 * (1/knorm * (eye3 - kkT/knorm2) * sin(knorm*x1) +
               ktilde/knorm2 * (1 - cos(knorm*x1)) + 
               kkT/knorm2 * x1
              ) * a1 :
@@ -235,7 +235,7 @@ function rotation_tensor_from_curvature(R0,k,x1)
 
     # Set according to knorm
     R = knorm > 0 ?
-        R0 * ( (I3 - kkT/knorm2) * cos(knorm*x1) + 
+        R0 * ( (eye3 - kkT/knorm2) * cos(knorm*x1) + 
                ktilde/knorm * sin(knorm*x1) + 
                kkT/knorm2
              ) :
@@ -364,7 +364,7 @@ function ∂ps_∂p(λ::T,p,pNorm) where T<:Number
 
     return λ == one(T) ? 
            SMatrix{3,3,T,9}(LinearAlgebra.I) : 
-           SMatrix{3,3,T,9}(λ*I3 + (1-λ)/pNorm^2 * p*p')
+           SMatrix{3,3,T,9}(λ*eye3 + (1-λ)/pNorm^2 * p*p')
 
 end
 
@@ -389,7 +389,7 @@ end
 function HT_WM(ps,ps0,υ²,pspsT,ps_p)
 
     # ω = HT(p)*pdot = HT(ps)*psdot -> HT(p) = HT(ps)*∂ps/∂p
-    return 2*υ²*(ps0*I3 + 1/4*pspsT - tilde(ps)) * ps_p
+    return 2*υ²*(ps0*eye3 + 1/4*pspsT - tilde(ps)) * ps_p
 
 end
 function HT_WM!(HT,ps,ps0,υ²,pspsT,ps_p)
@@ -418,7 +418,7 @@ end
 function HTinv_WM(ps,ps0,pspsT,ps_p)
 
     # pdot = (∂ps/∂p)^-1 * HTinv(ps) * ω -> HTinv(p) = (∂ps/∂p)^-1 * HTinv(ps)
-    return inv(ps_p) * 1/2*(ps0*I3 + 1/4*pspsT + tilde(ps))
+    return inv(ps_p) * 1/2*(ps0*eye3 + 1/4*pspsT + tilde(ps))
 
 end
 function HTinv_WM!(HTinv,ps,ps0,pspsT,ps_p)
@@ -650,20 +650,20 @@ Creates a 6x6 sectional stiffness matrix for a cross-section made of isotropic m
 # Keyword Arguments
 - `∞::Real`: value for rigid properties
 - `EA::Union{Missing,Real}`: axial stiffness
-- `GAy::Union{Missing,Real}`: shear stiffness in the x2 direction
-- `GAz::Union{Missing,Real}`: shear stiffness in the x3 direction
+- `GA2::Union{Missing,Real}`: shear stiffness in the x2 direction
+- `GA3::Union{Missing,Real}`: shear stiffness in the x3 direction
 - `GJ::Union{Missing,Real}`: torsional stiffness
-- `EIy::Union{Missing,Real}`: bending stiffness in the x2 direction
-- `EIz::Union{Missing,Real}`: bending stiffness in the x3 direction
-- `E::Union{Missing,Real}`: Young's modulus, used to compute `EA`, `EIy` and `EIz` when those are not provided explicitly
-- `G::Union{Missing,Real}`: shear modulus, used to compute `GAy`, `GAz` and `GJ` when those are not provided explicitly
+- `EI2::Union{Missing,Real}`: bending stiffness in the x2 direction
+- `EI3::Union{Missing,Real}`: bending stiffness in the x3 direction
+- `E::Union{Missing,Real}`: Young's modulus, used to compute `EA`, `EI2` and `EI3` when those are not provided explicitly
+- `G::Union{Missing,Real}`: shear modulus, used to compute `GA2`, `GA3` and `GJ` when those are not provided explicitly
 - `ν::Union{Missing,Real}`: Poisson's ratio, used to compute `G = E / (2(1 + ν))` when `G` is not provided explicitly
 - `A::Union{Missing,Real}`: area, used to compute `EA` and shear stiffnesses when those are not provided explicitly
-- `Iy::Union{Missing,Real}`: second moment of area about x2, used to compute `EIy` when it is not provided explicitly
-- `Iz::Union{Missing,Real}`: second moment of area about x3, used to compute `EIz` when it is not provided explicitly
+- `I2::Union{Missing,Real}`: second moment of area about x2, used to compute `EI2` when it is not provided explicitly
+- `I3::Union{Missing,Real}`: second moment of area about x3, used to compute `EI3` when it is not provided explicitly
 - `J::Union{Missing,Real}`: torsion constant, used to compute `GJ` when it is not provided explicitly
-- `Ksy::Real`: shear correction factor for x2, used to compute `GAy = G*A*Ksy`
-- `Ksz::Real`: shear correction factor for x3, used to compute `GAz = G*A*Ksz`
+- `Ks2::Real`: shear correction factor for x2, used to compute `GA2 = G*A*Ks2`
+- `Ks3::Real`: shear correction factor for x3, used to compute `GA3 = G*A*Ks3`
 - `Kt::Real`: torsion correction factor, used to compute `GJ = G*J*Kt`
 - `t2::Real`: offset from reference line to tension center in the x2 direction
 - `t3::Real`: offset from reference line to tension center in the x3 direction
@@ -673,20 +673,20 @@ Creates a 6x6 sectional stiffness matrix for a cross-section made of isotropic m
 function isotropic_stiffness_matrix(; 
     ∞::Real=1e16,
     EA::Union{Missing,Real}=missing,
-    GAy::Union{Missing,Real}=missing,
-    GAz::Union{Missing,Real}=missing,
+    GA2::Union{Missing,Real}=missing,
+    GA3::Union{Missing,Real}=missing,
     GJ::Union{Missing,Real}=missing,
-    EIy::Union{Missing,Real}=missing,
-    EIz::Union{Missing,Real}=missing,
+    EI2::Union{Missing,Real}=missing,
+    EI3::Union{Missing,Real}=missing,
     E::Union{Missing,Real}=missing,
     G::Union{Missing,Real}=missing,
     ν::Union{Missing,Real}=missing,
     A::Union{Missing,Real}=missing,
-    Iy::Union{Missing,Real}=missing,
-    Iz::Union{Missing,Real}=missing,
+    I2::Union{Missing,Real}=missing,
+    I3::Union{Missing,Real}=missing,
     J::Union{Missing,Real}=missing,
-    Ksy::Real=1,
-    Ksz::Real=1,
+    Ks2::Real=1,
+    Ks3::Real=1,
     Kt::Real=1,
     t2::Real=0,
     t3::Real=0,
@@ -709,61 +709,61 @@ function isotropic_stiffness_matrix(;
             missing : 
             E * A) : 
          EA
-    GAy = ismissing(GAy) ? 
+    GA2 = ismissing(GA2) ? 
             (ismissing(G) || ismissing(A) ? 
             missing : 
-            G * A * Ksy) : 
-          GAy
-    GAz = ismissing(GAz) ? 
+            G * A * Ks2) : 
+          GA2
+    GA3 = ismissing(GA3) ? 
             (ismissing(G) || ismissing(A) ? 
             missing : 
-            G * A * Ksz) : 
-          GAz
+            G * A * Ks3) : 
+          GA3
     GJ = ismissing(GJ) ? 
             (ismissing(G) || ismissing(J) ? 
             missing : 
             G * J * Kt) : 
          GJ         
-    EIy = ismissing(EIy) ? 
-            (ismissing(E) || ismissing(Iy) ? 
+    EI2 = ismissing(EI2) ? 
+            (ismissing(E) || ismissing(I2) ? 
             missing : 
-            E * Iy) : 
-          EIy
-    EIz = ismissing(EIz) ? 
-            (ismissing(E) || ismissing(Iz) ? 
+            E * I2) : 
+          EI2
+    EI3 = ismissing(EI3) ? 
+            (ismissing(E) || ismissing(I3) ? 
             missing : 
-            E * Iz) :
-          EIz
+            E * I3) :
+          EI3
 
     # Preserve rigid defaults when no derived values are available
     EA = ismissing(EA) ? 
          ∞ : 
          EA
-    GAy = ismissing(GAy) ?
+    GA2 = ismissing(GA2) ?
           ∞ : 
-          GAy
-    GAz = ismissing(GAz) ? 
+          GA2
+    GA3 = ismissing(GA3) ? 
           ∞ : 
-          GAz
+          GA3
     GJ = ismissing(GJ) ? 
          ∞ : 
          GJ
-    EIy = ismissing(EIy) ? 
+    EI2 = ismissing(EI2) ? 
           ∞ : 
-          EIy
-    EIz = ismissing(EIz) ? 
+          EI2
+    EI3 = ismissing(EI3) ? 
           ∞ : 
-          EIz
+          EI3
 
     # Validate
-    @assert all(x->x>0,[EA,GAy,GAz,GJ,EIy,EIz]) "stiffness properties must be positive"
+    @assert all(x->x>0,[EA,GA2,GA3,GJ,EI2,EI3]) "stiffness properties must be positive"
 
     # Set sectional stiffness matrix (See Hodges' book Eqs. 4.114 - 4.118)
     z = [0 t3 -t2; -s3 0 0; s2 0 0]
 
-    A = diagm([EA,GAy,GAz])
+    A = diagm([EA,GA2,GA3])
 
-    Tinv = diagm([GJ,EIy,EIz])
+    Tinv = diagm([GJ,EI2,EI3])
 
     B = A * z
 
@@ -785,11 +785,11 @@ Creates a 6x6 sectional stiffness matrix for a cross-section made of anisotropic
 # Keyword Arguments
 - `∞::Real`: value for rigid properties
 - `EA::Real`: axial stiffness
-- `GAy::Real`: shear stiffness in the x2 direction
-- `GAz::Real`: shear stiffness in the x3 direction
+- `GA2::Real`: shear stiffness in the x2 direction
+- `GA3::Real`: shear stiffness in the x3 direction
 - `GJ::Real`: torsional stiffness
-- `EIy::Real`: bending stiffness in the x2 direction
-- `EIz::Real`: bending stiffness in the x3 direction
+- `EI2::Real`: bending stiffness in the x2 direction
+- `EI3::Real`: bending stiffness in the x3 direction
 - `c12::Real`: coupling stiffness between axial and shear in the x2 direction
 - `c13::Real`: coupling stiffness between axial and shear in the x3 direction
 - `c14::Real`: coupling stiffness between axial and torsion
@@ -809,11 +809,11 @@ Creates a 6x6 sectional stiffness matrix for a cross-section made of anisotropic
 function anisotropic_stiffness_matrix(; 
     ∞::Real=1e16,
     EA::Real=∞,
-    GAy::Real=∞,
-    GAz::Real=∞,
+    GA2::Real=∞,
+    GA3::Real=∞,
     GJ::Real=∞,
-    EIy::Real=∞,
-    EIz::Real=∞,
+    EI2::Real=∞,
+    EI3::Real=∞,
     c12::Real=0,
     c13::Real=0,
     c14::Real=0,
@@ -832,15 +832,15 @@ function anisotropic_stiffness_matrix(;
     )
 
     # Validate
-    @assert all(x->x>0,[EA,GAy,GAz,GJ,EIy,EIz]) "diagonal stiffness properties must be positive"
+    @assert all(x->x>0,[EA,GA2,GA3,GJ,EI2,EI3]) "diagonal stiffness properties must be positive"
 
     # Set matrix
     S = [ EA   c12  c13  c14  c15  c16;
-         c12   GAy  c23  c24  c25  c26;
-         c13   c23  GAz  c34  c35  c36;
+         c12   GA2  c23  c24  c25  c26;
+         c13   c23  GA3  c34  c35  c36;
          c14   c24  c34   GJ  c45  c46;
-         c15   c25  c35  c45  EIy  c56;
-         c16   c26  c36  c46  c56  EIz]
+         c15   c25  c35  c45  EI2  c56;
+         c16   c26  c36  c46  c56  EI3]
 
     return S
 
@@ -855,77 +855,77 @@ Creates a 6x6 sectional inertia matrix
 
 # Keyword Arguments
 - `ρA::Union{Missing,Real}`: mass per unit length
-- `ρIy::Union{Missing,Real}`: mass moment of inertia per unit length about the x2-axis
-- `ρIz::Union{Missing,Real}`: mass moment of inertia per unit length about the x3-axis
-- `ρIyz::Union{Missing,Real}`: mass product of inertia per unit length
-- `ρ::Union{Missing,Real}`: material density, used to compute `ρA`, `ρIy`, `ρIz` and `ρIyz` when those are not provided explicitly
+- `ρI2::Union{Missing,Real}`: mass moment of inertia per unit length about the x2-axis
+- `ρI3::Union{Missing,Real}`: mass moment of inertia per unit length about the x3-axis
+- `ρI23::Union{Missing,Real}`: mass product of inertia per unit length
+- `ρ::Union{Missing,Real}`: material density, used to compute `ρA`, `ρI2`, `ρI3` and `ρI23` when those are not provided explicitly
 - `A::Union{Missing,Real}`: area, used to compute `ρA` when it is not provided explicitly
-- `Iy::Union{Missing,Real}`: second moment of area about x2, used to compute `ρIy` when it is not provided explicitly
-- `Iz::Union{Missing,Real}`: second moment of area about x3, used to compute `ρIz` when it is not provided explicitly
-- `Iyz::Union{Missing,Real}`: product of area inertia, used to compute `ρIyz` when it is not provided explicitly
+- `I2::Union{Missing,Real}`: second moment of area about x2, used to compute `ρI2` when it is not provided explicitly
+- `I3::Union{Missing,Real}`: second moment of area about x3, used to compute `ρI3` when it is not provided explicitly
+- `I23::Union{Missing,Real}`: product of area inertia, used to compute `ρI23` when it is not provided explicitly
 - `e2::Real`: offset from reference line to center of gravity in the x2 direction
 - `e3::Real`: offset from reference line to center of gravity in the x3 direction
 """
 function inertia_matrix(; 
     ρA::Union{Missing,Real}=missing,
-    ρIy::Union{Missing,Real}=missing,
-    ρIz::Union{Missing,Real}=missing,
-    ρIyz::Union{Missing,Real}=missing,
+    ρI2::Union{Missing,Real}=missing,
+    ρI3::Union{Missing,Real}=missing,
+    ρI23::Union{Missing,Real}=missing,
     ρ::Union{Missing,Real}=missing,
     A::Union{Missing,Real}=missing,
-    Iy::Union{Missing,Real}=missing,
-    Iz::Union{Missing,Real}=missing,
-    Iyz::Union{Missing,Real}=missing,
+    I2::Union{Missing,Real}=missing,
+    I3::Union{Missing,Real}=missing,
+    I23::Union{Missing,Real}=missing,
     e2::Real=0,
     e3::Real=0
     )
 
     # Resolve sectional inertia properties from material/geometry inputs when needed
     ρA = ismissing(ρA) ?
-            (ismissing(ρ) || ismissing(A) ?
-            missing :
-            ρ * A) :
+         (ismissing(ρ) || ismissing(A) ?
+         missing :
+         ρ * A) :
          ρA
-    ρIy = ismissing(ρIy) ?
-            (ismissing(ρ) || ismissing(Iy) ?
-            missing :
-            ρ * Iy) :
-          ρIy
-    ρIz = ismissing(ρIz) ?
-            (ismissing(ρ) || ismissing(Iz) ?
-            missing :
-            ρ * Iz) :
-          ρIz
-    ρIyz = ismissing(ρIyz) ?
-            (ismissing(ρ) || ismissing(Iyz) ?
-            missing :
-            ρ * Iyz) :
-           ρIyz
+    ρI2 = ismissing(ρI2) ?
+          (ismissing(ρ) || ismissing(I2) ?
+          missing :
+          ρ * I2) :
+          ρI2
+    ρI3 = ismissing(ρI3) ?
+          (ismissing(ρ) || ismissing(I3) ?
+          missing :
+          ρ * I3) :
+          ρI3
+    ρI23 = ismissing(ρI23) ?
+           (ismissing(ρ) || ismissing(I23) ?
+           missing :
+           ρ * I23) :
+           ρI23
 
     # Preserve previous defaults when no values are available
     ρA = ismissing(ρA) ? 
          0 : 
          ρA
-    ρIy = ismissing(ρIy) ? 
+    ρI2 = ismissing(ρI2) ? 
           0 : 
-          ρIy
-    ρIz = ismissing(ρIz) ? 
+          ρI2
+    ρI3 = ismissing(ρI3) ? 
           0 : 
-          ρIz
-    ρIyz = ismissing(ρIyz) ? 
+          ρI3
+    ρI23 = ismissing(ρI23) ? 
            0 : 
-           ρIyz
+           ρI23
 
     # Validate
-    @assert all(x->x>=0,[ρA,ρIy,ρIz]) "mass per unit length and mass moments of inertia must be non-negative"
+    @assert all(x->x>=0,[ρA,ρI2,ρI3]) "mass per unit length and mass moments of inertia must be non-negative"
 
     # Skew-symmetric operator of the offset vector from reference line to center of mass
     ηtilde = tilde([0; ρA*e2; ρA*e3])
 
     # Sectional inertia matrix
-    I = diagm([ρA, ρA, ρA, ρIy+ρIz, ρIy, ρIz])
+    I = diagm([ρA, ρA, ρA, ρI2+ρI3, ρI2, ρI3])
 
-    I[5,6] = I[6,5] = ρIyz
+    I[5,6] = I[6,5] = ρI23
     I[1:3,4:6] = -ηtilde
     I[4:6,1:3] = ηtilde
 
@@ -1371,7 +1371,7 @@ Computes the quaternion (Euler parameters) given a rotation tensor. Derived from
 """
 function quaternion_from_rotation_tensor(R::AbstractMatrix{<:Number})
     
-    # Quaternion component product matrix (T = [1+tr(R) 2*axial(R)'; 2*axial(R) (1-tr(R))*I3+2*Symmetric(R)])
+    # Quaternion component product matrix (T = [1+tr(R) 2*axial(R)'; 2*axial(R) (1-tr(R))*eye3+2*Symmetric(R)])
     T = @SMatrix [1+R[1,1]+R[2,2]+R[3,3] R[3,2]-R[2,3] R[1,3]-R[3,1] R[2,1]-R[1,2];
     R[3,2]-R[2,3] 1+R[1,1]-R[2,2]-R[3,3] R[1,2]+R[2,1] R[1,3]+R[3,1];
     R[1,3]-R[3,1] R[2,1]+R[1,2] 1-R[1,1]+R[2,2]-R[3,3] R[2,3]+R[3,2];
@@ -1899,10 +1899,10 @@ function get_FFT_and_PSD(t::AbstractVector{<:Real},y::Vector{<:Real}; tol::Real=
     Δt = t[2] - t[1]
     # Minimum detectable frequency [Hz]
     fmin = 1/(τ+Δt)
-    # Maximum detectable frequency (Nyquist frequency) [Hz]
-    fmax = 1/(2*Δt)
-    # Frequency vector [Hz]
-    f = collect(0:fmin:fmax)
+    # Number of single-sided frequency bins, from 0 up to the Nyquist frequency (same length as the PSD)
+    nFreq = floor(Int,length(t)/2)+1
+    # Frequency vector [Hz] (built from the bin count, since a float range 0:fmin:fmax can lose the Nyquist bin to round-off)
+    f = fmin*collect(0:nFreq-1)
 
     # FFT and PSD
     # --------------------------------------------------------------------------
@@ -1914,10 +1914,10 @@ function get_FFT_and_PSD(t::AbstractVector{<:Real},y::Vector{<:Real}; tol::Real=
     ySP2 = abs.(yFFT/N)
     # Single-sided spectrum
     ySP1 = 2*ySP2[1:floor(Int,N/2)+1]
+    # Adjust single-sided spectrum before calculating the PSD (constant component does not get multiplied by 2)
+    ySP1[1] /= 2
     # PSD
     yPSD = ySP1.^2 * τ/2
-    # Adjust single-sided spectrum after calculating the PSD (constant component does not get multiplied by 2)
-    ySP1[1] /= 2
 
     return f,yFFT,yPSD
 
@@ -2164,7 +2164,7 @@ export gcd_floats_approx
 
 
 """
-    spectrogram(t, x; window, overlap, db)
+    spectrogram(t, x; window, overlap, average, db)
 
 Compute the spectrogram (Short-Time Fourier Transform) of signal `x` sampled at times `t`
 
@@ -2175,14 +2175,15 @@ Compute the spectrogram (Short-Time Fourier Transform) of signal `x` sampled at 
 # Keyword arguments
 - `window::Int`: window length in samples (default: 256)
 - `overlap::Real`: fraction of window overlap (0–1, default: 0.5)
+- `average::Bool`: if true, average the power over all windows (Welch PSD) before the dB conversion, so `S` has size (length(f), 1) and `tt` is the mean window time (default: false)
 - `db::Bool`: if true, return power in decibels (default: true)
 
 # Outputs
 - `f::Vector`: frequency vector
 - `tt::Vector`: time vector (centers of analysis windows)
-- `S::Matrix`: spectrogram matrix (|STFT|²), size (length(f), length(tt))
+- `S::Matrix`: spectrogram matrix (|STFT|²), size (length(f), length(tt)), or (length(f), 1) if `average`
 """
-function spectrogram(t::AbstractVector{<:Real}, x::AbstractVector{<:Real}; window::Int=2^10, overlap::Real=0.5, db::Bool=true)
+function spectrogram(t::AbstractVector{<:Real}, x::AbstractVector{<:Real}; window::Int=2^10, overlap::Real=0.5, average::Bool=false, db::Bool=true)
 
     # Validate
     @assert length(t) == length(x) "time vector and signal must have the same length"
@@ -2206,6 +2207,13 @@ function spectrogram(t::AbstractVector{<:Real}, x::AbstractVector{<:Real}; windo
 
     # Power spectrogram
     S = abs.(X).^2
+
+    # Average power over windows (Welch), before the dB conversion (mean of dB ≠ dB of mean)
+    if average
+        S = sum(S, dims=2) ./ size(S,2)
+        tt = [sum(tt)/length(tt)]
+    end
+
     if db
         S = 10 .* log10.(S .+ eps())  # dB scale
     end
@@ -2289,3 +2297,36 @@ function GU_frames_loader(frame::Union{Int,String})
 
 end
 export GU_frames_loader
+
+
+"""
+    ring_inertia_properties(Ri, Ro, h, ρ) -> (ring)
+
+Computes the mass and principal moments of inertia of a uniform ring-shaped object.
+
+# Arguments
+- `Ri::Float64`: inner radius
+- `Ro::Float64`: outer radius
+- `h::Float64`: height of the ring
+- `ρ::Float64`: material density
+
+# Returns
+- `m::Float64`: mass of the ring
+- `I::Diagonal{Float64,Vector{Float64}}`: principal moments of inertia
+"""
+function ring_inertia_properties(Ri, Ro, h, ρ)
+    @assert Ro > Ri > 0 "Set Ro > Ri > 0"
+    @assert h > 0 && ρ > 0 "h and ρ must be non-negative"
+
+    # Mass
+    V = π * (Ro^2 - Ri^2) * h
+    m = ρ * V
+
+    # Principal moments of inertia
+    I11 = m/2 * (Ro^2 + Ri^2)                  # around the symmetry axis
+    I22 = m/12 * (3*(Ro^2 + Ri^2) + h^2)       # transverse axes
+    I33 = I22
+
+    return (m=m, I=Diagonal([I11, I22, I33]))
+end
+export ring_inertia_properties

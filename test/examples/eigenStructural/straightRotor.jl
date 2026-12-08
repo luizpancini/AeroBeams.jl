@@ -3,9 +3,9 @@ using AeroBeams
 # Geometric properties
 L = 37.5
 b,H = 1, 0.117
-A,Iy,Iz = b*H, b*H^3/12, H*b^3/12
-J = Iy + Iz
-Ksy,Ksz,Kt = 5/6, 1/14.625, 1/65.852
+A,I2,I3 = b*H, b*H^3/12, H*b^3/12
+J = I2 + I3
+Ks2,Ks3,Kt = 5/6, 1/14.625, 1/65.852
 r0 = [2.5; 0.0; 0.0]
 
 # Material properties
@@ -22,13 +22,13 @@ nElem = 30
 ωRange = rpm2rads.(ωRPM)
 
 # Beam
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E11*A,GAy=G12*A*Ksy,GAz=G13*A*Ksz,GJ=G23*J*Kt,EIy=E11*Iy,EIz=E11*Iz)],I=[inertia_matrix(ρ=ρ,A=A,Iy=Iy,Iz=Iz)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E11*A,GA2=G12*A*Ks2,GA3=G13*A*Ks3,GJ=G23*J*Kt,EI2=E11*I2,EI3=E11*I3)],I=[inertia_matrix(ρ=ρ,A=A,I2=I2,I3=I3)])
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Create model
-straightRotor = create_Model(name="straightRotor",beams=[beam],BCs=[clamp],firstNodePosition=r0,units=create_UnitsSystem(length="in",force="lbf",frequency="Hz"))
+straightRotor = create_Model(name="straightRotor",beams=[beam],BCs=[clampBC],firstNodePosition=r0,units=create_UnitsSystem(length="in",force="lbf",frequency="Hz"))
 
 # Number of modes to track
 nModes = 6

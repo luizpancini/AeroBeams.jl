@@ -5,8 +5,8 @@ L = 10
 EA = GA = 1e6
 GJ = EI = 1e3
 ρA,ρI = 1, 10
-S = isotropic_stiffness_matrix(EA=EA,GAy=GA,GAz=GA,GJ=GJ,EIy=EI,EIz=EI)
-I = inertia_matrix(ρA=ρA,ρIy=ρI,ρIz=ρI)
+S = isotropic_stiffness_matrix(EA=EA,GA2=GA,GA3=GA,GJ=GJ,EI2=EI,EI3=EI)
+I = inertia_matrix(ρA=ρA,ρI2=ρI,ρI3=ρI)
 nElem = 20
 beam1 = create_Beam(name="beam1",length=L,nElements=nElem,S=[S],I=[I])
 beam2 = create_Beam(name="beam2",length=L,nElements=nElem,S=[S],I=[I],p0=transform_to_WM([π/2;0;0],from=:E321))
@@ -14,11 +14,11 @@ beam2 = create_Beam(name="beam2",length=L,nElements=nElem,S=[S],I=[I],p0=transfo
 # BCs
 F₀ = 50
 F = t -> ifelse.(t.<=1, F₀*t/1, ifelse.(t.<=2, F₀*(2-t), 0.0))
-clamp = create_BC(name="clamp",beam=beam1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 elbowForce = create_BC(name="elbowForce",beam=beam2,node=1,conditions=Dict(:F3A=>t->F(t)))
 
 # Model
-elbowFrame = create_Model(name="elbowFrame",beams=[beam1,beam2],BCs=[clamp,elbowForce])
+elbowFrame = create_Model(name="elbowFrame",beams=[beam1,beam2],BCs=[clampBC,elbowForce])
 
 # Time variables
 tf = 30
@@ -36,8 +36,12 @@ u3_elbow = [states[i][nElem].nodal.u2[3] for i in 1:length(t)]
 u3_tip = [states[i][end].nodal.u2[3] for i in 1:length(t)]
 
 # Load reference solution
-u3ElbowRef = readdlm(pkgdir(AeroBeams,"test","referenceData","elbowFrame", "u3_elbow.txt"))
-u3TipRef = readdlm(pkgdir(AeroBeams,"test","referenceData","elbowFrame", "u3_tip.txt"))
+# Columns: point (elbow, tip), time [s], OOP displacement u3 [in]
+data, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","elbowFrame","u3_vs_t.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u3ElbowRef = select_ref(data, [1=>"elbow"], 2:3)
+u3TipRef = select_ref(data, [1=>"tip"], 2:3)
 
 ## Plots
 # Set paths

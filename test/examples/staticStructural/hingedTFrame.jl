@@ -7,7 +7,7 @@ linearSolution = false
 L = 1
 EI = 200e9 * 5e-6
 ∞ = 1e12
-stiffnessMatrix = isotropic_stiffness_matrix(EIy=EI,EIz=EI,∞=∞)
+stiffnessMatrix = isotropic_stiffness_matrix(EI2=EI,EI3=EI,∞=∞)
 nElem = 20
 beam1 = create_Beam(name="beam1",length=L,nElements=nElem,S=[stiffnessMatrix],hingedNodes=[div(nElem,2)+1],hingedNodesDoF=[[true,false,true]])
 beam2 = create_Beam(name="beam2",length=L,nElements=nElem,S=[stiffnessMatrix],p0=transform_to_WM([π/2;0;0],from=:E321),hingedNodes=[1],hingedNodesDoF=[[true,false,true]])

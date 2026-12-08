@@ -18,7 +18,7 @@ EI = 1
 ρA = 1
 ∞ = 1e4
 nElem = 40
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EIy=EI)],I=[inertia_matrix(ρA=ρA)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EI2=EI)],I=[inertia_matrix(ρA=ρA)])
 
 # Set initial conditions
 if initialConditions == :displacement

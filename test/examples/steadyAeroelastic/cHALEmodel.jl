@@ -177,13 +177,13 @@ wingSurfRight = create_AeroSurface(
 # Next, we'll define the structural properties of the beam. Notice that we have the option of specifying a stiffness factor, `stiffnessFactor`, for the relevant properties of the wing. We then use the built-in functions [`isotropic_stiffness_matrix`](@ref isotropic_stiffness_matrix) and [`inertia_matrix`](@ref inertia_matrix) to create the sectional stiffness (force-strain relations) and inertia (velocity-displacement relation) matrices.
 ## Beam properties
 Lw = 16
-wGJ,wEIy,wEIz = 1e4, 2e4, 4e6
-wGJ,wEIy,wEIz = AeroBeams.multiply_scalars!(stiffnessFactor, wGJ,wEIy,wEIz)
+wGJ,wEI2,wEI3 = 1e4, 2e4, 4e6
+wGJ,wEI2,wEI3 = AeroBeams.multiply_scalars!(stiffnessFactor, wGJ,wEI2,wEI3)
 wGJ *= torsionStiffnessFactor
 wρA,wρIs = 0.75,0.1
-wρIy,wρIz = (wEIy/wEIz)*wρIs,(1-wEIy/wEIz)*wρIs
-Swing = isotropic_stiffness_matrix(∞=∞,GJ=wGJ,EIy=wEIy,EIz=wEIz)
-Iwing = inertia_matrix(ρA=wρA,ρIy=wρIy,ρIz=wρIz)
+wρI2,wρI3 = (wEI2/wEI3)*wρIs,(1-wEI2/wEI3)*wρIs
+Swing = isotropic_stiffness_matrix(∞=∞,GJ=wGJ,EI2=wEI2,EI3=wEI3)
+Iwing = inertia_matrix(ρA=wρA,ρI2=wρI2,ρI3=wρI3)
 #md nothing #hide
 
 # In order to position the center of the wing at the origin of the frame A, we need the position of the first node of the assembly, at the left wingtip. That `firstNodePosition` vector will be a function of the undeformed wing curvature `k2` (which is zero in the original model). Similarly, the initial angle of twist of the wing, `ψ`, is a function of the undeformed wing twist curvature, `k1` (also zero in the original model).
@@ -236,9 +236,9 @@ payloadInertia = 200
 payload = create_PointInertia(
         mass=payloadMass,
         η=[-Lw/div(nElemWing,2)/2; 0; 0],
-        Iyy=payloadInertia,
-        Izz=payloadInertia,
-        Ixx=payloadInertia
+        I22=payloadInertia,
+        I33=payloadInertia,
+        I11=payloadInertia
         )
 add_point_inertia_to_beam!(beam=rightWing,elementID=1,pointInertia=payload)
 #md nothing #hide
@@ -247,9 +247,9 @@ add_point_inertia_to_beam!(beam=rightWing,elementID=1,pointInertia=payload)
 # The tail boom is assumed to be a rigid beam, devoid of aerodynamic surfaces, and rigidly connected to wing spar. Some of its sectional inertia matrix properties are assumed with reasonable values, since they are not given in the reference. 
 ## Tail boom
 Lt = 10
-tρA,tρIy,tρIz = 0.08,wρIy/10,wρIz/10
+tρA,tρI2,tρI3 = 0.08,wρI2/10,wρI3/10
 Stail = isotropic_stiffness_matrix(∞=∞)
-Itail = inertia_matrix(ρA=tρA,ρIy=tρIy,ρIz=tρIz)
+Itail = inertia_matrix(ρA=tρA,ρI2=tρI2,ρI3=tρI3)
 tailBoom = create_Beam(
         name="tailBoom",
         length=Lt,
@@ -291,9 +291,9 @@ hsSurf = stabilizersAero ?
 # The horizontal stabilizer beam (spar) is also created analogously to the wing, albeit now we input the `firstNodeOffset` keyword to [`create_Beam`](@ref create_Beam) in order to the define the position of the stabilizer's first node at the left tip.
 ## Horizontal stabilizer beam
 Lh = 5
-hρA,hρIy,hρIz = 0.08,wρIy/10,wρIz/10
+hρA,hρI2,hρI3 = 0.08,wρI2/10,wρI3/10
 Shorz = isotropic_stiffness_matrix(∞=∞)
-Ihorz = inertia_matrix(ρA=hρA,ρIy=hρIy,ρIz=hρIz)
+Ihorz = inertia_matrix(ρA=hρA,ρI2=hρI2,ρI3=hρI3)
 horzStabilizer = create_Beam(
         name="horzStabilizer",
         length=Lh,
@@ -335,9 +335,9 @@ vsSurf = stabilizersAero ?
 
 ## Vertical stabilizer beam
 Lv = 2.5
-vρA,vρIy,vρIz = 0.08,hρIy,hρIz
+vρA,vρI2,vρI3 = 0.08,hρI2,hρI3
 Svert = isotropic_stiffness_matrix(∞=∞)
-Ivert = inertia_matrix(ρA=vρA,ρIy=vρIy,ρIz=vρIz)
+Ivert = inertia_matrix(ρA=vρA,ρI2=vρI2,ρI3=vρI3)
 vertStabilizer = create_Beam(
         name="vertStabilizer",
         length=Lv,

@@ -3,18 +3,18 @@ using AeroBeams
 # Beam
 R,θ = 100, π/4
 L = R*θ
-A,Iy,Iz,J = 1, 1/12, 1/12, 1/6
+A,I2,I3,J = 1, 1/12, 1/12, 1/6
 E,G = 1e7, 5e6
 nElem = 40
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GAy=G*A,GAz=G*A,GJ=G*J,EIy=E*Iy,EIz=E*Iz)],k=[0;0;1/R])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GA2=G*A,GA3=G*A,GJ=G*J,EI2=E*I2,EI3=E*I3)],k=[0;0;1/R])
 
 # BCs
 F = 3000
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipForce = create_BC(name="tipForce",beam=beam,node=nElem+1,conditions=Dict(:Ff3A=>F))
 
 # Model
-curvedCantileverStaticFollower = create_Model(name="curvedCantileverStaticFollower",beams=[beam],BCs=[clamp,tipForce],units=create_UnitsSystem(length="in",force="lbf"))
+curvedCantileverStaticFollower = create_Model(name="curvedCantileverStaticFollower",beams=[beam],BCs=[clampBC,tipForce],units=create_UnitsSystem(length="in",force="lbf"))
 
 # Set system solver options
 σ0 = 0.0
@@ -34,9 +34,13 @@ tip_u2 = [states[i][nElem].nodal.u2[2] for i in 1:length(σVec)]
 tip_u3 = [states[i][nElem].nodal.u2[3] for i in 1:length(σVec)]
 
 # Reference solution by Simo and Vu-Quoc (1986)
-u1_ref = readdlm(pkgdir(AeroBeams,"test","referenceData","curvedCantileverStaticFollower", "u1.txt"))
-u2_ref = readdlm(pkgdir(AeroBeams,"test","referenceData","curvedCantileverStaticFollower", "u2.txt"))
-u3_ref = readdlm(pkgdir(AeroBeams,"test","referenceData","curvedCantileverStaticFollower", "u3.txt"))
+# Columns: quantity (u1, u2, u3: tip displacements), force F [lb], displacement [in]
+data, _ = readdlm(pkgdir(AeroBeams,"test","referenceData","curvedCantileverStaticFollower","tip_disp_vs_F.csv"), ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u1_ref = select_ref(data, [1=>"u1"], 2:3)
+u2_ref = select_ref(data, [1=>"u2"], 2:3)
+u3_ref = select_ref(data, [1=>"u3"], 2:3)
 
 ## Plots
 # Set paths

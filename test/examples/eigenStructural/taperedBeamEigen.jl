@@ -1,18 +1,18 @@
 using AeroBeams
 
 # Beam
-L = EIy0 = ρA0 = 1
+L = EI20 = ρA0 = 1
 ρA = x1 -> ρA0*(1-x1/(2*L))
-EIy = x1 -> EIy0*(1-x1/(2*L))
+EI2 = x1 -> EI20*(1-x1/(2*L))
 nElem = 40
 x1 = collect(LinRange(L/nElem/2,L-L/nElem/2,nElem))
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy(x)) for x in x1],I=[inertia_matrix(ρA=ρA(x)) for x in x1])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2(x)) for x in x1],I=[inertia_matrix(ρA=ρA(x)) for x in x1])
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-taperedBeamEigen = create_Model(name="taperedBeamEigen",beams=[beam],BCs=[clamp])
+taperedBeamEigen = create_Model(name="taperedBeamEigen",beams=[beam],BCs=[clampBC])
 
 # Number of modes to track
 nModes = 3
@@ -29,7 +29,7 @@ solve!(problem)
 freqs,_ = filter_tracked_modes(imag.(problem.eigensolution.λ); fmin=eps(), maxTracks=nModes)
 
 # Reference solution for frequencies (values of Hodges & Pierce Table 3.14)
-freqsRef = [4.31517; 23.5193; 63.1992]*sqrt(ρA0*L^4/EIy0)
+freqsRef = [4.31517; 23.5193; 63.1992]*sqrt(ρA0*L^4/EI20)
 
 # Show frequency comparison
 ϵ_rel = freqs./freqsRef .- 1.0

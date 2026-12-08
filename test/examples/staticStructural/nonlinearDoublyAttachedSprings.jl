@@ -3,7 +3,7 @@ using AeroBeams, LinearAlgebra
 # Beam/assembly properties
 L = 1
 h = 0.5
-EIy, EIz, GJ = 2, 3, 1
+EI2, EI3, GJ = 2, 3, 1
 ∞ = 1e12
 nElem = 20
 
@@ -36,7 +36,7 @@ for (i,angles) in enumerate(anglesRange)
     R[i] = rotation_tensor_E321(angles)
     RP = R[i]*P
     # Cantilevers, connected through a rigid bar at their roots (along x2)
-    S = [isotropic_stiffness_matrix(∞=∞,EIy=EIy,EIz=EIz,GJ=GJ)]
+    S = [isotropic_stiffness_matrix(∞=∞,EI2=EI2,EI3=EI3,GJ=GJ)]
     cantilever1 = create_Beam(name="cantilever1",length=L,nElements=nElem,S=S)
     rootBar = create_Beam(name="rootBar",length=h,nElements=1,S=[isotropic_stiffness_matrix(∞=∞)],p0=transform_to_WM([π/2,0,0],from=:E321))
     cantilever2 = create_Beam(name="cantilever2",length=L,nElements=nElem,S=S)
@@ -52,10 +52,10 @@ for (i,angles) in enumerate(anglesRange)
     end
     # BCs: clamp at the root of the first cantilever, rotated by R, and tip load
     pR = rotation_parameters_WM(R[i])
-    clamp = create_BC(name="clamp",beam=cantilever1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>pR[1],:p2A=>pR[2],:p3A=>pR[3]))
+    clampBC = create_BC(name="clamp",beam=cantilever1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>pR[1],:p2A=>pR[2],:p3A=>pR[3]))
     tipLoad = create_BC(name="tipLoad",beam=cantilever1,node=nElem+1,conditions=Dict(:F1A=>RP[1],:F2A=>RP[2],:F3A=>RP[3]))
     # Model
-    model = create_Model(name="nonlinearDoublyAttachedSprings",beams=[cantilever1,rootBar,cantilever2],BCs=[clamp,tipLoad],connections=connections)
+    model = create_Model(name="nonlinearDoublyAttachedSprings",beams=[cantilever1,rootBar,cantilever2],BCs=[clampBC,tipLoad],connections=connections)
     # Create and solve problem
     problem[i] = create_SteadyProblem(model=model,systemSolver=create_NewtonRaphson(absTol=1e-12,relTol=1e-12))
     solve!(problem[i])
@@ -72,7 +72,7 @@ rTip = [L,0,0]
 # Errors of the rotated assembly w.r.t. the reference one: the springs' deformations must be invariant, and their loads must rotate with the assembly; the tip displacement must be the rigidly rotated one (up to the discretization error, as the interpolation of the rotation parameters is not exactly objective)
 Rrot = R[2]
 ϵSprings = maximum(maximum(abs, vcat(sRot.state.Δu-sRef.state.Δu, sRot.state.Δp-sRef.state.Δp, Rrot'*sRot.state.Fs-sRef.state.Fs, Rrot'*sRot.state.Ms-sRef.state.Ms)) for (sRef,sRot) in zip(springs[1],springs[2]))
-ϵTip = maximum(abs, (Rrot-AeroBeams.I3)*rTip + Rrot*tipDisp[1] - tipDisp[2])
+ϵTip = maximum(abs, (Rrot-AeroBeams.eye3)*rTip + Rrot*tipDisp[1] - tipDisp[2])
 println("Max. error of the springs' deformations and loads = $ϵSprings")
 println("Max. error of the tip displacement = $ϵTip")
 

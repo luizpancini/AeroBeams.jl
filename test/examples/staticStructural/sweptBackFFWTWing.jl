@@ -20,23 +20,23 @@ surf = create_AeroSurface(airfoil=airfoil,c=chord,referenceAxis=referenceAxis)
 
 # Beam 
 L = 1
-EIy = 1
+EI2 = 1
 nElem = 20
 hingeNode = 3*div(nElem,4)+1
 outboardElem = hingeNode
 inboardElem = outboardElem-1
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)],hingedNodes=[hingeNode],hingedNodesDoF=[[true,true,true]],p0=transform_to_WM([Λ,0,0],from=:E321),surface=surf)
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)],hingedNodes=[hingeNode],hingedNodesDoF=[[true,true,true]],p0=transform_to_WM([Λ,0,0],from=:E321),surface=surf)
 
 # Hinge axis constraint
 hingeAxisConstraint = create_HingeAxisConstraint(beam=beam,localHingeAxis=localHingeAxis,pHValue=4*tan(θ/4))
 
 # BCs
 Fₜ = 1e-1
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipFollowerForce = create_BC(name="tipFollowerForce",beam=beam,node=nElem+1,conditions=Dict(:Ff3A=>Fₜ))
 
 # Model
-sweptBackFFWTWing = create_Model(name="sweptBackFFWTWing",beams=[beam],BCs=[clamp,tipFollowerForce],hingeAxisConstraints=[hingeAxisConstraint])
+sweptBackFFWTWing = create_Model(name="sweptBackFFWTWing",beams=[beam],BCs=[clampBC,tipFollowerForce],hingeAxisConstraints=[hingeAxisConstraint])
 
 # System solver
 systemSolver = create_NLsolver(displayStatus=true,method=:newton,linesearch=true)

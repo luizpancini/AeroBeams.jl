@@ -16,7 +16,7 @@ EA,GA = 2.8e7, 1e7
 GJ = EI = 1.4e4
 ρA,ρI = 1.2, 6e-4
 nElements = 5
-beam = create_Beam(name="beam",length=L,nElements=nElements,S=[isotropic_stiffness_matrix(EA=EA,GAy=GA,GAz=GA,GJ=GJ,EIy=EI,EIz=EI)],I=[inertia_matrix(ρA=ρA,ρIy=ρI,ρIz=ρI)])
+beam = create_Beam(name="beam",length=L,nElements=nElements,S=[isotropic_stiffness_matrix(EA=EA,GA2=GA,GA3=GA,GJ=GJ,EI2=EI,EI3=EI)],I=[inertia_matrix(ρA=ρA,ρI2=ρI,ρI3=ρI)])
 
 # BCs
 bc = rotateBasisA ? 

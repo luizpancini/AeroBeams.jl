@@ -3,19 +3,19 @@ using AeroBeams
 # Beam
 L,b,H = 1.0, 0.1, 0.1
 E,ρ = 200e9, 7.8e3
-A,Iy,Iz, = b*H, b*H^3/12, H*b^3/12
+A,I2,I3, = b*H, b*H^3/12, H*b^3/12
 ∞ = 1e12
 nElements = 20
-beam = create_Beam(name="beam",length=L,nElements=nElements,S=[isotropic_stiffness_matrix(EA=E*A,EIy=E*Iy,∞=∞)],I=[inertia_matrix(ρA=ρ*A,ρIy=ρ*Iy,ρIz=ρ*Iz)])
+beam = create_Beam(name="beam",length=L,nElements=nElements,S=[isotropic_stiffness_matrix(EA=E*A,EI2=E*I2,∞=∞)],I=[inertia_matrix(ρA=ρ*A,ρI2=ρ*I2,ρI3=ρ*I3)])
 
 # BCs
 F = 1e3
 ω = 200
 force = create_BC(name="force",beam=beam,node=nElements+1,conditions=Dict(:F3A=>t->F*sin(ω*t)))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-tipSineLoadedCantilever = create_Model(name="tipSineLoadedCantilever",beams=[beam],BCs=[clamp,force])
+tipSineLoadedCantilever = create_Model(name="tipSineLoadedCantilever",beams=[beam],BCs=[clampBC,force])
 
 # Time variables
 T = 2π/ω

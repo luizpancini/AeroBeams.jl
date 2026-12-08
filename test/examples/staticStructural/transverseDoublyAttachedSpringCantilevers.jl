@@ -8,13 +8,13 @@ EI, GJ = 1, 1
 nElem = 50
 
 # First cantilever
-cantilever1 = create_Beam(name="cantilever1",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EIy=EI,EIz=EI,GJ=GJ)])
+cantilever1 = create_Beam(name="cantilever1",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EI2=EI,EI3=EI,GJ=GJ)])
 
 # Rigid bar connecting the roots of the cantilevers (along x2)
 rootBar = create_Beam(name="rootBar",length=h,nElements=1,S=[isotropic_stiffness_matrix(∞=∞)],p0=transform_to_WM([π/2,0,0],from=:E321))
 
 # Second cantilever
-cantilever2 = create_Beam(name="cantilever2",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EIy=EI,EIz=EI,GJ=GJ)])
+cantilever2 = create_Beam(name="cantilever2",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,EI2=EI,EI3=EI,GJ=GJ)])
 
 # Beam connections
 connections = [
@@ -28,11 +28,11 @@ P = 1e-3
 αRange = vcat(0:0.25:1)
 
 # BCs
-clamp1 = create_BC(name="clamp1",beam=rootBar,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-clamp2 = create_BC(name="clamp2",beam=rootBar,node=2,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC1 = create_BC(name="clamp1",beam=rootBar,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC2 = create_BC(name="clamp2",beam=rootBar,node=2,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipLoad = create_BC(name="tipLoad",beam=cantilever1,node=nElem+1,conditions=Dict(:F3A=>P))
 
-# Normalized compliances and analytical solution (The cantilevers are compliant in bending, with `cb=L³/(3EIy)`, corrected by the discretization factor '(1-1/(4nElem^2))', and in torsion, with `ct=L/GJ`. For a spring force `F=kΔ`, where `Δ` is the transverse relative displacement of the spring's ends, the tips are displaced by `w1=(P-F)cb` and `w2=F*cb`, and twisted by `θ1=-αFh*ct` and `θ2=-(1-α)Fh*ct`, due to the moments `αhF` and `(1-α)hF` exerted by the spring on them. The relative displacement of the spring's ends is `Δ=w1-w2+αhθ1+(1-α)hθ2`, which yields a closed-form expression for `Δ`, and hence for all the other quantities. To be dimensionless, the displacements are normalized by `P*cb` and the twists by `P*h*ct`, so that the solution is of order unity whatever the load.)
+# Normalized compliances and analytical solution (The cantilevers are compliant in bending, with `cb=L³/(3EI2)`, corrected by the discretization factor '(1-1/(4nElem^2))', and in torsion, with `ct=L/GJ`. For a spring force `F=kΔ`, where `Δ` is the transverse relative displacement of the spring's ends, the tips are displaced by `w1=(P-F)cb` and `w2=F*cb`, and twisted by `θ1=-αFh*ct` and `θ2=-(1-α)Fh*ct`, due to the moments `αhF` and `(1-α)hF` exerted by the spring on them. The relative displacement of the spring's ends is `Δ=w1-w2+αhθ1+(1-α)hθ2`, which yields a closed-form expression for `Δ`, and hence for all the other quantities. To be dimensionless, the displacements are normalized by `P*cb` and the twists by `P*h*ct`, so that the solution is of order unity whatever the load.)
 cb = L^3/(3EI)*(1-1/(4nElem^2))
 ct = L/GJ
 function analytical_solution(α)
@@ -56,7 +56,7 @@ for (i,α) in enumerate(αRange)
     # Set spring between the tips of the cantilevers
     add_spring_to_beams!(beams=[cantilever1,cantilever2],spring=spring,nodesLocalIDs=[nElem+1,nElem+1],p=[0,-π/2,0],locationFraction=α)
     # Model
-    model = create_Model(beams=[cantilever1,rootBar,cantilever2],BCs=[clamp1,clamp2,tipLoad],connections=connections)
+    model = create_Model(beams=[cantilever1,rootBar,cantilever2],BCs=[clampBC1,clampBC2,tipLoad],connections=connections)
     # Create and solve problem
     problem[i] = create_SteadyProblem(model=model)
     solve!(problem[i])

@@ -4,7 +4,7 @@ using AeroBeams
 L = 1
 EI = 1e3/48
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EI)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI)])
 
 # BCs
 F = 1

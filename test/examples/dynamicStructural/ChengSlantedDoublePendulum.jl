@@ -11,7 +11,7 @@ nElem = 10
 L = 1
 d = 2e-2
 A = d^2
-Iy = Iz = d^4/12
+I2 = I3 = d^4/12
 
 # Sectional stiffness and inertia properties
 EA = 2.8e7
@@ -52,7 +52,7 @@ for (i,Λ) in enumerate(ΛRange)
         trues(3)
     end
     # Beam
-    beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GAy=GA,GAz=GA,EIy=EI,EIz=EI,GJ=GJ)],I=[inertia_matrix(ρA=ρ*A,ρIy=ρ*Iy,ρIz=ρ*Iz)],hingedNodes=[hingeNode],hingedNodesDoF=[hingedNodesDoF])
+    beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=EA,GA2=GA,GA3=GA,EI2=EI,EI3=EI,GJ=GJ)],I=[inertia_matrix(ρA=ρ*A,ρI2=ρ*I2,ρI3=ρ*I3)],hingedNodes=[hingeNode],hingedNodesDoF=[hingedNodesDoF])
     # Hinge axis constraint
     hingeAxisConstraints = Vector{HingeAxisConstraint}()
     if 0 < Λ < π/2
@@ -78,15 +78,19 @@ for (i,Λ) in enumerate(ΛRange)
 end
 
 # Load reference data
-Λ0_r1_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/ChengSlantedDoublePendulum/Lambda0_r1.txt")
-Λ0_r3_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/ChengSlantedDoublePendulum/Lambda0_r3.txt")
+# Columns: slant angle Lambda [deg], component (r1, r2, r3: tip position components), time [s], position
+data, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/ChengSlantedDoublePendulum/tip_position_vs_t.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+Λ0_r1_ref = select_ref(data, [1=>0, 2=>"r1"], 3:4)
+Λ0_r3_ref = select_ref(data, [1=>0, 2=>"r3"], 3:4)
 
-Λ45_r1_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/ChengSlantedDoublePendulum/Lambda45_r1.txt")
-Λ45_r2_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/ChengSlantedDoublePendulum/Lambda45_r2.txt")
-Λ45_r3_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/ChengSlantedDoublePendulum/Lambda45_r3.txt")
+Λ45_r1_ref = select_ref(data, [1=>45, 2=>"r1"], 3:4)
+Λ45_r2_ref = select_ref(data, [1=>45, 2=>"r2"], 3:4)
+Λ45_r3_ref = select_ref(data, [1=>45, 2=>"r3"], 3:4)
 
-Λ90_r1_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/ChengSlantedDoublePendulum/Lambda90_r1.txt")
-Λ90_r3_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/ChengSlantedDoublePendulum/Lambda90_r3.txt")
+Λ90_r1_ref = select_ref(data, [1=>90, 2=>"r1"], 3:4)
+Λ90_r3_ref = select_ref(data, [1=>90, 2=>"r3"], 3:4)
 
 ## Plots
 # Set paths

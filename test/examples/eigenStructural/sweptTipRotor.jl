@@ -15,9 +15,9 @@ using AeroBeams
 ## Geometric properties
 L1,L2 = 31.5, 6.0
 b,H = 1, 0.063
-A,Iy,Iz = b*H, b*H^3/12, H*b^3/12
-J = Iy + Iz
-Ksy,Ksz,Kt = 5/6, 1/14.625, 1/65.852
+A,I2,I3 = b*H, b*H^3/12, H*b^3/12
+J = I2 + I3
+Ks2,Ks3,Kt = 5/6, 1/14.625, 1/65.852
 r0 = [2.5; 0.0; 0.0]
 
 ## Material properties (aluminum)
@@ -26,8 +26,8 @@ G = E/(2*(1+0.325))
 ρ = 2.51e-4
 
 ## Sectional stiffness and inertia matrices
-S = isotropic_stiffness_matrix(EA=E*A,GAy=G*A*Ksy,GAz=G*A*Ksz,GJ=G*J*Kt,EIy=E*Iy,EIz=E*Iz)
-I = inertia_matrix(ρ=ρ,A=A,Iy=Iy,Iz=Iz)
+S = isotropic_stiffness_matrix(EA=E*A,GA2=G*A*Ks2,GA3=G*A*Ks3,GJ=G*J*Kt,EI2=E*I2,EI3=E*I3)
+I = inertia_matrix(ρ=ρ,A=A,I2=I2,I3=I3)
 
 ## Discretization variables
 nElem1 = 20
@@ -51,10 +51,10 @@ baseBeam = create_Beam(name="baseBeam",length=L1,nElements=nElem1,S=[S],I=[I])
 tipBeam = create_Beam(name="tipBeam",length=L2,nElements=nElem2,S=[S],I=[I])
 
 ## BCs
-clamp = create_BC(name="clamp",beam=baseBeam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=baseBeam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 ## Create model
-sweptTipRotor = create_Model(name="sweptTipRotor",beams=[baseBeam,tipBeam],BCs=[clamp],firstNodePosition=r0,units=create_UnitsSystem(length="in",force="lbf",frequency="Hz"))
+sweptTipRotor = create_Model(name="sweptTipRotor",beams=[baseBeam,tipBeam],BCs=[clampBC],firstNodePosition=r0,units=create_UnitsSystem(length="in",force="lbf",frequency="Hz"))
 
 ## Initialize outputs
 problem = Array{EigenProblem}(undef,length(ωRange),length(tipAngleRange))

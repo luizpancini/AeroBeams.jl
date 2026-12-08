@@ -8,12 +8,12 @@ surf = create_AeroSurface(airfoil=airfoil,c=chord,referenceAxis=referenceAxis)
 
 # Beam 
 L = 1
-EIy = 1
+EI2 = 1
 nElem = 20
 hingeElemNorm = 3/4
 hingeElem = floor(Int,hingeElemNorm*nElem)
 hingedNode = hingeElem+1
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy)],hingedNodes=[hingedNode],hingedNodesDoF=[[true,true,true]],surface=surf)
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2)],hingedNodes=[hingedNode],hingedNodesDoF=[[true,true,true]],surface=surf)
 
 # Hinge flare angle and local hinge axis
 flareAngle = deg2rad(20)
@@ -36,10 +36,10 @@ qᵢ = -1e1
 q₀ = -1e-1
 q = (x1,t) -> ifelse.(x1.<L*hingeElemNorm,qᵢ,0) .+ ifelse.(x1.>=L*hingeElemNorm,q₀,0)
 add_distributed_loads_to_beam!(beam=beam,loads=Dict(:f_A_of_x1t=>(x1,t)->[0, 0, q(x1,t)]))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-coastingFoldingWingtip = create_Model(name="coastingFoldingWingtip",beams=[beam],BCs=[clamp],hingeAxisConstraints=[hingeAxisConstraint])
+coastingFoldingWingtip = create_Model(name="coastingFoldingWingtip",beams=[beam],BCs=[clampBC],hingeAxisConstraints=[hingeAxisConstraint])
 
 # System solver
 systemSolver = create_NLsolver(displayStatus=true,method=:newton,linesearch=true)

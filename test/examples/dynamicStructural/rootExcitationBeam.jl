@@ -5,13 +5,13 @@ frequencyMode = 1
 
 # Beam
 L,b,H = 479e-3, 50.8e-3, 0.45e-3
-A,Iy,Iz = b*H, b*H^3/12, H*b^3/12
-J = Iy+Iz
-Ksy = Ksz = 5/6
+A,I2,I3 = b*H, b*H^3/12, H*b^3/12
+J = I2+I3
+Ks2 = Ks3 = 5/6
 E,ν,ρ = 127e9, 0.36, 4.43e3
 G = E/(2*(1+ν))
 nElem = 50
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GAy=G*A*Ksy,GAz=G*A*Ksz,GJ=G*J,EIy=E*Iy,EIz=E*Iz)],I=[inertia_matrix(ρA=ρ*A,ρIy=ρ*Iy,ρIz=ρ*Iz)],p0=transform_to_WM([0,-π/2,0],from=:E321))
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GA2=G*A*Ks2,GA3=G*A*Ks3,GJ=G*J,EI2=E*I2,EI3=E*I3)],I=[inertia_matrix(ρA=ρ*A,ρI2=ρ*I2,ρI3=ρ*I3)],p0=transform_to_WM([0,-π/2,0],from=:E321))
 
 # BCs
 if frequencyMode == 1

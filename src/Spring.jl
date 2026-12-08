@@ -305,7 +305,7 @@ function update_spring_assembly_data!(beams,spring,nodesLocalIDs,Δu0,Δp0,p=z3,
              beams[1].elements[elemsLocalIDs[1]].geometry.R0_n1 : 
              beams[1].elements[elemsLocalIDs[1]].geometry.R0_n2
     else#if basis == :A
-        R0 = I3
+        R0 = eye3
     end
 
     # Rotation tensor from basis b to basis s
@@ -349,7 +349,7 @@ function double_attachment_spring_kinematics(u1,p1,u2,p2,d1,d2)
     Rm = rotation_tensor_WM(pr/(1+sqrt(1+dot(pr,pr)/16))) * R2
 
     # Position of the first end of the spring relative to the second (they coincide in the undeformed configuration)
-    Δx = u1 - u2 + (R1-I3)*d1 - (R2-I3)*d2
+    Δx = u1 - u2 + (R1-eye3)*d1 - (R2-eye3)*d2
 
     # Deformations, rotated back to the undeformed configuration of the spring
     Δu = Rm'*Δx

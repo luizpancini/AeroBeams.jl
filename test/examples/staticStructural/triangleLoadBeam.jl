@@ -5,20 +5,20 @@ linearSolution = false
 
 # Beam
 L = 1.0
-EIy = 1e7
+EI2 = 1e7
 ∞ = 1e12
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EIy=EIy,∞=∞)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EI2=EI2,∞=∞)])
 
 # BCs
 q₀ = 1e6
 q = (x1,t) -> q₀*x1
 add_distributed_loads_to_beam!(beam=beam,loads=Dict(:f_A_of_x1t=>(x1,t)->[0; 0; q(x1,t)]))
-clamp = create_BC(name="clamp",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 roller = create_BC(name="roller",beam=beam,node=1,conditions=Dict(:u3A=>0))
 
 # Model
-triangleLoadBeam = create_Model(name="triangleLoadBeam",beams=[beam],BCs=[clamp,roller])
+triangleLoadBeam = create_Model(name="triangleLoadBeam",beams=[beam],BCs=[clampBC,roller])
 
 # System solver
 solver = linearSolution ? 

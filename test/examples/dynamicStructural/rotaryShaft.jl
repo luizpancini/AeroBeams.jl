@@ -19,13 +19,13 @@ pddot = t -> ForwardDiff.derivative(pdot,t)
 # Beam
 L,r = 1.0, 0.05
 A,J = π*r^2, π/2*r^4
-Iy = Iz = J/2
-Is = Iy + Iz
+I2 = I3 = J/2
+Is = I2 + I3
 E = 200e9
 G = E/(2*(1+0.3))
 ρ = 7.9e3
 nElem = 20
-beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GAy=G*A,GAz=G*A,GJ=G*J,EIy=E*Iy,EIz=E*Iz)],I=[inertia_matrix(ρA=ρ*A,ρIy=ρ*Iy,ρIz=ρ*Iz)])
+beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(EA=E*A,GA2=G*A,GA3=G*A,GJ=G*J,EI2=E*I2,EI3=E*I3)],I=[inertia_matrix(ρA=ρ*A,ρI2=ρ*I2,ρI3=ρ*I3)])
 
 # Initial conditions
 add_initial_conditions_to_beam!(beam=beam, conditions=Dict(:pdot0_of_x1 => x1->[pdot(0), 0, 0]))

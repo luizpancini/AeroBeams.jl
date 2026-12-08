@@ -52,7 +52,7 @@ nElem = 1
 ∞ = 1e10
 ρA,ρI = 10, 1e-2
 p0₃ = startingPosition == :begin ? a₀-a₁ : a₀
-wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞)],I=[inertia_matrix(ρA=ρA,ρIy=ρI,ρIz=ρI)],p0=transform_to_WM([0,0,p0₃],from=:E321),surface=surf)
+wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞)],I=[inertia_matrix(ρA=ρA,ρI2=ρI,ρI3=ρI)],p0=transform_to_WM([0,0,p0₃],from=:E321),surface=surf)
 
 # Set initial conditions
 add_initial_conditions_to_beam!(beam=wing,conditions=Dict(:pdot0_of_x1=>x1->[pdot(0), 0, 0]))
@@ -94,9 +94,21 @@ frameString = source == "NASA" ?
               string(frame, pad=8)
 
 # Load reference data
-clRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/"*source*"frames/"*frameString*"_cl.txt")
-cmRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/"*source*"frames/"*frameString*"_cm.txt")
-cdRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/"*source*"frames/"*frameString*"_cd.txt")
+# Columns: frame (code without underscores or leading zeros), quantity (cl, cm or cd for NASA; cn, cm or ct for GU), angle of attack [deg], value
+refFile = source == "NASA" ? 
+          "NASAframes/cl_cm_cd_vs_alpha.csv" : 
+          "GUframes/cn_cm_ct_vs_alpha.csv"
+frames_vs_alpha, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/"*refFile, ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+cmRef = select_ref(frames_vs_alpha, [1=>frame, 2=>"cm"], 3:4)
+if source == "NASA"
+    clRef = select_ref(frames_vs_alpha, [1=>frame, 2=>"cl"], 3:4)
+    cdRef = select_ref(frames_vs_alpha, [1=>frame, 2=>"cd"], 3:4)
+elseif source == "GU"
+    cnRef = select_ref(frames_vs_alpha, [1=>frame, 2=>"cn"], 3:4)
+    ctRef = select_ref(frames_vs_alpha, [1=>frame, 2=>"ct"], 3:4)
+end
 
 ## Plots
 # Set paths

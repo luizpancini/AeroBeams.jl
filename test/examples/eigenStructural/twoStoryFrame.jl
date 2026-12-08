@@ -9,17 +9,17 @@
 #md #     The code for this example is available [here](https://github.com/luizpancini/AeroBeams.jl/blob/main/test/examples/eigenStructural/twoStoryFrame.jl).
 
 # ### Problem variables
-# The first step is to define the variables of our problem: geometric and material properties, and discretization. There are two types of beams in the frame: vertical ones have cross-section base `b1` and horizontal ones have base `b2`, but all are made of the same material. We also apply an uniform discretization.
+# The first step is to define the variables of our problem: geometric and material properties, and discretization. There are two types of beams in the frame: vertical ones have cross-section base `wa` and horizontal ones have base `wb`, but all are made of the same material. We also apply an uniform discretization.
 using AeroBeams
 
 ## Geometric properties
 L = 1
-b1,b2,h = 5e-2, 15e-2, 5e-2
-A1,Iy1,Iz1 = b1*h, b1*h^3/12, h*b1^3/12
-A2,Iy2,Iz2 = b2*h, b2*h^3/12, h*b2^3/12
-J1 = A1^4/(Iy1+Iz1)/40
-J2 = A2^4/(Iy2+Iz2)/40
-Kt1,Kt2 = 10/9, 3.0864
+wa,wb,h = 5e-2, 15e-2, 5e-2
+Aa,I2a,I3a = wa*h, wa*h^3/12, h*wa^3/12
+Ab,I2b,I3b = wb*h, wb*h^3/12, h*wb^3/12
+Ja = Aa^4/(I2a+I3a)/40
+Jb = Ab^4/(I2b+I3b)/40
+Kta,Ktb = 10/9, 3.0864
 #md nothing #hide
 
 ## Assembly angles
@@ -36,13 +36,13 @@ G = E/(2*(1+ν))
 #md nothing #hide
 
 ## Stiffness and inertia matrices
-S1 = isotropic_stiffness_matrix(∞=∞,EA=E*A1,GJ=G*J1*Kt1,EIy=E*Iy1,EIz=E*Iz1)
-S2 = isotropic_stiffness_matrix(∞=∞,EA=E*A2,GJ=G*J2*Kt2,EIy=E*Iy2,EIz=E*Iz2)
-I1 = inertia_matrix(ρ=ρ,A=A1,Iy=Iy1,Iz=Iz1)
-I2 = inertia_matrix(ρ=ρ,A=A2,Iy=Iy2,Iz=Iz2)
+Sa = isotropic_stiffness_matrix(∞=∞,EA=E*Aa,GJ=G*Ja*Kta,EI2=E*I2a,EI3=E*I3a)
+Sb = isotropic_stiffness_matrix(∞=∞,EA=E*Ab,GJ=G*Jb*Ktb,EI2=E*I2b,EI3=E*I3b)
+Ia = inertia_matrix(ρ=ρ,A=Aa,I2=I2a,I3=I3a)
+Ib = inertia_matrix(ρ=ρ,A=Ab,I2=I2b,I3=I3b)
 
-S = [S1, S1, S2, S1, S1, S2, S2, S2, S2, S2, S1, S1, S2, S1, S1, S2]
-I = [I1, I1, I2, I1, I1, I2, I2, I2, I2, I2, I1, I1, I2, I1, I1, I2]
+S = [Sa, Sa, Sb, Sa, Sa, Sb, Sb, Sb, Sb, Sb, Sa, Sa, Sb, Sa, Sa, Sb]
+I = [Ia, Ia, Ib, Ia, Ia, Ib, Ib, Ib, Ib, Ib, Ia, Ia, Ib, Ia, Ia, Ib]
 #md nothing #hide
 
 ## Number of elements for each beam

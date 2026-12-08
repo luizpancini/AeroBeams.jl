@@ -21,37 +21,37 @@ Point inertia constructor (a point mass with mass moment of inertia to be attach
 # Keyword arguments
 - `mass::Real`: mass
 - `η::AbstractVector{<:Real}`: position vector relative to element's midpoint's reference line
-- `Ixx::Real`: mass moment of inertia about the x1-axis
-- `Iyy::Real`: mass moment of inertia about the x2-axis
-- `Izz::Real`: mass moment of inertia about the x3-axis
-- `Ixy::Real`: mass product of inertia with respect to the x1-axis and x2-axis
-- `Ixz::Real`: mass product of inertia with respect to the x1-axis and x3-axis
-- `Iyz::Real`: mass product of inertia with respect to the x2-axis and x3-axis
+- `I11::Real`: mass moment of inertia about the x1-axis
+- `I22::Real`: mass moment of inertia about the x2-axis
+- `I33::Real`: mass moment of inertia about the x3-axis
+- `I12::Real`: mass product of inertia with respect to the x1-axis and x2-axis
+- `I13::Real`: mass product of inertia with respect to the x1-axis and x3-axis
+- `I23::Real`: mass product of inertia with respect to the x2-axis and x3-axis
 - `inertiaMatrix::Union{Missing,AbstractMatrix{<:Real}}`: mass moment of inertia matrix
 """
 function create_PointInertia(; 
     mass::Real=0,
     η::AbstractVector{<:Real}=zeros(3),
-    Iyy::Real=0,
-    Izz::Real=0,
-    Ixx::Real=Iyy+Izz,
-    Ixy::Real=0,
-    Ixz::Real=0,
-    Iyz::Real=0,
+    I22::Real=0,
+    I33::Real=0,
+    I11::Real=I22+I33,
+    I12::Real=0,
+    I13::Real=0,
+    I23::Real=0,
     inertiaMatrix::Union{Missing,AbstractMatrix{<:Real}}=missing,
     )
 
     # Validate inputs
     @assert mass >= 0 "mass must be non-negative"
-    @assert all(x -> x >= 0, [Ixx, Iyy, Izz]) "mass moments of inertia must be non-negative"
+    @assert all(x -> x >= 0, [I11, I22, I33]) "mass moments of inertia must be non-negative"
     @assert length(η) == 3 "η must be a 3-element vector"
 
     # Set inertia matrix
     if ismissing(inertiaMatrix)
         inertiaMatrix = [
-            Ixx Ixy Ixz
-            Ixy Iyy Iyz
-            Ixz Iyz Izz
+            I11 I12 I13
+            I12 I22 I23
+            I13 I23 I33
         ]
     else
         @assert size(inertiaMatrix) == (3,3) "inertiaMatrix must be a 3x3 matrix"
