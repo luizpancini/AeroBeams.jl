@@ -35,7 +35,7 @@ const TOL = 1e-9
 tilde(v) = [0 -v[3] v[2]; v[3] 0 -v[1]; -v[2] v[1] 0]
 axial(S) = [S[3, 2], S[1, 3], S[2, 1]]
 const e1 = [1.0, 0.0, 0.0]
-const I3 = Matrix(1.0I, 3, 3)
+const eye3 = Matrix(1.0I, 3, 3)
 
 # Wiener-Milenkovic (scaled set, |p| < 4) and rotation vector
 function R_WM(p)
@@ -133,7 +133,7 @@ function appendixC1()
     xom = xoz + Δl / 2
     C("eq:Rze", "Rze = Rz(0) e^{k~ (xoz + Δℓ/2)}", Rz(xom), Rzz * exp(kt * xom))
     C("note after eq:rmr0", "Rz(xoz+u) = Rz(xoz) e^{k~ u}  (k^+ constant)", Rz(xoz + 0.2), Rz(xoz) * exp(kt * 0.2))
-    C("eq:Rze", "Rze is a rotation tensor", Rz(xom) * Rz(xom)', I3)
+    C("eq:Rze", "Rze is a rotation tensor", Rz(xom) * Rz(xom)', eye3)
 
     # eq:rmr0 : r(x)-r(0) = Rz(0) ε(x) a1 ; integral of Rz a1 by quadrature (independent of the closed form)
     eps_closed(k, x) = (κk = norm(k); kkk = k * k'; (I - kkk / κk^2) * sin(κk * x) / κk + tilde(k) / κk^2 * (1 - cos(κk * x)) + kkk / κk^2 * x)
@@ -337,7 +337,7 @@ function appendixC3()
     C("eq:ffp", "follower (defined in b^+, B^* and b^+ aligned at t=0): f_f = R Rz f_f0^+", R * Rz * f0p, R * (Rz * f0p))
     C("eq:fdp", "dead in b^+: A components Rz f_d0^+ (b^+ does not move)", Rz * f0p, Rz * f0p)
     # initial coincidence of the descriptions at the undeformed state R = I
-    C("eq:ffs/eq:ffp", "R = I: follower in A and in b^+ coincide when f_f0 = Rz f_f0^+", I3 * f0, I3 * Rz * (Rz' * f0))
+    C("eq:ffs/eq:ffp", "R = I: follower in A and in b^+ coincide when f_f0 = Rz f_f0^+", eye3 * f0, eye3 * Rz * (Rz' * f0))
 
     # eq:fa : aerodynamic basis; Rw (A components) = Rz Rw^+ Rz^T
     Rwp = R_exp(randn(rng, 3))                      # Rw^+ (components in b^+)
@@ -429,9 +429,9 @@ function appendixC4()
     m = 0.5 .+ rand(rng, nP); ξ = [0.3 * randn(rng, 3) for _ in 1:nP]
     m0 = sum(m); η0 = sum(m[i] * ξ[i] for i in 1:nP) / m0
     ϱ = sum(m[i] * (dot(ξ[i] - η0, ξ[i] - η0) * I - (ξ[i] - η0) * (ξ[i] - η0)') for i in 1:nP)   # inertia tensor about the cluster's own CM
-    Mdirect = sum(m[i] * [I3 tilde(ξ[i])'; tilde(ξ[i]) tilde(ξ[i]) * tilde(ξ[i])'] for i in 1:nP)
+    Mdirect = sum(m[i] * [eye3 tilde(ξ[i])'; tilde(ξ[i]) tilde(ξ[i]) * tilde(ξ[i])'] for i in 1:nP)
     Δℓ = 0.4
-    M0 = 1 / Δℓ * [m0 * I3 m0 * tilde(η0)'; m0 * tilde(η0) ϱ + m0 * tilde(η0) * tilde(η0)']
+    M0 = 1 / Δℓ * [m0 * eye3 m0 * tilde(η0)'; m0 * tilde(η0) ϱ + m0 * tilde(η0) * tilde(η0)']
     C("eq:M_PM", "M_0 = 1/Δℓ [m I, m η~^T; m η~, ϱ + m η~ η~^T]  equals the direct sum over the cluster (÷Δℓ)", M0, Mdirect / Δℓ)
     C("eq:M_PM", "parallel-axis theorem: ι = ϱ + m η~ η~^T = ϱ + m(|η|² I - η η^T)", ϱ + m0 * tilde(η0) * tilde(η0)', ϱ + m0 * (dot(η0, η0) * I - η0 * η0'))
     M_e0 = let A = randn(rng, 6, 6); A * A' + 6I end
@@ -457,8 +457,8 @@ function appendixC4()
     C("eq:M_spring", "p_h composition: R(p_h) = R(p_n) R(p_r)^T", R_WM(ph(pn, pr)), R_WM(pn) * R_WM(pr)')
     checkb(s, "eq:M_spring", "p_h != p_n - p_r in general (as remarked in the text)", norm(ph(pn, pr) - (pn - pr)) > 1e-3)
     dph_dpn = ForwardDiff.jacobian(x -> ph(x, pr), pn)
-    C("sec:JM springs", "NOTE: ∂p_h/∂p_n = I only if p_r = 0; for p_r != 0, ∂(-M^_n)/∂p_n = K_p ∂p_h/∂p_n != K_p", dph_dpn, I3; kind=:note)
-    C("sec:JM springs", "∂p_h/∂p_n = I when p_r = 0 (then p_h = p_n)", ForwardDiff.jacobian(x -> ph(x, zeros(3)), pn), I3)
+    C("sec:JM springs", "NOTE: ∂p_h/∂p_n = I only if p_r = 0; for p_r != 0, ∂(-M^_n)/∂p_n = K_p ∂p_h/∂p_n != K_p", dph_dpn, eye3; kind=:note)
+    C("sec:JM springs", "∂p_h/∂p_n = I when p_r = 0 (then p_h = p_n)", ForwardDiff.jacobian(x -> ph(x, zeros(3)), pn), eye3)
     C("sec:JM springs (double attach.)", "NOTE: ∂p_h/∂p_r != 0: the rotational spring also couples to the other node's rotation (not in the text)", ForwardDiff.jacobian(x -> ph(pn, x), pr), zeros(3, 3); kind=:note)
     # WM parameters vs rotation vector as the spring deformation measure
     ψ = π / 2
@@ -485,7 +485,7 @@ function appendixC5()
         Sm = let A = randn(rng, 6, 6); A * A' + 6I end
         Cm = inv(Sm)
         nP = 8; mk = 0.5 .+ rand(rng, nP); ξk = [0.3 * randn(rng, 3) for _ in 1:nP]
-        Mm = sum(mk[i] * [I3 tilde(ξk[i])'; tilde(ξk[i]) tilde(ξk[i]) * tilde(ξk[i])'] for i in 1:nP)
+        Mm = sum(mk[i] * [eye3 tilde(ξk[i])'; tilde(ξk[i]) tilde(ξk[i]) * tilde(ξk[i])'] for i in 1:nP)
         M11, M12, M21, M22 = Mm[1:3, 1:3], Mm[1:3, 4:6], Mm[4:6, 1:3], Mm[4:6, 4:6]
         C11, C12, C21, C22 = Cm[1:3, 1:3], Cm[1:3, 4:6], Cm[4:6, 1:3], Cm[4:6, 4:6]
         μ = Mm[1, 1]; ηs = axial(Mm[4:6, 1:3]) / μ                      # η* from M21 = μ η~*
@@ -563,8 +563,8 @@ function appendixC5()
                 dRd = v == :printed ? dRdot_fixed : dRdot_tot
                 J[(rowF, :p)] = sgn * dR(Rze * F) - df + Δℓ / 2 * (dRd(Rze * P) + tilde(ωb) * dR(Rze * P) + dR(Rze * Pd))     # eq:dFump_dp
                 J[(rowF, :F)] = sgn * RRz                                                                      # eq:dFump_dF
-                J[(rowF, :V)] = Δℓ / 2 * (Rdot * R' + tilde(ωb) + c * I3) * RRz * M11                           # eq:dFump_dV
-                J[(rowF, :Om)] = Δℓ / 2 * (Rdot * R' + tilde(ωb) + c * I3) * RRz * M12                          # eq:dFump_dOm
+                J[(rowF, :V)] = Δℓ / 2 * (Rdot * R' + tilde(ωb) + c * eye3) * RRz * M11                           # eq:dFump_dV
+                J[(rowF, :Om)] = Δℓ / 2 * (Rdot * R' + tilde(ωb) + c * eye3) * RRz * M12                          # eq:dFump_dOm
             end
             for (rowF, sgn, dm) in ((:Fp1, -1.0, dm1), (:Fp2, 1.0, dm2))
                 dRd = v == :printed ? dRdot_fixed : dRdot_tot
@@ -573,21 +573,21 @@ function appendixC5()
                                                 Δℓ / 2 * RRz * (-(Ĩ + tilde(γ)) + tilde(F) * C11)             # eq:dFpmp_dF
                 J[(rowF, :M)] = v == :printed ? sgn * RRz - Δℓ / 2 * RRz * tilde(F) * C12 :
                                                 sgn * RRz + Δℓ / 2 * RRz * tilde(F) * C12                      # eq:dFpmp_dM
-                J[(rowF, :V)] = Δℓ / 2 * ((Rdot * R' + tilde(ωb) + c * I3) * RRz * M21 + RRz * (tilde(V) * M11 - tilde(P)))   # eq:dFpmp_dV
-                J[(rowF, :Om)] = Δℓ / 2 * ((Rdot * R' + tilde(ωb) + c * I3) * RRz * M22 + RRz * tilde(V) * M12)               # eq:dFpmp_dOm
+                J[(rowF, :V)] = Δℓ / 2 * ((Rdot * R' + tilde(ωb) + c * eye3) * RRz * M21 + RRz * (tilde(V) * M11 - tilde(P)))   # eq:dFpmp_dV
+                J[(rowF, :Om)] = Δℓ / 2 * ((Rdot * R' + tilde(ωb) + c * eye3) * RRz * M22 + RRz * tilde(V) * M12)               # eq:dFpmp_dOm
             end
             for (rowF, sgn) in ((:FF1, -1.0), (:FF2, 1.0))                                                    # FF = ±u ...: +u for <- (sgn = -1)
-                J[(rowF, :u)] = -sgn * I3                                                                       # eq:dFFmp_du
+                J[(rowF, :u)] = -sgn * eye3                                                                       # eq:dFFmp_du
                 J[(rowF, :p)] = -Δℓ / 2 * dR(Rze * (e1 + γ))                                                    # eq:dFFmp_dp
                 J[(rowF, :F)] = -Δℓ / 2 * RRz * C11                                                             # eq:dFFmp_dF
                 J[(rowF, :M)] = -Δℓ / 2 * RRz * C12                                                             # eq:dFFmp_dM
             end
             for (rowF, sgn) in ((:FM1, -1.0), (:FM2, 1.0))
-                J[(rowF, :p)] = -sgn * I3 - Δℓ / 2 * dHiT(Rze * κ)                                              # eq:dFMmp_dp
+                J[(rowF, :p)] = -sgn * eye3 - Δℓ / 2 * dHiT(Rze * κ)                                              # eq:dFMmp_dp
                 J[(rowF, :F)] = v == :printed ? Δℓ / 2 * HiT * Rze * C21 : -Δℓ / 2 * HiT * Rze * C21            # eq:dFMmp_dF
                 J[(rowF, :M)] = v == :printed ? Δℓ / 2 * HiT * Rze * C22 : -Δℓ / 2 * HiT * Rze * C22            # eq:dFMmp_dM
             end
-            J[(:FV, :u)] = -(tilde(ωb) + c * I3)                                                                 # eq:dFP_du
+            J[(:FV, :u)] = -(tilde(ωb) + c * eye3)                                                                 # eq:dFP_du
             J[(:FV, :p)] = dR(Rze * V)                                                                           # eq:dFP_dp
             J[(:FV, :V)] = RRz                                                                                   # eq:dFP_dV
             J[(:FO, :p)] = dR(Rze * Om - HT * pd) - R * (dHT(pd) + c * HT)                                       # eq:dFO_dp
@@ -619,7 +619,7 @@ function appendixC5()
             Mt[(rowF, :Vd)] = Δℓ / 2 * RRz * M21                        # eq:dFpmp_dVdot
             Mt[(rowF, :Omd)] = Δℓ / 2 * RRz * M22                       # eq:dFpmp_dOmdot
         end
-        Mt[(:FV, :ud)] = -I3                                            # eq:dFP_dudot
+        Mt[(:FV, :ud)] = -eye3                                            # eq:dFP_dudot
         Mt[(:FO, :pd)] = -R * HT                                        # eq:dFO_dpdot
         ratecol(cl) = (3 * (findfirst(==(cl), RATES) - 1) + 1):(3 * findfirst(==(cl), RATES))
         for r in ROWS, cl in RATES

@@ -36,14 +36,14 @@ axial(S) = [S[3, 2], S[1, 3], S[2, 1]]
 const e1 = [1.0, 0.0, 0.0]
 const e2 = [0.0, 1.0, 0.0]
 const e3 = [0.0, 0.0, 1.0]
-const I3 = Matrix(1.0I, 3, 3)
+const eye3 = Matrix(1.0I, 3, 3)
 Rxm(a) = [1 0 0; 0 cos(a) -sin(a); 0 sin(a) cos(a)]
 Rym(a) = [cos(a) 0 sin(a); 0 1 0; -sin(a) 0 cos(a)]
 Rzm(a) = [cos(a) -sin(a) 0; sin(a) cos(a) 0; 0 0 1]
 function R_exp(p)                      # rotation vector -> rotation matrix (AD friendly away from p = 0)
     φ = norm(p)
     N = tilde(p / φ)
-    I3 + sin(φ) * N + (1 - cos(φ)) * N * N
+    eye3 + sin(φ) * N + (1 - cos(φ)) * N * N
 end
 # Euler 3-2-1 copy of AeroBeams.rotation_tensor_E321 (src/Utilities.jl), the one used for Rw^+ = rotation_tensor_E321([Λ; 0; φ])
 function R_E321(p)
@@ -318,7 +318,7 @@ function section_sweep()
     check(s, "eq:m_a", "moment about the beam axis: ½ρU² (c secΛ)² Δℓ cos²Λ cmα α · cosΛ = ½ρ(U cosΛ)² c² Δℓ cmα (α/cosΛ)", mcode, msweep)
     # flow-aligned basis: beam yawed by -Λ w.r.t. A (as in test/examples/.../sweptWingBendingDivergence.jl, p0 = E321(-Λ,0,θ)): Rz Rw^+ = I
     Rz0 = R_E321([-Λ, 0, 0.0]); Rwp = R_E321([Λ, 0, 0.0])
-    check(s, "w = A", "beam yawed -Λ in A and Rw^+ = Rz(Λ):  Rz Rw^+ = I  (w basis = flow-aligned basis A; b1 = (cosΛ,-sinΛ,0) swept aft)", Rz0 * Rwp, I3)
+    check(s, "w = A", "beam yawed -Λ in A and Rw^+ = Rz(Λ):  Rz Rw^+ = I  (w basis = flow-aligned basis A; b1 = (cosΛ,-sinΛ,0) swept aft)", Rz0 * Rwp, eye3)
     Vstar = Rz0' * [0.0, U, 0.0]                           # A moves with +U a2 (wind along -a2), R = I
     Uw = -Rwp' * Vstar
     check(s, "U_ip", "then U^□ = (0,-U,0): spanwise component U_1 = 0 and U_ip = U (NOT U cosΛ): the 2-D section is the streamwise one", Uw, [0.0, -U, 0.0])
@@ -337,7 +337,7 @@ function section_code()
     surf = create_AeroSurface(ppSolver=Indicial(), airfoil=deepcopy(FlatPlate), c=c, Λ=Λ, φ=φ, referenceAxis=sb, updateAirfoilParameters=false)
     p0 = [0.3, -0.5, 0.7]
     pA0 = [0.4, -0.2, 0.6]
-    beam = create_Beam(name="b", length=1.0, nElements=2, S=[isotropic_stiffness_matrix(∞=1e9, EIy=10)], I=[inertia_matrix(ρA=1)], surface=surf, p0=p0)
+    beam = create_Beam(name="b", length=1.0, nElements=2, S=[isotropic_stiffness_matrix(∞=1e9, EI2=10)], I=[inertia_matrix(ρA=1)], surface=surf, p0=p0)
     gust = create_SharpEdgedGust(initialTime=0.0, duration=10.0, convectiveVelocity=1.3, verticalVelocity=2.1, p=[0.2, 0.1, -0.3])
     clampBC = create_BC(name="clamp", beam=beam, node=1, conditions=Dict(:u1A => 0, :u2A => 0, :u3A => 0, :p1A => 0, :p2A => 0, :p3A => 0))
     model = create_Model(name="m", beams=[beam], BCs=[clampBC], p_A0=pA0, gust=gust)

@@ -156,11 +156,11 @@ const M0 = [0.5, 1.0, -0.8]
 pulse(t) = t <= τp ? sin(π * t / τp)^2 : 0.0
 
 function free_assembly(; n2=6, curved=true, v_A=[2.0, -1.0, 0.5], ω_A=[0.3, -0.2, 0.4], p_A0=[0.1, -0.2, 0.15])
-    S = isotropic_stiffness_matrix(EA=2e4, GAy=1e4, GAz=1e4, GJ=2e2, EIy=3e2, EIz=5e2)
-    Ib = inertia_matrix(ρA=1.0, ρIy=0.02, ρIz=0.05, e2=0.03, e3=-0.02)
+    S = isotropic_stiffness_matrix(EA=2e4, GA2=1e4, GA3=1e4, GJ=2e2, EI2=3e2, EI3=5e2)
+    Ib = inertia_matrix(ρA=1.0, ρI2=0.02, ρI3=0.05, e2=0.03, e3=-0.02)
     b1 = create_Beam(name="b1", length=2.0, nElements=10, S=[S], I=[Ib], p0=transform_to_WM([0.2, 0.1, 0.3], from=:E321))
     b2 = create_Beam(name="b2", length=1.5, nElements=n2, S=[S], I=[Ib], k=(curved ? [0.05, 0.3, -0.2] : zeros(3)), p0=transform_to_WM([1.0, -0.3, 0.2], from=:E321))
-    add_point_inertia_to_beam!(beam=b2, elementID=n2 - 1, pointInertia=create_PointInertia(mass=0.4, η=[0.05, 0.1, -0.03], Ixx=0.01, Iyy=0.02, Izz=0.015))
+    add_point_inertia_to_beam!(beam=b2, elementID=n2 - 1, pointInertia=create_PointInertia(mass=0.4, η=[0.05, 0.1, -0.03], I11=0.01, I22=0.02, I33=0.015))
     bc = create_BC(name="pulse", beam=b2, node=n2 + 1, conditions=Dict(:F1A => t -> F0[1] * pulse(t), :F2A => t -> F0[2] * pulse(t), :F3A => t -> F0[3] * pulse(t), :M1A => t -> M0[1] * pulse(t), :M2A => t -> M0[2] * pulse(t), :M3A => t -> M0[3] * pulse(t)))
     model = create_Model(name="freeAssembly", beams=[b1, b2], connections=[(b2 => b1, 1 => 6)], BCs=[bc], v_A=v_A, ω_A=ω_A, p_A0=p_A0)
     return model, b2
