@@ -67,7 +67,7 @@ accelAxis = 3
 idString = "ID_" * string(refID) * "_" * string(mesh) * "mesh_" * aeroSolver.name * "_μWing" * string(μWing) * "_μRod" * string(μRod) * "_ρGenα" * string(ρGenα)
 
 # Load reference data (https://zenodo.org/communities/technion_ae_lab/records?q=&l=list&p=1&s=10)
-data = load(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/ID_"*string(refID)*".jld2")
+data = load(pkgdir(AeroBeams)*"/test/referenceData/PazyS10/ID_"*string(refID)*".jld2")
 θ = data["aoa"]
 tipMassConfig = contains(data["tip_weight_config"], "LE") ? :LE : :TE
 fps = contains(data["tip_weight_config"], "Fixed") ? :none : 
@@ -162,7 +162,7 @@ display(plt_Vgf)
 
 # Load reference flutter frequency data (https://zenodo.org/records/19114860)
 # Columns: root pitch [deg], normalized tip displacement [semispan], flutter speed [m/s], flutter frequency [Hz]
-flutterOnset_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/flutter_onset.csv", ','; header=true)
+flutterOnset_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS10/flutter_onset.csv", ','; header=true)
 onset_LE = Float64.(flutterOnset_ref[flutterOnset_ref[:,1] .== "LE", 2:end])
 onset_TE = Float64.(flutterOnset_ref[flutterOnset_ref[:,1] .== "TE", 2:end])
 onset_exp = tipMassConfig == :LE ? onset_LE : onset_TE

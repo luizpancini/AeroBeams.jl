@@ -62,7 +62,7 @@ end
 
 # Load reference data (experiments from Technion)
 # Columns: root pitch [deg], dynamic pressure [Pa], mode number, frequency [Hz]
-freqs_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/aeroelastic_freqs.csv", ','; header=true)
+freqs_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS20/aeroelastic_freqs.csv", ','; header=true)
 
 ## Plots
 # Set paths

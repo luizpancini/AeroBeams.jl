@@ -84,13 +84,13 @@ flutterOffsetVelDown = [40, 36]
 flutterOnsetDispUp = [23, 24.5, 26]
 flutterOnsetDispDown = [28.5, 31.5]
 # Columns: variant, branch, root pitch [deg], airspeed [m/s]
-flutterBoundaryPitch_UMNAST, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutter_boundary_pitch_UMNAST.csv", ','; header=true)
+flutterBoundaryPitch_UMNAST, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/flutter_boundary_pitch_UMNAST.csv", ','; header=true)
 # Columns: variant, branch, tip OOP displacement [% semispan], airspeed [m/s]
-flutterBoundaryDisp_UMNAST, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutter_boundary_disp_UMNAST.csv", ','; header=true)
+flutterBoundaryDisp_UMNAST, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/flutter_boundary_disp_UMNAST.csv", ','; header=true)
 # Columns: source, sweep angle [deg], branch, root pitch [deg], airspeed [m/s]
-flutterBoundaryPitch_swept, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/flutter_boundary_pitch.csv", ','; header=true)
+flutterBoundaryPitch_swept, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutter_boundary_pitch.csv", ','; header=true)
 # Columns: source, sweep angle [deg], branch, tip OOP displacement [semispan], airspeed [m/s]
-flutterBoundaryDisp_swept, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/flutter_boundary_disp.csv", ','; header=true)
+flutterBoundaryDisp_swept, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutter_boundary_disp.csv", ','; header=true)
 # Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
 select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 

@@ -25,7 +25,7 @@ end
 
 # Load reference data
 ## Columns: source, test, tip mass [kg], tip OOP displacement [% semispan], tip twist [deg]
-torsion_bending_tests, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/torsion_bending_tests.csv", ','; header=true)
+torsion_bending_tests, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/torsion_bending_tests.csv", ','; header=true)
 ## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
 select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 u3Exp = select_ref(torsion_bending_tests, [1=>"Exp", 2=>"bending"], [3,4])

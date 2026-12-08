@@ -39,8 +39,8 @@ for (i, tipMassConfig) in enumerate(tipMassConfigs)
 end
 
 # Load NASTRAN reference data (derived from https://doi.org/10.2514/1.J066240)
-nastranS10LEF = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/S10_LE_modal_frequencies_flextip.csv", ',')[[1,2,3,5],3]
-nastranS10TEF = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/S10_TE_modal_frequencies_flextip.csv", ',')[[1,2,3,5],3]
+nastranS10LEF = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS10/S10_LE_modal_frequencies_flextip.csv", ',')[[1,2,3,5],3]
+nastranS10TEF = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS10/S10_TE_modal_frequencies_flextip.csv", ',')[[1,2,3,5],3]
 
 # Compute relative differences [%]
 ϵ_gS10LE = 100*(freqsOsc[1] ./ nastranS10LEF .- 1)

@@ -1,7 +1,7 @@
 using AeroBeams, JLD2, FFTW, LinearAlgebra, Statistics, Printf
 
 # Comparison of the flutter oscillations of the S10 Pazy simulations (S10ConstantAirspeed.jl) with those of the flutter tests: amplitude and frequency of the terms of the sum-of-sinusoids fits of the strains, as functions of the total amplitude of the oscillations
-# The tests are the .jld2 files of the fits (test/referenceData/sweptPazyS10/flutter_fit), made by analysis_flutter_fit.jl (SweptPazyData/S10), where the fit procedure is described in detail. Each test (ID) is a combination of tip mass configuration (LE or TE), FPS (nominal, thicker or none, i.e. fixed tip masses) and root angle of attack. The simulations are the .jld2 files with the time histories saved by S10ConstantAirspeed.jl, one per combination of those arguments (and airspeed); their strains are fitted here with the same procedure
+# The tests are the .jld2 files of the fits (test/referenceData/PazyS10/flutter_fit), made by analysis_flutter_fit.jl (SweptPazyData/S10), where the fit procedure is described in detail. Each test (ID) is a combination of tip mass configuration (LE or TE), FPS (nominal, thicker or none, i.e. fixed tip masses) and root angle of attack. The simulations are the .jld2 files with the time histories saved by S10ConstantAirspeed.jl, one per combination of those arguments (and airspeed); their strains are fitted here with the same procedure
 # The simulated oscillations start from a very small amplitude (airspeed noise), so the fits start when the amplitude (rms of the standard deviations of the root LE and TE strains in bins of env_dt) first reaches sim_amp_min, and end at the end of the time history (or before the first non-finite value)
 # One figure is made for each group (tip mass at the LE or at the TE) and strain channel, with one panel per class of term (1×, 2×, 3×, low, other) and the amplitude (first row) and frequency (second row) of the terms against the total amplitude of the oscillations. The colors are the configurations (all_*) or the angles of attack (aoa_*); the tests are the filled markers and the simulations the crosses. At the end, the panels of the channel panelChannel are also saved and displayed as separate figures
 
@@ -9,7 +9,7 @@ using AeroBeams, JLD2, FFTW, LinearAlgebra, Statistics, Printf
 # .jld2 files of S10ConstantAirspeed.jl
 simDir = joinpath(pkgdir(AeroBeams),"dev","Pazy","S10","outputs","S10ConstantAirspeed","data")
 # .jld2 files of the fits of the tests
-refDir = joinpath(pkgdir(AeroBeams),"test","referenceData","sweptPazyS10","flutter_fit")
+refDir = joinpath(pkgdir(AeroBeams),"test","referenceData","PazyS10","flutter_fit")
 # Output directory for the comparison results (figures and data)
 outDir = joinpath(pkgdir(AeroBeams),"dev","Pazy","S10","outputs","S10FlutterFitComparison")
 # Directory for the figures

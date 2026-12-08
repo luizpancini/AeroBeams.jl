@@ -108,7 +108,7 @@ conditionsOf = Dict(type => tip_loss_conditions(type,slopes[type]) for type in t
 for type in types
     table = [[Λ θ U transpose(conditionsOf[type][(Λ,θ,U)])] for Λ in ΛRange for θ in θRange for U in URange]
     header = ["sweep_deg" "aoa_deg" "U_m_s" ["s=$(k-1)/$(length(eta)-1)" for k in eachindex(eta)]...]
-    open(joinpath(pkgdir(AeroBeams), "test", "referenceData", "sweptPazy", "tipLossFunction_$(type).csv"), "w") do io
+    open(joinpath(pkgdir(AeroBeams), "test", "referenceData", "Pazy", "tipLossFunction_$(type).csv"), "w") do io
         writedlm(io, header, ',')
         writedlm(io, vcat(table...), ',')
     end

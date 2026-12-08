@@ -72,15 +72,15 @@ end
 
 ## Load reference data 
 # Columns: test, root pitch [deg], dynamic pressure [Pa], tip OOP displacement [m]
-tip_u3_vs_q, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3_vs_q.csv", ','; header=true)
+tip_u3_vs_q, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/tip_u3_vs_q.csv", ','; header=true)
 # Columns: root pitch [deg], dynamic pressure [Pa], root vertical force [N]
-root_F3_vs_q, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/root_F3_vs_q.csv", ','; header=true)
+root_F3_vs_q, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/root_F3_vs_q.csv", ','; header=true)
 # Columns: root pitch [deg], airspeed [m/s], LE strain [µε], TE strain [µε]
-strain_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/strain_vs_U.csv", ','; header=true)
+strain_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/strain_vs_U.csv", ','; header=true)
 # Columns: source, quantity, root pitch [deg], airspeed [m/s], value
-tip_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_vs_U.csv", ','; header=true)
+tip_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/tip_vs_U.csv", ','; header=true)
 # Columns: source, dynamic pressure [Pa], tip OOP disp. [m], tip axial disp. [m], tip twist [deg], and their standard deviations
-tip_disp_twist_aoam7, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_disp_twist_aoam7.csv", ','; header=true)
+tip_disp_twist_aoam7, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/tip_disp_twist_aoam7.csv", ','; header=true)
 # Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
 select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 

@@ -78,7 +78,7 @@ end
 
 # Load reference data (https://doi.org/10.5281/zenodo.19114860)
 # Columns: root pitch [deg], dynamic pressure [Pa], mode number, frequency [Hz]
-freqs_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/aeroelastic_freqs.csv", ','; header=true)
+freqs_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS10/aeroelastic_freqs.csv", ','; header=true)
 
 ## Plots
 # Set paths

@@ -65,7 +65,7 @@ end
 
 # Load reference data (from AePW4 meetings)
 # Columns: sweep angle [deg], quantity (freq_Hz: frequency [Hz], damp_g: structural damping g), mode number, airspeed [m/s], value
-undef_modal, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/undef_modal.csv", ','; header=true)
+undef_modal, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/undef_modal.csv", ','; header=true)
 # Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
 select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 

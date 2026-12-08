@@ -67,7 +67,7 @@ end
 modeTypes = [mode_types(eigensols[i].modeShapes, nElemWing=nElemWing[i], nModes=nModes) for i in eachindex(eigensols)]
 
 # Load reference data: natural frequencies of the Nastran models of the wing with the tip rod, flexible or rigid for the beam or inertia-only model of the rod, respectively (SOL 103, clamped at the root, in vacuo) of each configuration, and their mode shapes: translations (Nastran basic frame: x aft along the chord, y along the span, unswept, z vertical) of the leading and trailing edge points of the sections of the spar, along the span from the root, and of the grids of the tip rod, along the chord from the leading edge of the section at the rod (see extractModeShapes.py of BeamROM)
-referenceDir = joinpath(pkgdir(AeroBeams),"test","referenceData","Pazy")
+referenceDir = joinpath(pkgdir(AeroBeams),"test","referenceData","PazyS0")
 tipID = beamWingtipRod ? "flextip" : "rigidtip"
 modalFreqsNastran = vec(readdlm(joinpath(referenceDir,"S0_modal_frequencies_$(tipID).csv"),',')[:,3])
 wingShapesNastran = readdlm(joinpath(referenceDir,"S0_modal_shapes_$(tipID)_wing.csv"),',',Float64,skipstart=1)

@@ -85,7 +85,7 @@ end
 
 # Load reference data (https://zenodo.org/records/19114860)
 # Columns: root pitch [deg], normalized tip displacement [semispan], flutter speed [m/s], flutter frequency [Hz]
-flutterOnset_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/flutter_onset.csv", ','; header=true)
+flutterOnset_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS10/flutter_onset.csv", ','; header=true)
 onset_LE = Float64.(flutterOnset_ref[flutterOnset_ref[:,1] .== "LE", 2:end])
 onset_TE = Float64.(flutterOnset_ref[flutterOnset_ref[:,1] .== "TE", 2:end])
 

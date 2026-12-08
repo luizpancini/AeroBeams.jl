@@ -22,7 +22,7 @@ gvtFreqs = Dict(
 )
 
 # Directory of the reference (Nastran) data and prefix of the files of a case
-referenceDir = joinpath(pkgdir(AeroBeams),"test","referenceData","Pazy")
+reference_dir(case) = joinpath(pkgdir(AeroBeams),"test","referenceData","PazyS$(case.sweep)")
 reference_prefix(case) = case.sweep == 0 ? "S0" : string("S",case.sweep,"_",case.config)
 
 # Fraction of the modal content (sum of the squared displacements and half-chord-scaled rotations of the elements, see `mode_types`) that must be in the wingtip rod for a mode to be considered a rod mode
@@ -90,9 +90,9 @@ function modal_comparison(case; beamRod, mesh=:refined, nModes=15, macThreshold=
     # Reference data (the Nastran basic frame: x aft along the chord, y along the span, unswept, z vertical)
     tipID = beamRod ? "flextip" : "rigidtip"
     prefix = reference_prefix(case)
-    modalFreqsNastran = vec(readdlm(joinpath(referenceDir,"$(prefix)_modal_frequencies_$(tipID).csv"),',')[:,3])
-    wingShapesNastran = readdlm(joinpath(referenceDir,"$(prefix)_modal_shapes_$(tipID)_wing.csv"),',',Float64,skipstart=1)
-    rodShapesNastran = readdlm(joinpath(referenceDir,"$(prefix)_modal_shapes_$(tipID)_rod.csv"),',',Float64,skipstart=1)
+    modalFreqsNastran = vec(readdlm(joinpath(reference_dir(case),"$(prefix)_modal_frequencies_$(tipID).csv"),',')[:,3])
+    wingShapesNastran = readdlm(joinpath(reference_dir(case),"$(prefix)_modal_shapes_$(tipID)_wing.csv"),',',Float64,skipstart=1)
+    rodShapesNastran = readdlm(joinpath(reference_dir(case),"$(prefix)_modal_shapes_$(tipID)_rod.csv"),',',Float64,skipstart=1)
 
     # Sampling points of the beam model, at the midpoints of the elements: those of the wing and of the rod (if modeled as a beam; the elements of the adapter and FPS weights, beyond the end of the rod of the Nastran data, are not sampled)
     midpoints = [(model.assemblyData.r_n[n[1]] + model.assemblyData.r_n[n[2]])/2 for n in model.assemblyData.elementNodes]

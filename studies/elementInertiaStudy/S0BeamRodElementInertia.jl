@@ -11,7 +11,7 @@ rodModeRatio = 0.07
 studyDir = @__DIR__
 
 _,_,chord,referenceAxis,_ = geometrical_properties_Pazy()
-referenceDir = joinpath(pkgdir(AeroBeams),"test","referenceData","Pazy")
+referenceDir = joinpath(pkgdir(AeroBeams),"test","referenceData","PazyS0")
 modalFreqsNastran = vec(readdlm(joinpath(referenceDir,"S0_modal_frequencies_flextip.csv"),',')[:,3])
 wingShapesNastran = readdlm(joinpath(referenceDir,"S0_modal_shapes_flextip_wing.csv"),',',Float64,skipstart=1)
 rodShapesNastran = readdlm(joinpath(referenceDir,"S0_modal_shapes_flextip_rod.csv"),',',Float64,skipstart=1)

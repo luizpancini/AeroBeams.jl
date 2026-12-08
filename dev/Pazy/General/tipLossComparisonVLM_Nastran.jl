@@ -19,7 +19,7 @@ s = 0:0.01:1
 
 # Load reference data (from AePW4 meetings)
 # Columns: sweep angle [deg], root pitch [deg], airspeed [m/s], normalized span, cnα [1/rad]
-cnalpha_nastran, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/cnalpha_nastran.csv", ','; header=true)
+cnalpha_nastran, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/cnalpha_nastran.csv", ','; header=true)
 # Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
 select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 Λref = case == 1 ? 0 : 20

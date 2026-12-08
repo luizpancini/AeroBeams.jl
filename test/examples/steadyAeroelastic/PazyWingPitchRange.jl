@@ -81,9 +81,9 @@ end
 # The post-processing begins by loading the reference data.
 ## Load reference data
 ## Columns: source, quantity (tipOOP_pct: tip OOP displacement [% semispan], tipTwist_deg: tip twist [deg]), root pitch [deg], airspeed [m/s], value
-tip_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_vs_U.csv", ','; header=true)
+tip_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/tip_vs_U.csv", ','; header=true)
 ## Columns: test, root pitch [deg], dynamic pressure [Pa], tip OOP displacement [m]
-tip_u3_vs_q, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3_vs_q.csv", ','; header=true)
+tip_u3_vs_q, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/tip_u3_vs_q.csv", ','; header=true)
 ## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
 select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 tip_u3VsU_rootPitch5_UMNAST = select_ref(tip_vs_U, [1=>"UMNAST", 2=>"tipOOP_pct", 3=>5], 4:5)

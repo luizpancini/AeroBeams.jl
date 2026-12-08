@@ -26,7 +26,7 @@ freqs = imag.(eigensol.λ)
 freqsOsc,_ = filter_tracked_modes(rads2Hz.(freqs); fmin=eps(), maxTracks=nModes)
 
 # Load NASTRAN reference data (derived from https://doi.org/10.2514/1.J066240)
-nastranS0F = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/S0_modal_frequencies_flextip.csv", ',')[[1,2,3,4],3]
+nastranS0F = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/S0_modal_frequencies_flextip.csv", ',')[[1,2,3,4],3]
 
 # Compute relative differences [%]
 ϵ = 100*(freqsOsc ./ nastranS0F .- 1)

@@ -76,7 +76,7 @@ for (i,θ) in enumerate(θRange)
 end
 
 # Load static results derived from raw data (https://zenodo.org/records/19114860)
-s = load(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/static_results.jld2")
+s = load(pkgdir(AeroBeams)*"/test/referenceData/PazyS10/static_results.jld2")
 
 # Tip displacements
 # Rows: airspeed, tip OOP displacement [mm], std of tip OOP displacement [mm], std of airspeed [m/s]
@@ -98,7 +98,7 @@ epsSG_aoa10_ref = permutedims(hcat(s["V"][31:end], s["strain_mean_TE"][31:end,ga
 
 # Load tip angle of attack data (digitized from https://doi.org/10.2514/1.J066240, seems more accurate than derived data)
 # Columns: root pitch [deg], airspeed [m/s], tip angle of attack [deg]
-steady_tipaoa_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/steady_tipaoa.csv", ','; header=true)
+steady_tipaoa_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS10/steady_tipaoa.csv", ','; header=true)
 
 ## Plots
 # Set paths

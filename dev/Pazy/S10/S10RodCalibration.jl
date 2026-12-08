@@ -30,7 +30,7 @@ priorStd = [15.0, 15.0, 15.0, 15.0, 0.7, 0.7, 0.7, 0.7]
 frequencyStd = 0.5
 
 # Load reference data: natural frequencies of the Nastran models and their mode shapes: translations (Nastran basic frame: x aft along the chord, y along the span, unswept, z vertical) of the leading and trailing edge points of the sections of the spar, along the span from the root, and of the grids of the tip rod, along the chord from the leading edge of the section at the rod (see extractModeShapes.py of BeamROM)
-referenceDir = joinpath(pkgdir(AeroBeams),"test","referenceData","Pazy")
+referenceDir = joinpath(pkgdir(AeroBeams),"test","referenceData","PazyS10")
 modalFreqsNastran = Dict(config => vec(readdlm(joinpath(referenceDir,"S10_$(config)_modal_frequencies_flextip.csv"),',')[:,3]) for config in configs)
 wingShapesNastran = Dict(config => readdlm(joinpath(referenceDir,"S10_$(config)_modal_shapes_flextip_wing.csv"),',',Float64,skipstart=1) for config in configs)
 rodShapesNastran = Dict(config => readdlm(joinpath(referenceDir,"S10_$(config)_modal_shapes_flextip_rod.csv"),',',Float64,skipstart=1) for config in configs)

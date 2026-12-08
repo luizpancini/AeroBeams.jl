@@ -49,7 +49,7 @@ end
 modeTypes = [mode_types(eigensols[i].modeShapes, nModes=nModes) for i in eachindex(eigensols)]
 
 # Load reference data: natural frequencies of the Nastran shell model of the wing without the rod (SOL 103, clamped at the root, in vacuo)
-modalFreqsNastran = vec(readdlm(joinpath(pkgdir(AeroBeams),"test","referenceData","PazyNoRod","S0_norod_modal_frequencies.csv"),',')[:,3])
+modalFreqsNastran = vec(readdlm(joinpath(pkgdir(AeroBeams),"test","referenceData","PazyS0","S0_norod_modal_frequencies.csv"),',')[:,3])
 
 # Nastran mode corresponding to each beam mode, matched by order: with the stringer roll tied at the ribs (nastran/tieStringerRoll.py), the shell model has no local modes, and its first modes have the same sequence of types as the beam (OOP, OOP, T, OOP, IP, OOP, T, OOP, T, OOP), so mode i of the beam is mode i of Nastran
 matchedNastranFreqs = [modalFreqsNastran[1:nModes] for i in eachindex(eigensols)]

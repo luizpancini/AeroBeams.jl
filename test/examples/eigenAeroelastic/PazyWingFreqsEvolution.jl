@@ -57,8 +57,8 @@ freqsOsc,dampsOsc,_ = filter_tracked_modes(freqs,damps; fmin=eps(), maxTracks=nM
 
 # Load reference data
 # Columns: branch, airspeed [m/s] or tip OOP displacement [% semispan], frequency [Hz]
-freqsVsU_alpha7, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/freqs_vs_U_alpha7.csv", ','; header=true)
-freqsVsDisp_alpha7, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/freqs_vs_disp_alpha7.csv", ','; header=true)
+freqsVsU_alpha7, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/freqs_vs_U_alpha7.csv", ','; header=true)
+freqsVsDisp_alpha7, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/PazyS0/freqs_vs_disp_alpha7.csv", ','; header=true)
 
 ## Plots
 # Set paths

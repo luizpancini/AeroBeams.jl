@@ -73,7 +73,7 @@ function load_table(file)
 end
 # Ratio of the lift slope distribution of the Nastran model of Technion (θ=5°) to that of the VLM, at the span stations of the Nastran data, as a function of airspeed (10 to 60 m/s) and sweep angle (0 and 20°, linear in between)
 function nastran_ratio()
-    refdir = joinpath(pkgdir(AeroBeams), "test", "referenceData", "sweptPazy")
+    refdir = joinpath(pkgdir(AeroBeams), "test", "referenceData", "Pazy")
     ratio = Dict{Int,Any}()
     for (Λd,file) in ((0,"clalapha_Lambda0_aoa5_NastranTechnion.txt"), (20,"clalapha_Lambda20_aoa5_NastranTechnion.txt"))
         ref = readdlm(joinpath(refdir, file))
