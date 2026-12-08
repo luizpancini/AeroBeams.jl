@@ -17,7 +17,7 @@ hingeNode = 13
 
 # Tip mass [kg] and its position [m]
 tipMass = 10e-3
-ηtipMass = 1e-3*[0,50,0]
+ηtipMass = 1e-3*[-50,0,0]
 
 # System solver
 systemSolver = create_NLsolver(method=:newton,linesearch=true)

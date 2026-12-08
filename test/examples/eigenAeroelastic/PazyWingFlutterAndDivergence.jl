@@ -20,7 +20,7 @@ nElem,L,chord,referenceAxis = geometrical_properties_Pazy()
 
 # Tip mass
 tipMass = 0.0
-ηtipMass = [0; -chord*(1-referenceAxis)-0.0; 0]
+ηtipMass = [chord*(1-referenceAxis)+0.0; 0; 0]
 
 # Initialize model
 PazyWingFlutterAndDivergence,_ = create_Pazy(aeroSolver=aeroSolver,airfoil=airfoil,pitchAngle=θ,gravityVector=[0,0,-g],tipMasses=[tipMass],ηtipMasses=[ηtipMass],tipMassesInertias=[zeros(3,3)])

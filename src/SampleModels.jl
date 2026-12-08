@@ -58,7 +58,7 @@ function shear_center_Pazy(Λ)
 
 end
 
-# Nodal coordinates and chord-normalized position of the reference axis (shear center) of the Pazy wing and swept variations, in the MSC Nastran default frame (x chordwise from the leading edge, y spanwise unswept, y=0 at the root of the spar).
+# Nodal coordinates and chord-normalized position of the reference axis (shear center) of the Pazy wing and swept variations, in the Nastran default frame (x chordwise from the leading edge, y spanwise unswept, y=0 at the root of the spar).
 function reference_axis_Pazy(Λ; mesh)
 
     # Reference axis x, y and z coordinates
@@ -112,11 +112,11 @@ function Pazy_data_file(kind::Symbol, Λ, mesh::Symbol; config::Symbol=:baseline
 end
 
 # Sectional inertia matrix for a beam element given its mass, center of mass offset, inertia tensor, and length
-sectional_inertia_elem(m, η, J, Δℓ) = 1/Δℓ * [m*I3          -m*tilde(η); 
+sectional_inertia_elem(m, η, J, Δℓ) = 1/Δℓ * [m*eye3          -m*tilde(η); 
                                               m*tilde(η) J-m*tilde(η)^2]
 
-# Transforms the nodal mass data of a swept wing from the MSC Nastran basic frame (x chordwise positive aft, y spanwise along the unswept direction, z vertical) to the local beam frame (x1 along the swept reference axis, x2 toward the leading edge, x3 vertical), and sets the elemental sectional inertia matrices
-function inertia_matrices_from_Nastran_data(; Λ,nElem,L,nodalPositions,m,m_x,m_y,m_z,Ixx,Iyy,Izz,Ixy,Ixz,Iyz)
+# Transforms the nodal mass data of a swept wing from the Nastran basic frame (x chordwise positive aft, y spanwise along the unswept direction, z vertical) to the local beam frame (x1 along the swept reference axis, x2 toward the leading edge, x3 vertical), and sets the elemental sectional inertia matrices
+function inertia_matrices_from_Nastran_data(; Λ,nElem,L,nodalPositions,m,m_x,m_y,m_z,Ixx,Iyy,Izz,Ixy,Ixz,Iyz) 
 
     # Rotation tensor from the Nastran basis to the undeformed beam basis b
     R = [ sin(Λ) cos(Λ) 0; 
@@ -143,11 +143,45 @@ function inertia_matrices_from_Nastran_data(; Λ,nElem,L,nodalPositions,m,m_x,m_
 
 end                                              
 
-# Sectional inertia matrices of the Pazy wing with sweep angle Λ, read from `file` (default: the inertia matrices of the given mesh and tip mass configuration `config` (only for the swept wing), see `Pazy_data_file`). The nodal data is in the MSC Nastran basic frame. `applyTipInertiaCorrection` applies an ad hoc factor on the tip node's inertia about the Nastran y axis for the :LE and :TE configurations of the swept wings (this correction accounts for the flexibility of the wingtip rod and the breaking beam of the flutter protection system).
-function inertia_matrices_Pazy(Λ; mesh::Symbol=:nominal, config::Symbol=:baseline, applyTipInertiaCorrection::Bool=false, withWingtipRod::Bool=true, file::String=Pazy_data_file(:inertia, Λ, mesh; config=config, withWingtipRod=withWingtipRod))
+# Whether the wingtip rod of the Pazy wing, if lumped in the wing's tip (`beamWingtipRod=false` in `create_Pazy`), has no flutter protection system (FPS), in which case the inertia of the wing is that of the Nastran model without the rod and the FPS (see `inertia_matrices_Pazy`), and the rod is added to it as point inertias (see `wingtip_rod_point_inertias_Pazy`). It applies to the :LE and :TE tip mass configurations of the swept wings with `fps=:none`. The FPS options `:nominal` and `:thicker` have the same inertia, so they use the matrices of the Nastran models, which have the rod, the adapter and the FPS weights lumped in the tip
+lumped_rod_without_fps_Pazy(Λ, config, fps) = fps == :none && config in (:LE, :TE) && !isapprox(rad2deg(Λ), 0; atol=1e-8)
+
+# Mass and inertia of the wingtip rod `rod` (in the format returned by `wingtip_rod_Pazy`), and of its calibration mass, as point inertias to be lumped in the wing: the vectors of masses, positions relative to the tip node of the wing (center of mass of each one) and inertia matrices about each center of mass, all resolved in the Nastran frame. The rod is a uniform circular bar along the x axis of that frame (the FPS, if any, is not included)
+function wingtip_rod_point_inertias_Pazy(rod)
+
+    ℓ = rod.xEnd - rod.xStart
+    m = rod.ρ*rod.A*ℓ
+    xCenter = (rod.xStart + rod.xEnd)/2
+    I11 = m*rod.d^2/8
+    I22 = m*(ℓ^2/12 + rod.d^2/16)
+    masses = [m]
+    η = [[xCenter, rod.offset[2], rod.offset[3]]]
+    inertias = [Matrix(Diagonal([I11, I22, I22]))]
+    if rod.calibrationMass > 0
+        push!(masses, rod.calibrationMass)
+        push!(η, [rod.xCalibration, rod.offset[2], rod.offset[3]])
+        push!(inertias, zeros(3,3))
+    end
+
+    return masses, η, inertias
+
+end
+
+# Sectional inertia matrices of the Pazy wing with sweep angle Λ, read from `file` (default: the inertia matrices of the given mesh and tip mass configuration `config` (only for the swept wing), see `Pazy_data_file`). The nodal data is in the Nastran basic frame. `applyTipInertiaCorrection` applies an ad hoc factor on the tip node's inertia about the Nastran y axis for the :LE and :TE configurations of the swept wings (this correction accounts for the flexibility of the wingtip rod and the breaking beam of the flutter protection system). `fps` is the flutter protection system of the :LE and :TE configurations of the swept wings (see `create_Pazy`): with `:none` (and the default `file`), the data is that of the wing without the rod, the adapter, the breaking beam and the FPS weights (the matrices of the wing without the rod and with the tip mass configuration `config`, or the :baseline one if the calibration mass is carried by the rod, as in the wingtip rod modeled as a beam), and the inertia of the rod must be added to it (see `wingtip_rod_point_inertias_Pazy`); the other options use the matrices of the Nastran model with the FPS, which has the rod lumped in the tip
+function inertia_matrices_Pazy(Λ; mesh::Symbol=:nominal, config::Symbol=:baseline, applyTipInertiaCorrection::Bool=false, withWingtipRod::Bool=true, fps::Symbol=:nominal, file::Union{Nothing,String}=nothing)
 
     # Geometrical properties
     nElem,L,_,_,nodalPositions = geometrical_properties_Pazy(mesh=mesh, Λ=Λ)
+
+    # Data file
+    if isnothing(file)
+        fileConfig, fileWithWingtipRod = config, withWingtipRod
+        if withWingtipRod && lumped_rod_without_fps_Pazy(Λ, config, fps)
+            fileConfig = wingtip_rod_Pazy(Λ, config, fps).calibrationMass > 0 ? :baseline : config
+            fileWithWingtipRod = false
+        end
+        file = Pazy_data_file(:inertia, Λ, mesh; config=fileConfig, withWingtipRod=fileWithWingtipRod)
+    end
 
     # Nodal data of the equivalent beam mass model (Nastran frame): mass, center of mass offsets from the reference axis and inertia tensor about the center of mass
     data, header = readdlm(file, ','; header=true)
@@ -156,7 +190,9 @@ function inertia_matrices_Pazy(Λ; mesh::Symbol=:nominal, config::Symbol=:baseli
 
     # Ad hoc factor on the tip node's torsional inertia for the LE and TE configurations (to approximate wingtip rod flexibility effects)
     Iyy = column("Iyy")
-    if applyTipInertiaCorrection && rad2deg(Λ) ≈ 10 && config == :LE
+    if applyTipInertiaCorrection && rad2deg(Λ) ≈ 0
+        Iyy[end] *= 1.10
+    elseif applyTipInertiaCorrection && rad2deg(Λ) ≈ 10 && config == :LE
         Iyy[end] *= 1.40
     elseif applyTipInertiaCorrection && rad2deg(Λ) ≈ 10 && config == :TE
         Iyy[end] *= 1.35
@@ -200,11 +236,11 @@ end
 # - `offset`: the position of the attachment point of the rod, relative to the same node, in the Nastran frame (with origin at the wing root shear center)
 # - `tied`: ends of the parts of the rod that are modeled as rigid, due to being glued to the wing along the chord, for the bending in the plane of the wing (`inPlane`, displacements along the span) and out of it (`outOfPlane`, vertical displacements); the attachment point is inside both
 # - `calibrationMass`, `xCalibration`: calibration masses carried by the rod and their position along it (in the S10, the calibration mass is part of the wing data)
-# - `hinge`: for the S10 and S20 LE and TE configurations, the FPS weights (CONM2 with the offset `arm` from the end of the breaking beam, and the transverse inertia `fpsInertia` about its center of mass) and the fixed adapter (CONM2 with mass `adapterMass`, at the position `xAdapter` along the rod axis), at the end of the rod on the side `side`. If the rod has a breaking beam (`bbLength` > 0: CBEAM property 24 in the Nastran models, a cone of PLA at the end of the rod, in the S10 LE and TE and S20 TE configurations), it is modeled as a hinge with springs around it, which have the stiffness of the breaking beam (GJ/L in torsion, EI/L in bending) times the empirical `springFactors` (in torsion and in bending in the plane of the wing and out of it, which need not be equal). Without it (`bbLength` = 0, `springFactors` = `nothing`, the S20 LE configuration), the weights are rigidly attached to the end of the rod
-function wingtip_rod_Pazy(Λ,config)
+# - `hinge`: for the S10 and S20 LE and TE configurations, the FPS weights (CONM2 with the offset `arm` from the end of the breaking beam, and the transverse inertia `fpsInertia` about its center of mass) and the fixed adapter (CONM2 with mass `adapterMass`, at the position `xAdapter` along the rod axis), at the end of the rod on the side `side`. If the rod has a breaking beam (`bbLength` > 0: CBEAM property 24 in the Nastran models, a cone of PLA at the end of the rod, in the S10 LE and TE and S20 TE configurations), it is modeled as a hinge with springs around it, which have the stiffness of the breaking beam (GJ/L in torsion, EI/L in bending) times the empirical `springFactors` (in torsion and in bending in the plane of the wing and out of it, which need not be equal). Without the springs (`springFactors` = `nothing`: the S20 LE configuration, in which `bbLength` = 0), the weights are rigidly attached to the end of the rod. The flutter protection system (FPS) is set by `fps`: `:nominal` (default) is the one described above; `:thicker` stiffens the breaking beam (`springFactors` of :nominal multiplied by 1.5); and `:none` removes the adapter, the breaking beam and the FPS weights (`hinge` = `nothing`), leaving only the rod (and, in the S20, its calibration mass)
+function wingtip_rod_Pazy(Λ,config,fps)
 
     if isapprox(rad2deg(Λ), 0; atol=1e-8)
-        # S0: the rod goes from x = -0.0841 to 0.1841 m, at y = 0.5569833 to 0.5566833 m and z = -3.167e-4 to -1.667e-5 m, and the tip node of the spar is at x = 0.045995091120000005, y = 0.5519937 m, z = 9.2695e-8 m. The grids of the rod from x = 0.00033333 to 0.0996667 m (1202 to 1222) are tied by RBE2 to the shell grids of the tip section (the chord is from x = 0 to 0.0988502 m), which is not rigid: it has the spar, the leading and trailing edge stringers (ending at the tip section, which has no rib) and a very thin skin. The stringers run along the span, so they restrain the rod much more against bending in the plane of the wing (axially) than out of it (by their bending), and the rigid part of the rod, which represents this restraint, is longer in the plane: its limits were calibrated with the natural frequencies and mode shapes of the Nastran model with the flexible rod (S0_modal_flextip.op2), as the effective clamps of the cantilevers of the rod beyond the chord (in the plane, x = 7.0 to 85.4 mm, as given by the frequencies of the modes of the rod alone, and out of it, x = 12 to 73 mm, within the spar)
+        # S0: the rod goes from x = -0.0841 to 0.1841 m, at y = 0.5569833 to 0.5566833 m and z = -3.167e-4 to -1.667e-5 m, and the tip node of the spar is at x = 0.045995091120000005, y = 0.5519937 m, z = 9.2695e-8 m. The grids of the rod from x = 0.00033333 to 0.0996667 m (1202 to 1222) are tied by RBEb to the shell grids of the tip section (the chord is from x = 0 to 0.0988502 m), which is not rigid: it has the spar, the leading and trailing edge stringers (ending at the tip section, which has no rib) and a very thin skin. The stringers run along the span, so they restrain the rod much more against bending in the plane of the wing (axially) than out of it (by their bending), and the rigid part of the rod, which represents this restraint, is longer in the plane: its limits were calibrated with the natural frequencies and mode shapes of the Nastran model with the flexible rod (S0_modal_flextip.op2), as the effective clamps of the cantilevers of the rod beyond the chord (in the plane, x = 7.0 to 85.2 mm, and out of it, x = 12.6 to 72.9 mm, within the spar)
         ℓ = 0.2682                  # length of the rod
         c = chord_Pazy(Λ)           # chord of the wing
         sc = shear_center_Pazy(Λ)   # shear center of the center wing stations
@@ -217,22 +253,25 @@ function wingtip_rod_Pazy(Λ,config)
                 offset = [0.0, 
                           0.5569833 + s*(0.5566833 - 0.5569833) - 0.5519937, 
                           -3.167e-4 + s*(-1.667e-5 + 3.167e-4) - 9.2695e-8],
-                tied = (inPlane = (0.0075 - xSpar, 0.0847 - xSpar),
-                        outOfPlane = (0.0108 - xSpar, 0.0742 - xSpar)),
+                tied = (inPlane = (0.0070 - xSpar, 0.0852 - xSpar),
+                        outOfPlane = (0.0126 - xSpar, 0.0729 - xSpar)),
                 calibrationMass = 0.015 + 0.0011, xCalibration = -xSpar + 0.05,
                 hinge = nothing)
     elseif isapprox(rad2deg(Λ), 10; atol=1e-8)
-        # S10: the rod goes from x = 0.05289 to 0.23278 m, at y = 0.5516 to 0.55139 m, and the tip node is at x = 0.138871796846351, y = 0.54673 m. The rod crosses the plane of the tip node (the attachment point) at y = 0.5515 m, and it is made of nylon. The grids of the rod from x = 0.09734 to 0.19305 m are tied by RBE2 to the shell grids of the tip section (the chord is from x = 0.0964 to 0.1914 m), which is not rigid, and, as in the S0, the stringers restrain the rod more against bending in the plane of the wing than out of it, so the rigid part of the rod is longer in the plane. The limits of the rigid parts and the factors of the springs of the hinge were calibrated with the natural frequencies and mode shapes of the Nastran models with the flexible rod (S10_<config>_modal_flextip.op2) of the LE and TE configurations (see dev/Pazy/S10/BeamRod/S10PazyBeamRodCalibration.jl), as the effective clamps of the cantilevers of the rod beyond the chord (in the plane, x = 0.1047 to 0.1776 m, 8.3 to 81.2 mm from the leading edge of the tip section, and out of it, x = 0.1102 to 0.1645 m, 13.8 to 68.1 mm) and the springs of the hinge, which have the stiffness of the breaking beam (EI/L) times the factors of 1.09 in the plane of the wing and 1.04 out of it (LE), and 0.94 and 0.99 (TE). The torsion spring is not calibrated, as the FPS weights have no inertia about the axis of the rod, so the modes do not depend on it
+        # S10: the rod goes from x = 0.05289 to 0.23278 m, at y = 0.5516 to 0.55139 m, and the tip node is at x = 0.138871796846351, y = 0.54673 m. The rod crosses the plane of the tip node (the attachment point) at y = 0.5515 m, and it is made of nylon. The grids of the rod from x = 0.09734 to 0.19305 m are tied by RBEb to the shell grids of the tip section (the chord is from x = 0.0964 to 0.1914 m), which is not rigid, and, as in the S0, the stringers restrain the rod more against bending in the plane of the wing than out of it, so the rigid part of the rod is longer in the plane. The limits of the rigid parts and the factors of the springs of the hinge were calibrated with the natural frequencies and mode shapes of the Nastran models with the flexible rod (S10_<config>_modal_flextip.op2) of the LE and TE configurations (see dev/Pazy/S10/S10RodCalibration.jl), as the effective clamps of the cantilevers of the rod beyond the chord (in the plane, x = 0.1047 to 0.1776 m, 8.3 to 81.2 mm from the leading edge of the tip section, and out of it, x = 0.1104 to 0.1646 m, 14.0 to 68.2 mm) and the springs of the hinge, which have the stiffness of the breaking beam (EI/L) times the factors of 1.09 in the plane of the wing and 1.12 out of it (LE), and 0.94 and 0.98 (TE). The torsion spring is not calibrated, as the FPS weights have no inertia about the axis of the rod, so the modes do not depend on it
         xLERod = 0.05289
         xTERod = 0.23278
         ℓ = xTERod - xLERod
         xSpar = 0.138871796846351
         d = 0.0095
         yAttachment = 0.5516 + (xSpar - xLERod)/ℓ*(0.55139 - 0.5516)
-        hinge = if config == :LE
-            (side = :LE, bbLength = xLERod - 0.052, bbDiameter = 0.0017, arm = 0.0213, xAdapter = 0.052 - xSpar, adapterMass = 0.0035, fpsMass = 0.0087, fpsInertia = 3.3e-7, springFactors = (torsion = 1.0, inPlane = 1.09, outOfPlane = 1.04))
+        bbStiffnessFactor = fps == :thicker ? 1.5 : 1.0
+        hinge = if fps == :none
+            nothing
+        elseif config == :LE
+            (side = :LE, bbLength = xLERod - 0.052, bbDiameter = 0.0017, arm = 0.0213, xAdapter = 0.052 - xSpar, adapterMass = 0.0035, fpsMass = 0.0087, fpsInertia = 3.3e-7, springFactors = (torsion = 1.0*bbStiffnessFactor, inPlane = 1.09*bbStiffnessFactor, outOfPlane = 1.12*bbStiffnessFactor))
         elseif config == :TE
-            (side = :TE, bbLength = 0.233 - xTERod, bbDiameter = 0.0015, arm = 0.0223, xAdapter = 0.233 - xSpar, adapterMass = 0.0035, fpsMass = 0.0087, fpsInertia = 3.3e-7, springFactors = (torsion = 1.0, inPlane = 0.94, outOfPlane = 0.99))
+            (side = :TE, bbLength = 0.233 - xTERod, bbDiameter = 0.0015, arm = 0.0223, xAdapter = 0.233 - xSpar, adapterMass = 0.0035, fpsMass = 0.0087, fpsInertia = 3.3e-7, springFactors = (torsion = 1.0*bbStiffnessFactor, inPlane = 0.94*bbStiffnessFactor, outOfPlane = 0.98*bbStiffnessFactor))
         else
             nothing
         end
@@ -240,22 +279,25 @@ function wingtip_rod_Pazy(Λ,config)
                 E = 1.4e9, G = 5.0215e8, ρ = 930.0, Ks = 0.886179,
                 xStart = xLERod - xSpar, xEnd = xTERod - xSpar,
                 offset = [0.0, yAttachment - 0.54673, 0.0],
-                tied = (inPlane = (0.1047 - xSpar, 0.1776 - xSpar), outOfPlane = (0.1102 - xSpar, 0.1645 - xSpar)),
+                tied = (inPlane = (0.1047 - xSpar, 0.1776 - xSpar), outOfPlane = (0.1104 - xSpar, 0.1646 - xSpar)),
                 calibrationMass = 0.0, xCalibration = 0.0,
                 hinge = hinge)
     else
         @assert isapprox(rad2deg(Λ), 20; atol=1e-8) "the data of the wingtip rod of the Pazy wing is available for sweep angles of 0, 10 and 20 degrees"
-        # S20: the rod goes from x = 0.13263 to 0.33202 m, at y = 0.52633 to 0.52613 m, and the tip node is at x = 0.233110959158846, y = 0.52168 m. The rod crosses the plane of the tip node (the attachment point) at y = 0.5262 m, and it is made of nylon, as in the S10, but is longer and thicker, with different properties. The grids of the rod from x = 0.19163 to 0.28733 m are tied by RBE2 to the shell grids of the tip section (the chord is from x = 0.1897 to 0.2847 m), as in the S10, and the limits of the rigid parts, which are calibrated as in the S10 (see dev/Pazy/S20/BeamRod/S20PazyBeamRodCalibration.jl), are, in the plane, x = 0.1967 to 0.2691 m (7.0 to 79.4 mm from the leading edge of the tip section), and out of it, x = 0.2013 to 0.2569 m (11.6 to 67.2 mm). The calibration mass is carried by the rod (grid at x = 0.1472 m): 7 g in the LE configuration and 3 g in the TE one, and the wing data is that of the Baseline (without it). In the LE configuration there is no breaking beam: the FPS weights, with the center of mass at 10 mm from the end of the rod, and the adapter, at 4.6 mm from it (inside the rod), are rigidly attached to it. In the TE configuration the breaking beam is 2 mm long and 6 mm in diameter, much stiffer than that of the S10, the center of mass of the FPS weights is 7.5 mm beyond it, and the adapter is on the rod, at 10 mm from its end. The springs of the hinge are the nominal ones (factors of 1), as the modes of the Nastran model do not determine them: the breaking beam is so stiff that 10% of change in the factors changes their frequencies by less than 0.03%
+        # S20: the rod goes from x = 0.13263 to 0.33202 m, at y = 0.52633 to 0.52613 m, and the tip node is at x = 0.233110959158846, y = 0.52168 m. The rod crosses the plane of the tip node (the attachment point) at y = 0.5262 m, and it is made of nylon, as in the S10, but is longer and thicker, with different properties. The grids of the rod from x = 0.19163 to 0.28733 m are tied by RBEb to the shell grids of the tip section (the chord is from x = 0.1897 to 0.2847 m), as in the S10, and the limits of the rigid parts, which are calibrated as in the S10 (see dev/Pazy/S20/S20RodCalibration.jl), are, in the plane, x = 0.1968 to 0.2690 m (7.1 to 79.3 mm from the leading edge of the tip section), and out of it, x = 0.2010 to 0.2574 m (11.3 to 67.7 mm). The calibration mass is carried by the rod (grid at x = 0.1472 m): 7 g in the LE configuration and 3 g in the TE one, and the wing data is that of the Baseline (without it). In the LE configuration there is no breaking beam: the FPS weights, with the center of mass at 10 mm from the end of the rod, and the adapter, at 4.6 mm from it (inside the rod), are rigidly attached to it. In the TE configuration the breaking beam is 2 mm long and 6 mm in diameter, much stiffer than that of the S10, the center of mass of the FPS weights is 7.5 mm beyond it, and the adapter is on the rod, at 10 mm from its end. The springs of the hinge are the nominal ones (factors of 1), as the modes of the Nastran model do not determine them: the breaking beam is so stiff that 10% of change in the factors changes their frequencies by less than 0.03%
         xLERod = 0.13263
         xTERod = 0.33202
         ℓ = xTERod - xLERod
         xSpar = 0.233110959158846
         d = 0.01
         yAttachment = 0.52633 + (xSpar - xLERod)/ℓ*(0.52613 - 0.52633)
-        hinge = if config == :LE
+        bbStiffnessFactor = fps == :thicker ? 1.5 : 1.0
+        hinge = if fps == :none
+            nothing
+        elseif config == :LE
             (side = :LE, bbLength = 0.0, bbDiameter = 0.0, arm = 0.01, xAdapter = 0.13724 - xSpar, adapterMass = 0.0031, fpsMass = 0.0113, fpsInertia = 3.3e-7, springFactors = nothing)
         elseif config == :TE
-            (side = :TE, bbLength = 0.002, bbDiameter = 0.006, arm = 0.0075, xAdapter = 0.32205 - xSpar, adapterMass = 0.0031, fpsMass = 0.0113, fpsInertia = 3.3e-7, springFactors = (torsion = 1.0, inPlane = 1.0, outOfPlane = 1.0))
+            (side = :TE, bbLength = 0.002, bbDiameter = 0.006, arm = 0.0075, xAdapter = 0.32205 - xSpar, adapterMass = 0.0031, fpsMass = 0.0113, fpsInertia = 3.3e-7, springFactors = (torsion = 1.0*bbStiffnessFactor, inPlane = 1.0*bbStiffnessFactor, outOfPlane = 1.0*bbStiffnessFactor))
         else
             nothing
         end
@@ -263,15 +305,15 @@ function wingtip_rod_Pazy(Λ,config)
                 E = 1.2e9, G = 4.3042e8, ρ = 930.0, Ks = 0.88618,
                 xStart = xLERod - xSpar, xEnd = xTERod - xSpar,
                 offset = [0.0, yAttachment - 0.52168, 0.0],
-                tied = (inPlane = (0.1967 - xSpar, 0.2691 - xSpar), outOfPlane = (0.2013 - xSpar, 0.2569 - xSpar)),
+                tied = (inPlane = (0.1968 - xSpar, 0.2690 - xSpar), outOfPlane = (0.2010 - xSpar, 0.2574 - xSpar)),
                 calibrationMass = config == :LE ? 0.007 : config == :TE ? 0.003 : 0.0, xCalibration = 0.1472 - xSpar,
                 hinge = hinge)
     end
 
 end
 
-# Creates the beams that model the wingtip rod of the Pazy wing attached to its tip, and their connections: a rigid link from the tip node of the wing `mainWing` (with `nElem` elements) to the attachment point of the rod, and the rod, connected at the attachment point to the end of the link. The rod is uniform, with `nElementsRod` elements: the part glued to the wing is rigid, with one element between each pair of nodes at the ends of its rigid parts (`tied` in `wingtip_rod_Pazy`, one for each plane of bending, so that in the part where only one of them is rigid the other bending is flexible) and at the attachment point, and the others are distributed beyond it in proportion to their lengths. In the S10 and S20 LE and TE configurations the rod is extended beyond its end with rigid elements, up to the center of mass of the FPS weights, with the masses of the adapter and of the FPS weights as in the Nastran model. When the rod has a breaking beam (all of them except the S20 LE), the extension is of two elements and is connected to the rod by a hinge, restrained by springs of the stiffness of the breaking beam in torsion and bending (times empirical factors), and the element of the rod at the hinge is short; otherwise, the extension is of one element, rigidly attached to the rod
-function create_wingtip_rod_beams_Pazy(mainWing,nElem,Λ,config,nElementsRod,μRod; rod=wingtip_rod_Pazy(Λ,config))
+# Creates the beams that model the wingtip rod of the Pazy wing attached to its tip, and their connections: a rigid link from the tip node of the wing `mainWing` (with `nElem` elements) to the attachment point of the rod, and the rod, connected at the attachment point to the end of the link. The rod is uniform, with `nElementsRod` elements: the part glued to the wing is rigid, with one element between each pair of nodes at the ends of its rigid parts (`tied` in `wingtip_rod_Pazy`, one for each plane of bending, so that in the part where only one of them is rigid the other bending is flexible) and at the attachment point, and the others are distributed beyond it in proportion to their lengths. In the S10 and S20 LE and TE configurations the rod is extended beyond its end with rigid elements, up to the center of mass of the FPS weights, with the masses of the adapter and of the FPS weights as in the Nastran model. When the rod has a breaking beam with springs (`hinge.springFactors` is not `nothing`: all of them except the S20 LE, with `fps=:nominal`), the extension is of two elements and is connected to the rod by a hinge, restrained by springs of the stiffness of the breaking beam in torsion and bending (times empirical factors), and the element of the rod at the hinge is short; otherwise (S20 LE, or `fps=:thicker`), the extension is of one element, rigidly attached to the rod, with the same length. With `fps=:none` there is no extension The additional point inertias `tipMasses`, `ηtipMasses` and `tipMassesInertias` (as in `create_Pazy`: positions relative to the tip node of the wing and inertia matrices about each mass, resolved in the Nastran frame, which is the basis of the rod) are added to the element of the rod whose center is closest to the position of each one
+function create_wingtip_rod_beams_Pazy(mainWing,nElem,Λ,config,fps,nElementsRod,μRod; rod=wingtip_rod_Pazy(Λ,config,fps), tipMasses=zeros(0), ηtipMasses=Vector{Vector{Float64}}(), tipMassesInertias=Vector{Matrix{Float64}}())
 
     # Rotation tensor of the wing's beam basis from basis A, and rotation tensor from the Nastran frame to the wing's beam basis (as in `inertia_matrices_from_Nastran_data`)
     R0wing = mainWing.geometry.R0
@@ -312,7 +354,7 @@ function create_wingtip_rod_beams_Pazy(mainWing,nElem,Λ,config,nElementsRod,μR
     shortRodElementLength = 2e-3
     shortExtensionElementLength = 1e-3
     hinge = rod.hinge
-    hasHinge = !isnothing(hinge) && hinge.bbLength > 0
+    hasHinge = !isnothing(hinge) && !isnothing(hinge.springFactors)
     hingeNode = nothing
     nExtensionElements = isnothing(hinge) ? 0 : hasHinge ? 2 : 1
     if !isnothing(hinge)
@@ -341,12 +383,12 @@ function create_wingtip_rod_beams_Pazy(mainWing,nElem,Λ,config,nElementsRod,μR
     normalizedNodalPositions = (xNodes .- xNodes[1]) / rodLength
     normalizedNodalPositions[end] = 1.0
 
-    # Sectional matrices: rod (nylon), rigid in the part tied to the wing. The rod has its x2 axis along the span, so the bending in the plane of the wing is that of the shear GAy and bending EIz, and the one out of it, of GAz and EIy. Where only one of the planes is tied, the rod is rigid in it (and in axial and torsional deformation), and flexible in the other
-    Srod = isotropic_stiffness_matrix(E=rod.E,G=rod.G,A=rod.A,Iy=rod.I,Iz=rod.I,J=rod.J,Ksy=rod.Ks,Ksz=rod.Ks)
+    # Sectional matrices: rod (nylon), rigid in the part tied to the wing. The rod has its x2 axis along the span, so the bending in the plane of the wing is that of the shear GA2 and bending EI3, and the one out of it, of GA3 and EI2. Where only one of the planes is tied, the rod is rigid in it (and in axial and torsional deformation), and flexible in the other
+    Srod = isotropic_stiffness_matrix(E=rod.E,G=rod.G,A=rod.A,I2=rod.I,I3=rod.I,J=rod.J,Ks2=rod.Ks,Ks3=rod.Ks)
     Srigid = isotropic_stiffness_matrix(∞=linkStiffness)
-    SrigidInPlane = isotropic_stiffness_matrix(∞=linkStiffness,GAz=rod.G*rod.A*rod.Ks,EIy=rod.E*rod.I)
-    SrigidOutOfPlane = isotropic_stiffness_matrix(∞=linkStiffness,GAy=rod.G*rod.A*rod.Ks,EIz=rod.E*rod.I)
-    Irod = inertia_matrix(ρ=rod.ρ,A=rod.A,Iy=rod.I,Iz=rod.I)
+    SrigidInPlane = isotropic_stiffness_matrix(∞=linkStiffness,GA3=rod.G*rod.A*rod.Ks,EI2=rod.E*rod.I)
+    SrigidOutOfPlane = isotropic_stiffness_matrix(∞=linkStiffness,GA2=rod.G*rod.A*rod.Ks,EI3=rod.E*rod.I)
+    Irod = inertia_matrix(ρ=rod.ρ,A=rod.A,I2=rod.I,I3=rod.I)
     isTied(e,lim) = xNodes[e] >= lim[1] - 1e-9 && xNodes[e+1] <= lim[2] + 1e-9
     extensionElements = isnothing(hinge) ? Int[] : hinge.side == :LE ? collect(1:nExtensionElements) : collect(nElements-nExtensionElements+1:nElements)
     function elementStiffness(e)
@@ -380,6 +422,17 @@ function create_wingtip_rod_beams_Pazy(mainWing,nElem,Λ,config,nElementsRod,μR
             beam=wingtipRod,
             elementID=calibrationElement,
             pointInertia=create_PointInertia(mass=rod.calibrationMass, η=[rod.xCalibration - (xNodes[calibrationElement]+xNodes[calibrationElement+1])/2, 0, 0])
+            )
+    end
+
+    # Additional point inertias, each on the element of the rod (including the extension) whose center is the closest to its position. The data is given in the Nastran frame, which is the basis of the rod, relative to the tip node of the wing, and the point inertias are relative to the center of the element
+    elementCenter(e) = rod.offset + ((xNodes[e]+xNodes[e+1])/2 - xAttachment) * [1.0, 0.0, 0.0]
+    for (m, η, I) in zip(tipMasses, ηtipMasses, tipMassesInertias)
+        element = argmin(e -> norm(η - elementCenter(e)), 1:nElements)
+        add_point_inertia_to_beam!(
+            beam=wingtipRod,
+            elementID=element,
+            pointInertia=create_PointInertia(mass=m, η=η - elementCenter(element), inertiaMatrix=I)
             )
     end
 
@@ -420,7 +473,7 @@ function create_wingtip_rod_beams_Pazy(mainWing,nElem,Λ,config,nElementsRod,μR
         add_point_inertia_to_beam!(
             beam=wingtipRod,
             elementID=farElement,
-            pointInertia=create_PointInertia(mass=concentratedMass, η=[xConcentrated-(xNodes[farElement]+xNodes[farElement+1])/2, 0, 0], Iyy=concentratedInertia, Izz=concentratedInertia, Ixx=0)
+            pointInertia=create_PointInertia(mass=concentratedMass, η=[xConcentrated-(xNodes[farElement]+xNodes[farElement+1])/2, 0, 0], I22=concentratedInertia, I33=concentratedInertia, I11=0)
             )
     end
 
@@ -434,7 +487,7 @@ function create_wingtip_rod_beams_Pazy(mainWing,nElem,Λ,config,nElementsRod,μR
 
 end
 
-# Path of the CSV file with the original AePW3 data of the straight Pazy wing (https://github.com/UM-A2SRL/AePW3-LDWG), for the :nominal mesh (test/referenceData/Pazy/S0_AePW3_<kind>_matrices.csv, with kind :inertia or :stiffness). `kind` is :inertia (nodal data in the MSC Nastran frame, same format as the beam mass model) or :stiffness
+# Path of the CSV file with the original AePW3 data of the straight Pazy wing (https://github.com/UM-A2SRL/AePW3-LDWG), for the :nominal mesh (test/referenceData/Pazy/S0_AePW3_<kind>_matrices.csv, with kind :inertia or :stiffness). `kind` is :inertia (nodal data in the Nastran frame, same format as the beam mass model) or :stiffness
 function Pazy_S0_AePW3_data_file(kind::Symbol)
 
     @assert kind in (:inertia, :stiffness) "kind must be :inertia or :stiffness"
@@ -501,9 +554,9 @@ function stiffness_matrices_PazyDelft(; mesh::Symbol=:nominal, tip::Symbol=:rigi
 end
 
 # Inertia tensor about the tip node (reference axis) of a mass `m`, with center of mass at the offset `η` from it, and inertia tensor `J` about its own center of mass (parallel axis theorem)
-inertia_about_node_PazyDelft(m,η,J) = J + m*(dot(η,η)*I3 - η*η')
+inertia_about_node_PazyDelft(m,η,J) = J + m*(dot(η,η)*eye3 - η*η')
 
-# Mass, center of mass offset from the tip node and inertia tensor about its center of mass of the wingtip rod of the TU Delft Pazy wing (`rod` in the format of `wingtip_rod_PazyDelft`), in the MSC Nastran frame. The rod is a homogeneous bar along the chordwise direction (x), so its center of mass is at the midpoint of its length, and its attachment point (`offset`) is at the midpoint in the other directions
+# Mass, center of mass offset from the tip node and inertia tensor about its center of mass of the wingtip rod of the TU Delft Pazy wing (`rod` in the format of `wingtip_rod_PazyDelft`), in the Nastran frame. The rod is a homogeneous bar along the chordwise direction (x), so its center of mass is at the midpoint of its length, and its attachment point (`offset`) is at the midpoint in the other directions
 function wingtip_rod_mass_inertia_PazyDelft(rod)
 
     ℓ = rod.xEnd - rod.xStart
@@ -515,7 +568,7 @@ function wingtip_rod_mass_inertia_PazyDelft(rod)
 
 end
 
-# Sectional inertia matrices of the TU Delft Pazy wing, from its nodal data in the MSC Nastran frame (see `inertia_matrices_Pazy`). The Nastran model lumps the mass and inertia of the wingtip rod in the tip node. If `rod` (in the format of `wingtip_rod_PazyDelft`) is given, it is removed from the tip node, so that the wing alone is modeled when the rod is a beam (`beamWingtipRod=true` in `create_PazyDelft`)
+# Sectional inertia matrices of the TU Delft Pazy wing, from its nodal data in the Nastran frame (see `inertia_matrices_Pazy`). The Nastran model lumps the mass and inertia of the wingtip rod in the tip node. If `rod` (in the format of `wingtip_rod_PazyDelft`) is given, it is removed from the tip node, so that the wing alone is modeled when the rod is a beam (`beamWingtipRod=true` in `create_PazyDelft`)
 function inertia_matrices_PazyDelft(; mesh::Symbol=:nominal, rod::Union{Nothing,NamedTuple}=nothing)
 
     # Geometrical properties
@@ -525,30 +578,30 @@ function inertia_matrices_PazyDelft(; mesh::Symbol=:nominal, rod::Union{Nothing,
     data, header = readdlm(PazyDelft_data_file(:inertia, mesh), ','; header=true)
     column(name) = Float64.(data[:, findfirst(==(name), vec(header))])
     @assert size(data,1) == nElem+1 "the beam mass model data of the TU Delft Pazy wing for mesh=:$mesh has $(size(data,1)) nodes, but $(nElem+1) are expected"
-    m, mx, my, mz = column("m"), column("dx"), column("dy"), column("dz")
+    m, m_x, m_y, m_z = column("m"), column("dx"), column("dy"), column("dz")
     Ixx, Iyy, Izz = column("Ixx"), column("Iyy"), column("Izz")
     Ixy, Ixz, Iyz = column("Ixy"), column("Ixz"), column("Iyz")
 
     # Remove the rod from the tip node: the mass and the inertia of the wing are those of the tip node minus those of the rod, all of them about the reference axis at the tip node, and then about the center of mass of the wing
     if !isnothing(rod)
-        mT, ηT = m[end], [mx[end], my[end], mz[end]]
+        mT, ηT = m[end], [m_x[end], m_y[end], m_z[end]]
         JT = [Ixx[end] Ixy[end] Ixz[end]; Ixy[end] Iyy[end] Iyz[end]; Ixz[end] Iyz[end] Izz[end]]
         mR, ηR, JR = wingtip_rod_mass_inertia_PazyDelft(rod)
         mW = mT - mR
         ηW = (mT*ηT - mR*ηR)/mW
         JW = inertia_about_node_PazyDelft(mT,ηT,JT) - inertia_about_node_PazyDelft(mR,ηR,JR) - inertia_about_node_PazyDelft(mW,ηW,zeros(3,3))
         m[end] = mW
-        mx[end], my[end], mz[end] = ηW
+        m_x[end], m_y[end], m_z[end] = ηW
         Ixx[end], Iyy[end], Izz[end] = JW[1,1], JW[2,2], JW[3,3]
         Ixy[end], Ixz[end], Iyz[end] = JW[1,2], JW[1,3], JW[2,3]
     end
 
     # Set sectional inertia matrices, in the local beam frame of the straight wing
-    return inertia_matrices_from_Nastran_data(Λ=0,nElem=nElem,L=L,nodalPositions=nodalPositions,m=m,m_x=mx,m_y=my,m_z=mz,Ixx=Ixx,Iyy=Iyy,Izz=Izz,Ixy=Ixy,Ixz=Ixz,Iyz=Iyz)
+    return inertia_matrices_from_Nastran_data(Λ=0,nElem=nElem,L=L,nodalPositions=nodalPositions,m=m,m_x=m_x,m_y=m_y,m_z=m_z,Ixx=Ixx,Iyy=Iyy,Izz=Izz,Ixy=Ixy,Ixz=Ixz,Iyz=Iyz)
 
 end
 
-# Data of the wingtip rod of the TU Delft Pazy wing (Nastran model pazy_delft.bdf), to model it as a beam, in the format of `wingtip_rod_Pazy`. The rod is the same as that of the straight Pazy wing (S0): a circular nylon bar of diameter 10 mm along the chordwise direction, from x = -0.0841 to 0.1841 m, at y = 0.5569833 to 0.5566833 m and z = -3.167e-4 to -1.667e-5 m (x is measured from the leading edge in the Nastran frame, and `xStart` and `xEnd` are relative to the tip node at the shear center). Its midpoint is the grid 1212 of the Nastran model (x = 0.05 m, y = 0.5568333 m, z = -1.667e-4 m), and the RBE2 elements tie the grids 1202 to 1222 of the rod to the shell grids of the tip section. The Nastran model has no concentrated masses, so there is no calibration mass, and no hinge (no FPS weights). The limits of the effectively rigid parts (`tied`) are calibrated with the natural frequencies of the Nastran model with the flexible rod (see dev/PazyDelft/BeamRod/PazyDelftBeamRodCalibration.jl)
+# Data of the wingtip rod of the TU Delft Pazy wing (Nastran model pazy_delft.bdf), to model it as a beam, in the format of `wingtip_rod_Pazy`. The rod is the same as that of the straight Pazy wing (S0): a circular nylon bar of diameter 10 mm along the chordwise direction, from x = -0.0841 to 0.1841 m, at y = 0.5569833 to 0.5566833 m and z = -3.167e-4 to -1.667e-5 m (x is measured from the leading edge in the Nastran frame, and `xStart` and `xEnd` are relative to the tip node at the shear center). Its midpoint is the grid 1212 of the Nastran model (x = 0.05 m, y = 0.5568333 m, z = -1.667e-4 m), and the RBEb elements tie the grids 1202 to 1222 of the rod to the shell grids of the tip section. The Nastran model has no concentrated masses, so there is no calibration mass, and no hinge (no FPS weights). The limits of the effectively rigid parts (`tied`) are calibrated with the natural frequencies of the Nastran model with the flexible rod (see dev/PazyDelft/BeamRod/PazyDelftBeamRodCalibration.jl)
 function wingtip_rod_PazyDelft()
 
     d = 0.01                                  # diameter of the rod
@@ -699,6 +752,7 @@ function geometrical_properties_Pazy(; Λ=0, mesh=:nominal, useAePW3Matrices=fal
 end
 export geometrical_properties_Pazy
 
+
 """
     geometrical_properties_PazyDelft(; mesh) -> (nElem, L, chord, referenceAxis, nodalPositions)
 
@@ -743,15 +797,15 @@ Get tip masses and inertias for the swept Pazy wing LE and TE configurations fro
 # Keyword arguments
 - `Λ::Float64`: sweep angle [rad]
 - `configs::Tuple`: tip mass configurations to consider (default: `(:baseline, :LE, :TE)`)
-- `withFPSMass::Bool`: include flight protection system (FPS) mass (default: `true`)
+- `withFPSMass::Bool`: include flutter protection system (FPS) mass (default: `true`)
 - `withAdapterMass::Bool`: include adapter mass (default: `true`)
 - `withCalibrationMass::Bool`: include calibration mass (default: `true`). The baseline configuration (reference data) has no calibration mass, which the LE and TE configurations have at different positions
-- `tipRodInertiaCorrection::Bool`: apply correction to tip mass inertias (default: `false`). This correction is roughly equivalent on setting the adapter and FPS masses 20% further from the reference axis.
+- `tipRodInertiaCorrection::Bool`: apply correction to tip mass inertias (default: `false`). This correction is roughly equivalent on setting the adapter and FPS masses 12--20% further from the reference axis.
 
 # Returns
 - `tipMasses::Vector{Vector{Float64}}`: tip masses for each configuration
-- `ηtipMasses::Vector{Vector{Vector{Float64}}}`: tip mass positions for each configuration
-- `tipMassesInertias::Vector{Vector{Matrix{Float64}}}`: tip mass inertias for each configuration
+- `ηtipMasses::Vector{Vector{Vector{Float64}}}`: tip mass positions for each configuration, relative to the tip node of the wing, in the Nastran frame (x chordwise positive aft, y spanwise unswept, z vertical), as `create_Pazy` takes them
+- `tipMassesInertias::Vector{Vector{Matrix{Float64}}}`: tip mass inertias for each configuration, in the Nastran frame
 - `tipMassesElementIDs::Vector{Vector{Int}}`: IDs of the elements to which the tip masses of each configuration must be attached (pass it to `create_Pazy`). Following the NASTRAN beam mass model, each mass belongs to the element ending at the beam node nearest to it in the unswept spanwise coordinate. The positions `ηtipMasses` remain relative to the tip node.
 """
 function get_sweptPazy_tip_inertias_from_baseline(; Λ, mesh, configs=(:baseline, :LE, :TE), withFPSMass=true, withAdapterMass=true, withCalibrationMass=true, tipRodInertiaCorrection=false)
@@ -765,7 +819,7 @@ function get_sweptPazy_tip_inertias_from_baseline(; Λ, mesh, configs=(:baseline
         @assert config in (:baseline, :LE, :TE) "Invalid configuration: $config"
     end
 
-    # Set masses, positions and inertias (in the MSC NASTRAN frame) for the tip masses in the LE and TE configurations. The positions are relative to the tip node of the beam (reference axis at the shear center, see `reference_axis_Pazy`) and come from the coordinates of the CONM2 of the Technion NASTRAN models (S<Λ>_LE.bdf and S<Λ>_TE.bdf). The baseline configuration has no calibration mass, so it is added here to the LE and TE configurations
+    # Set masses, positions and inertias (in the NASTRAN frame) for the tip masses in the LE and TE configurations. The positions are relative to the tip node of the beam (reference axis at the shear center, see `reference_axis_Pazy`) and come from the coordinates of the CONM2 of the Technion NASTRAN models (S<Λ>_LE.bdf and S<Λ>_TE.bdf). The baseline configuration has no calibration mass, so it is added here to the LE and TE configurations
     if Λis10deg
         fpsMassLE = fpsMassTE = 8.7e-3
         adapterMassLE = adapterMassTE = 3.5e-3
@@ -801,9 +855,6 @@ function get_sweptPazy_tip_inertias_from_baseline(; Λ, mesh, configs=(:baseline
     calibrationMassInertiaLE = zeros(3,3)
     calibrationMassInertiaTE = zeros(3,3)
 
-    # Rotation tensor from the Nastran frame (x chordwise positive aft, y spanwise unswept, z vertical) to the local beam frame (basis b)
-    R = [sin(Λ) cos(Λ) 0; -cos(Λ) sin(Λ) 0; 0 0 1]
-
     # Element that carries a tip mass at position `posNastran` (relative to the tip beam node, in the Nastran frame): the one ending at the beam node nearest to the mass in the unswept y coordinate, as in the NASTRAN beam mass model
     nElem = geometrical_properties_Pazy(Λ=Λ, mesh=mesh)[1]
     _,yRef,_ = reference_axis_Pazy(Λ, mesh=mesh)
@@ -815,7 +866,7 @@ function get_sweptPazy_tip_inertias_from_baseline(; Λ, mesh, configs=(:baseline
     tipMassesInertias = Vector{Vector{Matrix{Float64}}}(undef,length(configs))
     tipMassesElementIDs = Vector{Vector{Int}}(undef,length(configs))
 
-    # Loop over each configuration and populate the tip mass, position, and inertia arrays, rotating the positions and inertias to the local beam frame
+    # Loop over each configuration and populate the tip mass, position, and inertia arrays (in the Nastran frame)
     for (i,config) in enumerate(configs)
         m = Vector{Float64}()
         η = Vector{Vector{Float64}}()
@@ -829,39 +880,39 @@ function get_sweptPazy_tip_inertias_from_baseline(; Λ, mesh, configs=(:baseline
         elseif config == :LE
             if withFPSMass
                 push!(m, fpsMassLE)
-                push!(η, R*fpsMassPosLE)
-                push!(I, R*fpsMassInertiaLE*R')
+                push!(η, fpsMassPosLE)
+                push!(I, fpsMassInertiaLE)
                 push!(elementIDs, host_element(fpsMassPosLE))
             end
             if withAdapterMass
                 push!(m, adapterMassLE)
-                push!(η, R*adapterMassPosLE)
-                push!(I, R*adapterMassInertiaLE*R')
+                push!(η, adapterMassPosLE)
+                push!(I, adapterMassInertiaLE)
                 push!(elementIDs, host_element(adapterMassPosLE))
             end
             if withCalibrationMass
                 push!(m, calibrationMassLE)
-                push!(η, R*calibrationMassPosLE)
-                push!(I, R*calibrationMassInertiaLE*R')
+                push!(η, calibrationMassPosLE)
+                push!(I, calibrationMassInertiaLE)
                 push!(elementIDs, host_element(calibrationMassPosLE))
             end
         elseif config == :TE
             if withFPSMass
                 push!(m, fpsMassTE)
-                push!(η, R*fpsMassPosTE)
-                push!(I, R*fpsMassInertiaTE*R')
+                push!(η, fpsMassPosTE)
+                push!(I, fpsMassInertiaTE)
                 push!(elementIDs, host_element(fpsMassPosTE))
             end
             if withAdapterMass
                 push!(m, adapterMassTE)
-                push!(η, R*adapterMassPosTE)
-                push!(I, R*adapterMassInertiaTE*R')
+                push!(η, adapterMassPosTE)
+                push!(I, adapterMassInertiaTE)
                 push!(elementIDs, host_element(adapterMassPosTE))
             end
             if withCalibrationMass
                 push!(m, calibrationMassTE)
-                push!(η, R*calibrationMassPosTE)
-                push!(I, R*calibrationMassInertiaTE*R')
+                push!(η, calibrationMassPosTE)
+                push!(I, calibrationMassInertiaTE)
                 push!(elementIDs, host_element(calibrationMassPosTE))
             end
         end
@@ -876,6 +927,52 @@ function get_sweptPazy_tip_inertias_from_baseline(; Λ, mesh, configs=(:baseline
 end
 export get_sweptPazy_tip_inertias_from_baseline
 
+
+""" 
+    pazy_fixed_tip_inertias(; Λ::Real, tipMassConfig::Symbol, fps::Symbol=:none) -> (tipMasses, ηtipMasses, tipMassesInertias)
+
+Returns the fixed tip masses (shaft collar rings), their positions, and inertias for the Pazy wing, considering the FPS configuration.
+
+# Keyword arguments
+- `Λ::Real`: sweep angle [rad]
+- `tipMassConfig::Symbol`: tip mass configuration, either `:LE` or `:TE`
+- `fps::Symbol`: FPS configuration, either `:none` (default), `:nominal`, or `:thicker`
+
+# Returns
+- `tipMasses::Vector{Float64}`: masses of the tip elements
+- `ηtipMasses::Vector{Vector{Float64}}`: positions of the tip masses
+- `tipMassesInertias::Vector{Matrix{Float64}}`: inertias of the tip masses
+"""
+function pazy_fixed_tip_inertias(; Λ::Real, tipMassConfig::Symbol, fps::Symbol=:none)
+
+    Λis10deg = isapprox(Λ, deg2rad(10); atol=1e-8)
+    Λis20deg = isapprox(Λ, deg2rad(20); atol=1e-8)
+    @assert Λis10deg || Λis20deg "Sweep angle Λ must be either 10° or 20°"
+
+    # Return empty arrays if fps is not :none (either :nominal or :thicker)
+    fps != :none && return zeros(0), Vector{Vector{Float64}}(), Vector{Matrix{Float64}}()
+
+    # Tip mass (ring-shaped) properties (assumed, see /dev/Pazy/General/images/S20_20g_configuration.png)
+    Ri = 0.01/2
+    Ro = 2*Ri
+    h = Λis10deg ? 0.008 : 0.012
+    ρ = 7800
+    ring = ring_inertia_properties(Ri, Ro, h, ρ)
+
+    # Position of the center of the ring along the rod, from its leading edge end [m] (positive aft, i.e., towards the spar)
+    offsetFromTip = Λis10deg ? 0 : h
+
+    # The data of the tip masses are resolved in the Nastran/Rod frame (x/x1 along the rod, positive aft from its leading edge, y/x2 spanwise unswept, z/x3 vertical), relative to the tip node of the wing
+    rod = AeroBeams.wingtip_rod_Pazy(Λ,tipMassConfig,fps)
+    xRing = rod.xStart + offsetFromTip
+    tipMasses = [ring.m]
+    ηtipMasses = [rod.offset + (xRing - rod.offset[1])*[1,0,0]]
+    tipMassesInertias = [Matrix(ring.I)]
+
+    return tipMasses, ηtipMasses, tipMassesInertias
+
+end
+export pazy_fixed_tip_inertias
 
 """
     tip_loss_function_Pazy(type::Symbol,θ::Real,U::Real,Λ::Real)
@@ -963,11 +1060,12 @@ Returns the wing model and geometrical properties
 - `nElementsWingtipRod::Int`: number of elements of the wingtip rod beam (at least 6), without the extension of the S10 and S20 `:LE` and `:TE` configurations (one or two rigid elements, up to the center of mass of the FPS weights) and the short element of the rod at the hinge. Those in the part of the rod glued to the wing are fixed (4, as it has different rigid parts in the two planes of bending), and the others are distributed over the parts beyond it in proportion to their lengths (default: 12)
 - `wingtipRodData::Union{Nothing,NamedTuple}`: data of the wingtip rod modeled as a beam (`beamWingtipRod=true`), in the format returned by `wingtip_rod_Pazy` (default: `nothing`, which uses the data of the Nastran models, with the parameters calibrated with their natural frequencies and mode shapes). To recalibrate the rigid parts of the rod (`tied`) or the springs of the hinge (`hinge.springFactors`), modify a copy of the default data with `merge`
 - `tipMassConfig::Symbol`: configuration of the tip mass for the swept wings, can be `:baseline`, `:TE` or `:LE` (with `beamWingtipRod=true`, this sets the rod and the masses at its end). For the straight wing, only `:baseline` is applicable
+- `fps::Symbol`: flutter protection system (FPS) of the swept wings' `:LE` and `:TE` tip mass configurations, can be `:nominal`, `:thicker` or `:none`. With `beamWingtipRod=false`, only `:none` differs from `:nominal` (`:thicker` is the same, as the inertia is the same and the hinge is not modeled): the wing then has the inertia of the Nastran model without the rod, the adapter, the breaking beam and the FPS weights (or the `:baseline` one, in the S20, where the rod carries the calibration masses), and the rod and its calibration mass are lumped in the last element as point inertias (before the `tipMasses`). Modeled with the wingtip rod as a beam: With `:nominal`, the FPS is as in the Nastran models (the hinge of the breaking beam with its springs, when the configuration has one). With `:thicker`, the breaking beam is stiffened (`springFactors` of `:nominal` fps multiplied by 1.5). With `:none`, the adapter, the breaking beam and the FPS weights are removed, but the rod remains (default: `:nominal`)
 - `tipRodInertiaCorrection::Bool`: flag to apply an ad hoc factor on the tip node's torsional inertia for the `:LE` and `:TE` swept tip mass configurations (approximates the GVT torsional frequencies, which are lowered by the tip rod flexibility not captured by the stiffened-tip NASTRAN model from which the swept wing mass data was derived). Can be true only if `beamWingtipRod=false`
-- `tipMasses::Vector{<:Real}`: masses of point inertias added to the tip of the wing
-- `ηtipMasses::Vector{<:Real}`: position vectors of added tip masses relative to the tip of the spar, resolved in the local basis
-- `tipMassesInertias::Vector{<:Matrix{<:Real}}`: mass moment of inertia matrices of the added tip masses, resolved in the local basis
-- `tipMassesElementIDs::Union{Nothing,Vector{<:Integer}}`: IDs of the elements to which the added tip masses are attached (default: `nothing`, which attaches all tip masses to the last element). The positions `ηtipMasses` are always relative to the tip of the spar, regardless of the element to which each mass is attached
+- `tipMasses::Vector{<:Real}`: masses of point inertias added to the tip of the wing (with `beamWingtipRod=true`, to the wingtip rod)
+- `ηtipMasses::Vector{<:Real}`: position vectors of added tip masses relative to the tip of the spar, resolved in the Nastran frame (x chordwise positive aft from the leading edge, y spanwise unswept and z vertical, which is the basis of the wingtip rod; it is rotated with the wing's pitch angle). With `beamWingtipRod=true`, each mass is added to the element of the rod (including its extension, if any) whose center is closest to its position
+- `tipMassesInertias::Vector{<:Matrix{<:Real}}`: mass moment of inertia matrices of the added tip masses, resolved in the Nastran frame, as `ηtipMasses`
+- `tipMassesElementIDs::Union{Nothing,Vector{<:Integer}}`: IDs of the elements to which the added tip masses are attached (default: `nothing`, which attaches all tip masses to the last element). The positions `ηtipMasses` are always relative to the tip of the spar, regardless of the element to which each mass is attached. Cannot be used with `beamWingtipRod=true`, in which case the elements are those of the rod closest to the masses
 - `μWing::Union{Real,AbstractVector,AbstractMatrix{<:Real}}`: stiffness-proportional (Kelvin-Voigt) structural damping coefficients for the wing (default: `0`)
 - `μRod::Union{Real,AbstractVector,AbstractMatrix{<:Real}}`: stiffness-proportional (Kelvin-Voigt) structural damping coefficients for the wingtip rod (default: `0`)
 - `hasInducedDrag::Bool`: flag to include induced drag in the aerodynamic model (default: `true`)
@@ -1003,6 +1101,7 @@ function create_Pazy(;
     nElementsWingtipRod::Int=12,
     wingtipRodData::Union{Nothing,NamedTuple}=nothing,
     tipMassConfig::Symbol=:baseline,
+    fps::Symbol=:nominal,
     tipRodInertiaCorrection::Bool=false,
     tipMasses::AbstractVector{<:Real}=zeros(0),
     ηtipMasses::AbstractVector{<:AbstractVector{<:Real}}=Vector{Vector{Float64}}(),
@@ -1035,6 +1134,8 @@ function create_Pazy(;
         @assert sweepAngle ≈ 0 && mesh == :nominal "the original AePW3 matrices are only available for the straight wing with mesh=:nominal"
     end
     @assert isnothing(wingtipRodData) || beamWingtipRod "wingtipRodData requires beamWingtipRod=true"
+    @assert fps in [:nominal, :thicker, :none] "fps must be either :nominal, :thicker or :none"
+    @assert fps == :nominal || isnothing(wingtipRodData) "fps other than :nominal requires wingtipRodData=nothing (set the fps in the data of the rod with `wingtip_rod_Pazy`)"
     if beamWingtipRod
         @assert withWingtipRod "beamWingtipRod=true requires withWingtipRod=true"
         @assert (sweepAngle ≈ 0 || rad2deg(sweepAngle) ≈ 10 || rad2deg(sweepAngle) ≈ 20) && !useAePW3Matrices "the wingtip rod modeled as a beam is only available for the straight wing and the wings with 10 and 20 degrees of sweep, and not with the original AePW3 matrices"
@@ -1052,6 +1153,7 @@ function create_Pazy(;
     for tipMassInertia in tipMassesInertias
         @assert size(tipMassInertia) == (3,3) "each tipMassInertia must be a 3x3 matrix"
     end
+    @assert !beamWingtipRod || isnothing(tipMassesElementIDs) "tipMassesElementIDs cannot be used with beamWingtipRod=true: the tip masses are added to the elements of the wingtip rod closest to them"
     @assert isnothing(tipMassesElementIDs) || length(tipMassesElementIDs) == length(tipMasses) "tipMassesElementIDs must have the same length as tipMasses"
     if !isnothing(tipMassesElementIDs)
         nElem = first(geometrical_properties_Pazy(mesh=mesh))
@@ -1093,7 +1195,7 @@ function create_Pazy(;
     end
 
     # Wingtip rod data, if modeled as a beam
-    rod = !beamWingtipRod ? nothing : isnothing(wingtipRodData) ? wingtip_rod_Pazy(sweepAngle,tipMassConfig) : wingtipRodData
+    rod = !beamWingtipRod ? nothing : isnothing(wingtipRodData) ? wingtip_rod_Pazy(sweepAngle,tipMassConfig,fps) : wingtipRodData
 
     # Inertia matrices
     I = if useAePW3Matrices
@@ -1102,7 +1204,16 @@ function create_Pazy(;
         inertiaConfig = beamWingtipRod && rod.calibrationMass > 0 ? 
                         :baseline : 
                         tipMassConfig
-        inertia_matrices_Pazy(sweepAngle; mesh=mesh, config=inertiaConfig, applyTipInertiaCorrection=tipRodInertiaCorrection, withWingtipRod=withWingtipRod && !beamWingtipRod)
+        inertia_matrices_Pazy(sweepAngle; mesh=mesh, config=inertiaConfig, applyTipInertiaCorrection=tipRodInertiaCorrection, withWingtipRod=withWingtipRod && !beamWingtipRod, fps=fps)
+    end
+
+    # Rod lumped in the tip without the FPS: the wing has the inertia without the rod, which is added as point inertias
+    if !beamWingtipRod && lumped_rod_without_fps_Pazy(sweepAngle,tipMassConfig,fps)
+        rodMasses, ηrodMasses, rodMassesInertias = wingtip_rod_point_inertias_Pazy(wingtip_rod_Pazy(sweepAngle,tipMassConfig,fps))
+        tipMasses = vcat(rodMasses, tipMasses)
+        ηtipMasses = vcat(ηrodMasses, ηtipMasses)
+        tipMassesInertias = vcat(rodMassesInertias, tipMassesInertias)
+        tipMassesElementIDs = isnothing(tipMassesElementIDs) ? nothing : vcat(fill(nElem,length(rodMasses)), tipMassesElementIDs)
     end
 
     # Rotation parametrization and rotation parameters from basis A to basis b(0)
@@ -1146,18 +1257,19 @@ function create_Pazy(;
         hingedNodesDoF= hinged ? [trues(3)] : Vector{Vector{Bool}}()
         )
 
-    # Tip masses (attached to the last element unless specified otherwise)
+    # Tip masses (attached to the last element of the main wing unless specified otherwise, or to the wingtip rod if it is modeled as a beam)
     elementIDsTipMasses = isnothing(tipMassesElementIDs) ? 
                           fill(nElem,length(tipMasses)) : 
                           tipMassesElementIDs
-    for (m, η, I, elementID) in zip(tipMasses, ηtipMasses, tipMassesInertias, elementIDsTipMasses)
+    RNastran = [sin(sweepAngle) cos(sweepAngle) 0; -cos(sweepAngle) sin(sweepAngle) 0; 0 0 1] # from the Nastran/Rod frame to the local basis of the wing
+    for (m, η, I, elementID) in (beamWingtipRod ? [] : zip(tipMasses, ηtipMasses, tipMassesInertias, elementIDsTipMasses))
         # Position of the tip mass relative to the element's midpoint: distance from the tip to the element's end plus half of its length
         ΔL = L*(nodalPositions[elementID+1]-nodalPositions[elementID])
         tipToElementMidpoint = L*(nodalPositions[end]-nodalPositions[elementID+1]) + ΔL/2
         tipInertia = create_PointInertia(
             mass=m,
-            η=η+[tipToElementMidpoint, 0, 0],
-            inertiaMatrix=I
+            η=RNastran*η+[tipToElementMidpoint, 0, 0],
+            inertiaMatrix=RNastran*I*RNastran'
             )
         add_point_inertia_to_beam!(beam=mainWing, elementID=elementID, pointInertia=tipInertia)
     end
@@ -1166,7 +1278,7 @@ function create_Pazy(;
     beams = [mainWing]
     connections = Tuple{Pair{Beam,Beam},Pair{Int,Int}}[]
     if beamWingtipRod
-        beams,connections = create_wingtip_rod_beams_Pazy(mainWing,nElem,sweepAngle,tipMassConfig,nElementsWingtipRod,μRod; rod=rod)
+        beams,connections = create_wingtip_rod_beams_Pazy(mainWing,nElem,sweepAngle,tipMassConfig,fps,nElementsWingtipRod,μRod; rod=rod, tipMasses=tipMasses, ηtipMasses=ηtipMasses, tipMassesInertias=tipMassesInertias)
     end
 
     # Update beam of additional BCs, if applicable
@@ -1176,13 +1288,13 @@ function create_Pazy(;
     BCs = additionalBCs
 
     # Add root clamp to BCs
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=mainWing,
         node=1,
         conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0)
         )
-    push!(BCs,clamp)
+    push!(BCs,clampBC)
 
     # Set basis A velocity vector
     v_A(t) = airspeed(t) * flightDirection / norm(flightDirection)
@@ -1375,7 +1487,7 @@ function create_PazyDelft(;
     beams = [mainWing]
     connections = Tuple{Pair{Beam,Beam},Pair{Int,Int}}[]
     if beamWingtipRod
-        beams,connections = create_wingtip_rod_beams_Pazy(mainWing,nElem,0,:baseline,nElementsWingtipRod,μRod; rod=rod)
+        beams,connections = create_wingtip_rod_beams_Pazy(mainWing,nElem,0,:baseline,:none,nElementsWingtipRod,μRod; rod=rod)
     end
 
     # Update beam of additional BCs, if applicable
@@ -1385,13 +1497,13 @@ function create_PazyDelft(;
     BCs = additionalBCs
 
     # Add root clamp to BCs
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=mainWing,
         node=1,
         conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0)
         )
-    push!(BCs,clamp)
+    push!(BCs,clampBC)
 
     # Set basis A velocity vector
     v_A(t) = airspeed(t) * flightDirection / norm(flightDirection)
@@ -1535,25 +1647,25 @@ function create_SMW(;
 
     # Wing properties
     L = 16
-    GJ,EIy,EIz = 1e4, 2e4, 4e6
+    GJ,EI2,EI3 = 1e4, 2e4, 4e6
     GJ *= torsionStiffnessFactor
-    GJ_EIz = -Ψ * sqrt(GJ * EIz)
-    GJ,EIy,EIz,GJ_EIz = multiply_scalars!(stiffnessFactor, GJ,EIy,EIz,GJ_EIz)
-    ρA,ρIx = 0.75,0.1
-    ρIy,ρIz = (EIy/EIz)*ρIx, (1-EIy/EIz)*ρIx
+    GJ_EI3 = -Ψ * sqrt(GJ * EI3)
+    GJ,EI2,EI3,GJ_EI3 = multiply_scalars!(stiffnessFactor, GJ,EI2,EI3,GJ_EI3)
+    ρA,ρI1 = 0.75,0.1
+    ρI2,ρI3 = (EI2/EI3)*ρI1, (1-EI2/EI3)*ρI1
 
     # Sectional stiffness and inertia matrices
     S = anisotropic_stiffness_matrix(
         ∞=∞,
         GJ=GJ,
-        EIy=EIy,
-        EIz=EIz,
-        c46=GJ_EIz,
+        EI2=EI2,
+        EI3=EI3,
+        c46=GJ_EI3,
         )
     I = inertia_matrix(
         ρA=ρA,
-        ρIy=ρIy,
-        ρIz=ρIz,
+        ρI2=ρI2,
+        ρI3=ρI3,
         )
 
     # Wing beam
@@ -1573,7 +1685,7 @@ function create_SMW(;
     BCs = additionalBCs
 
     # Add root clamp and tip load to BCs
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=beam,
         node=1,
@@ -1585,7 +1697,7 @@ function create_SMW(;
         node=nElem+1,
         conditions=Dict(:F3A=>tipF3)
         )
-    push!(BCs,clamp,tipLoad)
+    push!(BCs,clampBC,tipLoad)
 
     # Wing model
     wing = create_Model(
@@ -1670,22 +1782,22 @@ function create_TDWing(;
 
     # Wing properties
     L = 0.4508
-    GJ,EIy,EIz = 0.9539, 0.4186, 18.44
-    ρA,ρIx,ρIy = 0.2351, 0.2056e-4, 1e-6
-    ρIz = ρIx - ρIy
+    GJ,EI2,EI3 = 0.9539, 0.4186, 18.44
+    ρA,ρI1,ρI2 = 0.2351, 0.2056e-4, 1e-6
+    ρI3 = ρI1 - ρI2
     e3 = 1e-2 * chord
 
     # Sectional stiffness and inertia matrices
     S = isotropic_stiffness_matrix(
         ∞=∞,
         GJ=GJ,
-        EIy=EIy,
-        EIz=EIz
+        EI2=EI2,
+        EI3=EI3
         )
     I = inertia_matrix(
         ρA=ρA,
-        ρIy=ρIy,
-        ρIz=ρIz,
+        ρI2=ρI2,
+        ρI3=ρI3,
         e3=e3
         )
 
@@ -1702,18 +1814,18 @@ function create_TDWing(;
 
     # Wing's tip store
     tipMass = 0.0417
-    tipIyy = 0.3783e-5
-    tipIzz = 0.9753e-4
+    tipI22 = 0.3783e-5
+    tipI33 = 0.9753e-4
     tipStore = create_PointInertia(
         mass=tipMass,
         η=[L/nElem/2;0;0],
-        Iyy=tipIyy,
-        Izz=tipIzz
+        I22=tipI22,
+        I33=tipI33
         )
     add_point_inertia_to_beam!(beam=beam,elementID=nElem,pointInertia=tipStore)
 
     # BCs
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=beam,
         node=1,
@@ -1724,7 +1836,7 @@ function create_TDWing(;
     wing = create_Model(
         name="TDWing",
         beams=[beam],
-        BCs=[clamp],
+        BCs=[clampBC],
         gravityVector=[0 ;0; -g],
         v_A=t->[0; airspeed(t); 0],
         atmosphere=atmosphere
@@ -1851,22 +1963,22 @@ function create_Helios(;
     # Wing properties
     wingSection = feet2meters(40)
     Γ = deg2rad(10)
-    EA,GJ,EIy,EIz = ∞, 1.6530e5, 1.0331e6, 1.2398e7
-    wρA,wρIy,wρIz = 8.929, 0.691, 3.456
-    EA,GJ,EIy,EIz = multiply_scalars!(stiffnessFactor, EA,GJ,EIy,EIz)
+    EA,GJ,EI2,EI3 = ∞, 1.6530e5, 1.0331e6, 1.2398e7
+    wρA,wρI2,wρI3 = 8.929, 0.691, 3.456
+    EA,GJ,EI2,EI3 = multiply_scalars!(stiffnessFactor, EA,GJ,EI2,EI3)
 
     # Wing sectional stiffness and inertia matrices
     Swing = isotropic_stiffness_matrix(
         ∞=∞,
         EA=EA,
         GJ=GJ,
-        EIy=EIy,
-        EIz=EIz
+        EI2=EI2,
+        EI3=EI3
         )
     Iwing = inertia_matrix(
         ρA=wρA,
-        ρIy=wρIy,
-        ρIz=wρIz
+        ρI2=wρI2,
+        ρI3=wρI3
         )
 
     # Wing beams
@@ -1954,14 +2066,14 @@ function create_Helios(;
         )
 
     # Pod properties
-    pρA,pρIy,pρIz = 1e-3, wρIy, wρIz
+    pρA,pρI2,pρI3 = 1e-3, wρI2, wρI3
 
     # Pod sectional stiffness and inertia matrices
     Spod = isotropic_stiffness_matrix(∞=∞)
     Ipod = inertia_matrix(
         ρA=pρA,
-        ρIy=pρIy,
-        ρIz=pρIz
+        ρI2=pρI2,
+        ρI3=pρI3
         )
 
     # Pod beams
@@ -2100,7 +2212,7 @@ function create_Helios(;
         [wingStraight,wingDihedral]
 
     # Clamp for wing model
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=wingStraight,
         node=1,
@@ -2124,7 +2236,7 @@ function create_Helios(;
     wing = create_Model(
         name="HeliosWing",
         beams=wingBeams,
-        BCs=[clamp],
+        BCs=[clampBC],
         connections=wingConnections,
         gravityVector=[0; 0; -g],
         v_A=[0; airspeed; 0],
@@ -2343,23 +2455,23 @@ function create_cHALE(;
 
     # Wing properties
     Lw = 16
-    wGJ,wEIy,wEIz = 1e4, 2e4, 4e6
-    wGJ,wEIy,wEIz = multiply_scalars!(stiffnessFactor, wGJ,wEIy,wEIz)
+    wGJ,wEI2,wEI3 = 1e4, 2e4, 4e6
+    wGJ,wEI2,wEI3 = multiply_scalars!(stiffnessFactor, wGJ,wEI2,wEI3)
     wGJ *= torsionStiffnessFactor
-    wρA,wρIx = 0.75,0.1
-    wρIy,wρIz = (wEIy/wEIz)*wρIx, (1-wEIy/wEIz)*wρIx
+    wρA,wρI1 = 0.75,0.1
+    wρI2,wρI3 = (wEI2/wEI3)*wρI1, (1-wEI2/wEI3)*wρI1
 
     # Wing sectional stiffness and inertia matrices
     Swing = isotropic_stiffness_matrix(
         ∞=∞,
         GJ=wGJ,
-        EIy=wEIy,
-        EIz=wEIz
+        EI2=wEI2,
+        EI3=wEI3
         )
     Iwing = inertia_matrix(
         ρA=wρA,
-        ρIy=wρIy,
-        ρIz=wρIz
+        ρI2=wρI2,
+        ρI3=wρI3
         )
 
     # Position of left wingtip node (first node of the assembly)
@@ -2410,17 +2522,17 @@ function create_cHALE(;
     payload = create_PointInertia(
         mass=payloadMass,
         η=[-Lw/div(nElemWing,2)/2; 0; 0],
-        Iyy=payloadInertia,
-        Izz=payloadInertia,
-        Ixx=payloadInertia
+        I22=payloadInertia,
+        I33=payloadInertia,
+        I11=payloadInertia
         )
     add_point_inertia_to_beam!(beam=rightWing,elementID=1,pointInertia=payload)
 
     # Tailboom properties
     Lt = 10
-    tρA,tρIy,tρIz = 0.08, wρIy/10, wρIz/10
+    tρA,tρI2,tρI3 = 0.08, wρI2/10, wρI3/10
     Stail = isotropic_stiffness_matrix(∞=∞)
-    Itail = inertia_matrix(ρA=tρA,ρIy=tρIy,ρIz=tρIz)
+    Itail = inertia_matrix(ρA=tρA,ρI2=tρI2,ρI3=tρI3)
 
     # Tailboom beam
     tailBoom = create_Beam(
@@ -2459,9 +2571,9 @@ function create_cHALE(;
 
     # Horizontal stabilizer properties
     Lh = 5
-    hρA,hρIy,hρIz = 0.08, wρIy/10, wρIz/10
+    hρA,hρI2,hρI3 = 0.08, wρI2/10, wρI3/10
     Shorz = isotropic_stiffness_matrix(∞=∞)
-    Ihorz = inertia_matrix(ρA=hρA,ρIy=hρIy,ρIz=hρIz)
+    Ihorz = inertia_matrix(ρA=hρA,ρI2=hρI2,ρI3=hρI3)
 
     # Horizontal stabilizer beam
     horzStabilizer = create_Beam(
@@ -2501,9 +2613,9 @@ function create_cHALE(;
 
     # Vertical stabilizer properties
     Lv = 2.5
-    vρA,vρIy,vρIz = 0.08, hρIy, hρIz
+    vρA,vρI2,vρI3 = 0.08, hρI2, hρI3
     Svert = isotropic_stiffness_matrix(∞=∞)
-    Ivert = inertia_matrix(ρA=vρA,ρIy=vρIy,ρIz=vρIz)
+    Ivert = inertia_matrix(ρA=vρA,ρI2=vρI2,ρI3=vρI3)
 
     # Vertical stabilizer beam
     vertStabilizer = create_Beam(
@@ -2539,7 +2651,7 @@ function create_cHALE(;
         )
 
     # Clamp wing root (if applicable)
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=rightWing,
         node=1,
@@ -2567,7 +2679,7 @@ function create_cHALE(;
 
     # BCs of the model
     BCs = rootClamped ? 
-          [clamp,propThrust] : 
+          [clampBC,propThrust] : 
           [propThrust]
 
     # Aircraft model
@@ -2727,22 +2839,22 @@ function create_BWB(;
 
     # Wing properties
     nElemWing = 8
-    wEA,wGJ,wEIy,wEIz = 155_000_000, 11_000, 11_700, 130_000
-    wGJ,wEIy,wEIz = multiply_scalars!(stiffnessFactor, wGJ,wEIy,wEIz)
-    wρA,wρIy,wρIz = 6.2, 5e-4, 4.62e-3
+    wEA,wGJ,wEI2,wEI3 = 155_000_000, 11_000, 11_700, 130_000
+    wGJ,wEI2,wEI3 = multiply_scalars!(stiffnessFactor, wGJ,wEI2,wEI3)
+    wρA,wρI2,wρI3 = 6.2, 5e-4, 4.62e-3
 
     # Wing sectional stiffness and inertia matrices
     Swing = isotropic_stiffness_matrix(
         ∞=∞,
         EA=wEA,
         GJ=wGJ,
-        EIy=wEIy,
-        EIz=wEIz
+        EI2=wEI2,
+        EI3=wEI3
         )
     Iwing = inertia_matrix(
         ρA=wρA,
-        ρIy=wρIy,
-        ρIz=wρIz
+        ρI2=wρI2,
+        ρI3=wρI3
         )
 
     # Wing beams
@@ -2818,21 +2930,21 @@ function create_BWB(;
 
     # Fuselage properties
     nElemFus = 3
-    fEA,fGJ,fEIy,fEIz = 169_000_000, 2_250_000, 750_000, 35_000_000
-    fρA,fρIy,fρIz = 50, 0.7, 22.0
+    fEA,fGJ,fEI2,fEI3 = 169_000_000, 2_250_000, 750_000, 35_000_000
+    fρA,fρI2,fρI3 = 50, 0.7, 22.0
 
     # Fuselage sectional stiffness and inertia matrices
     Sfus = isotropic_stiffness_matrix(
         ∞=∞,
         EA=fEA,
         GJ=fGJ,
-        EIy=fEIy,
-        EIz=fEIz
+        EI2=fEI2,
+        EI3=fEI3
         )
     Ifus = inertia_matrix(
         ρA=fρA,
-        ρIy=fρIy,
-        ρIz=fρIz
+        ρI2=fρI2,
+        ρI3=fρI3
         )
 
     # Fuselage beams
@@ -2910,7 +3022,7 @@ function create_BWB(;
     end
 
     # BCs for wing model (clamp + thrust)
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=fus,
         node=1,
@@ -2940,7 +3052,7 @@ function create_BWB(;
     rightWingModel = create_Model(
         name="rightWingModel",
         beams=[fus,wing],
-        BCs=[clamp,wingThrust],
+        BCs=[clampBC,wingThrust],
         v_A=[0; airspeed; 0],
         gravityVector=[0; 0; -g],
         atmosphere=atmosphere,
@@ -3049,9 +3161,9 @@ function create_HealyBaselineFFWT(;
     G = 76e9
     ρ = 8e3
     A = b*h
-    Iy = b*h^3/12
-    Iz = h*b^3/12
-    J = Iy+Iz
+    I2 = b*h^3/12
+    I3 = h*b^3/12
+    J = I2+I3
 
     # Stiffness correction factors (assumed)
     KOOP = 1.115
@@ -3059,26 +3171,26 @@ function create_HealyBaselineFFWT(;
     KT = 0.070
 
     # Central spar stiffness matrix
-    S1 = isotropic_stiffness_matrix(
+    Sa = isotropic_stiffness_matrix(
         EA=E*A,
         GJ=G*J*KT,
-        EIy=E*Iy*KOOP,
-        EIz=E*Iz*KIP,
+        EI2=E*I2*KOOP,
+        EI3=E*I3*KIP,
         ∞=1e8
         )
 
     # Wingtip stiffness matrix (assume 50% of central spar's stiffness)
-    S2 = 0.5*S1
+    Sb = 0.5*Sa
 
     # Central spar inertia matrix
-    I1 = inertia_matrix(
+    Ia = inertia_matrix(
         ρA=ρ*A,
-        ρIy=ρ*Iy,
-        ρIz=ρ*Iz
+        ρI2=ρ*I2,
+        ρI3=ρ*I3
         )
 
     # Wingtip baseline inertia matrix (assume 10% of central spar's mass per unit length)
-    I2 = inertia_matrix(
+    Ib = inertia_matrix(
         ρA=0.1*ρ*A
         )
 
@@ -3113,8 +3225,8 @@ function create_HealyBaselineFFWT(;
         nElements=nElem,
         normalizedNodalPositions=normalizedNodalPositions,
         p0=transform_to_WM([0; 0; pitchAngle],from=:E321),
-        S=vcat(fill(S1,nElementsInner),fill(S2,nElementsFFWT)),
-        I=vcat(fill(I1,nElementsInner),fill(I2,nElementsFFWT)),
+        S=vcat(fill(Sa,nElementsInner),fill(Sb,nElementsFFWT)),
+        I=vcat(fill(Ia,nElementsInner),fill(Ib,nElementsFFWT)),
         hingedNodes=hingedNodes,
         hingedNodesDoF=hingedNodesDoF,
         surface=surf
@@ -3124,17 +3236,17 @@ function create_HealyBaselineFFWT(;
     m_PI = 1e-3*[75; 75; 75; 75; 75; 56; 167]
     x1_PI = 1e-3*[70; 210; 350; 490; 630; 767; 887]
     x2_PI = -1e-3*[21; 21; 21; 21; 21; 17; 22]
-    Ixx_PI = 1e-6*[73; 73; 73; 73; 73; 32; 122]
-    Iyy_PI = 1e-6*[82; 82; 82; 82; 82; 26; 942]
-    Izz_PI = 1e-6*[151; 151; 151; 151; 151; 56; 1057]
-    for (m,x1,x2,Ixx,Iyy,Izz) in zip(m_PI,x1_PI,x2_PI,Ixx_PI,Iyy_PI,Izz_PI)
+    I11_PI = 1e-6*[73; 73; 73; 73; 73; 32; 122]
+    I22_PI = 1e-6*[82; 82; 82; 82; 82; 26; 942]
+    I33_PI = 1e-6*[151; 151; 151; 151; 151; 56; 1057]
+    for (m,x1,x2,I11,I22,I33) in zip(m_PI,x1_PI,x2_PI,I11_PI,I22_PI,I33_PI)
         elem = findfirst(x -> x > x1, normalizedNodalPositions * L) - 1
         pointInertia = create_PointInertia(
             η=[x1 - normalizedNodalPositions[elem] * L, x2, 0],
             mass=m,
-            Ixx=Ixx,
-            Iyy=Iyy,
-            Izz=Izz
+            I11=I11,
+            I22=I22,
+            I33=I33
             )
         add_point_inertia_to_beam!(beam=beam,pointInertia=pointInertia,elementID=elem)
     end      
@@ -3162,7 +3274,7 @@ function create_HealyBaselineFFWT(;
     end
 
     # BCs
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=beam,
         node=1,
@@ -3173,7 +3285,7 @@ function create_HealyBaselineFFWT(;
     HealyBaselineFFWT = create_Model(
         name="HealyBaselineFFWT",
         beams=[beam],
-        BCs=[clamp],
+        BCs=[clampBC],
         v_A=t->[0; airspeed(t); 0],
         gravityVector=[0; 0; -g],
         hingeAxisConstraints=hingeAxisConstraints,
@@ -3301,9 +3413,9 @@ function create_HealySideslipFFWT(;
     G = 27e9
     ρ = 2.7e3
     A = b*h
-    Iy = b*h^3/12
-    Iz = h*b^3/12
-    J = Iy+Iz
+    I2 = b*h^3/12
+    I3 = h*b^3/12
+    J = I2+I3
 
     # Stiffness correction factors
     KOOP = 1.15
@@ -3311,40 +3423,40 @@ function create_HealySideslipFFWT(;
     KT = 0.2
 
     # Baseline stiffness matrix
-    S1 = isotropic_stiffness_matrix(
+    Sa = isotropic_stiffness_matrix(
         EA=E*A,
         GJ=G*J*KT,
-        EIy=E*Iy*KOOP,
-        EIz=E*Iz*KIP,
+        EI2=E*I2*KOOP,
+        EI3=E*I3*KIP,
         ∞=1e8
         )
 
     # Wingtip baseline stiffness matrix (assume 50% of central spar's stiffness)
-    S2 = 0.5*S1
+    Sb = 0.5*Sa
 
     # Central spar inertia matrix
-    I1 = inertia_matrix(
+    Ia = inertia_matrix(
         ρA=ρ*A,
-        ρIy=ρ*Iy,
-        ρIz=ρ*Iz
+        ρI2=ρ*I2,
+        ρI3=ρ*I3
         )
 
     # Wingtip baseline inertia matrix (assume 10% of central spar's inertia)
-    I2 = inertia_matrix(
+    Ib = inertia_matrix(
         ρA=0.1*ρ*A,
-        ρIy=0.1*ρ*Iy,
-        ρIz=0.1*ρ*Iz
+        ρI2=0.1*ρ*I2,
+        ρI3=0.1*ρ*I3
         )
 
     # Array of sectional stiffness matrices
     S = wingtipConfiguration == :removed ? 
-        fill(S1,nElementsInner) : 
-        vcat(fill(S1,nElementsInner), fill(S2,nElementsFFWT))
+        fill(Sa,nElementsInner) : 
+        vcat(fill(Sa,nElementsInner), fill(Sb,nElementsFFWT))
 
     # Array of sectional inertia matrices
     I = wingtipConfiguration == :removed ? 
-        fill(I1,nElementsInner) : 
-        vcat(fill(I1,nElementsInner), fill(I2,nElementsFFWT))
+        fill(Ia,nElementsInner) : 
+        vcat(fill(Ia,nElementsInner), fill(Ib,nElementsFFWT))
 
     # Twist angle distribution over wingspan (given in Fig. 7.32)
     φ_of_x1 = wingtipConfiguration == :free ? 
@@ -3400,17 +3512,17 @@ function create_HealySideslipFFWT(;
     m_PI = 1e-3*[20.3; 29.6; 29.6; 23.0; 61.0]
     x1_PI = 1e-3*[17; 155; 255; 328; 424]
     x2_PI = 1e-3*[-12.3; -12.3; -12.3; -12.4; -13.9]
-    Ixx_PI = 1e-6*[9.1; 13.4; 13.4; 6.5; 18.9]
-    Iyy_PI = 1e-6*[8.4; 24.8; 24.8; 2.8; 116]
-    Izz_PI = Ixx_PI + Iyy_PI
-    for (m,x1,x2,Ixx,Iyy,Izz) in zip(m_PI,x1_PI,x2_PI,Ixx_PI,Iyy_PI,Izz_PI)
+    I11_PI = 1e-6*[9.1; 13.4; 13.4; 6.5; 18.9]
+    I22_PI = 1e-6*[8.4; 24.8; 24.8; 2.8; 116]
+    I33_PI = I11_PI + I22_PI
+    for (m,x1,x2,I11,I22,I33) in zip(m_PI,x1_PI,x2_PI,I11_PI,I22_PI,I33_PI)
         elem = findfirst(x -> x > x1, normalizedNodalPositions * L) - 1
         pointInertia = create_PointInertia(
             η=[x1 - normalizedNodalPositions[elem] * L, x2, 0],
             mass=m,
-            Ixx=Ixx,
-            Iyy=Iyy,
-            Izz=Izz
+            I11=I11,
+            I22=I22,
+            I33=I33
             )
         add_point_inertia_to_beam!(beam=beam,pointInertia=pointInertia,elementID=elem)
     end
@@ -3438,7 +3550,7 @@ function create_HealySideslipFFWT(;
     end
 
     # BCs
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=beam,
         node=1,
@@ -3452,7 +3564,7 @@ function create_HealySideslipFFWT(;
     HealySideslipFFWT = create_Model(
         name="HealySideslipFFWT",
         beams=[beam],
-        BCs=[clamp],
+        BCs=[clampBC],
         gravityVector=[0; 0; -g],
         v_A=v_A,
         hingeAxisConstraints=hingeAxisConstraints,
@@ -3599,100 +3711,100 @@ function create_HealyLCOFFWT(;
     hingeNode = nElementsInner + nElementsOuter + 1
 
     # Inner spar geometric and material properties
-    b1 = 30e-3
-    h1 = 5e-3
-    E1 = 193e9
-    G1 = 76e9
-    ρ1 = 8e3
-    A1 = b1*h1
-    Iy1 = b1*h1^3/12
-    Iz1 = h1*b1^3/12
-    J1 = Iy1+Iz1
+    ba = 30e-3
+    ha = 5e-3
+    Ea = 193e9
+    Ga = 76e9
+    ρa = 8e3
+    Aa = ba*ha
+    I2a = ba*ha^3/12
+    I3a = ha*ba^3/12
+    Ja = I2a+I3a
 
     # Stiffness correction factors for inner spar
-    KOOP1 = 1.1
-    KIP1 = 1.1
-    KT1 = 0.17
+    KOOPa = 1.1
+    KIPa = 1.1
+    KTa = 0.17
 
     # Outer spar geometric and material properties
-    b2 = 19.3e-3
-    h2 = 13.3e-3
-    E2 = 1.65e9
-    G2 = 0.7e9
-    ρ2 = 3.3e3
-    A2 = b2*h2
-    Iy2 = b2*h2^3/12
-    Iz2 = h2*b2^3/12
-    J2 = Iy2+Iz2
+    bb = 19.3e-3
+    hb = 13.3e-3
+    Eb = 1.65e9
+    Gb = 0.7e9
+    ρb = 3.3e3
+    Ab = bb*hb
+    I2b = bb*hb^3/12
+    I3b = hb*bb^3/12
+    Jb = I2b+I3b
 
     # Stiffness correction factors for outer spar
-    KOOP2 = 2
-    KIP2 = 2
-    KT2 = 0.5
+    KOOPb = 2
+    KIPb = 2
+    KTb = 0.5
 
     # Inner spar stiffness matrix
-    S1 = isotropic_stiffness_matrix(
-        EA=E1*A1,
-        GJ=G1*J1*KT1,
-        EIy=E1*Iy1*KOOP1,
-        EIz=E1*Iz1*KIP1,
+    Sa = isotropic_stiffness_matrix(
+        EA=Ea*Aa,
+        GJ=Ga*Ja*KTa,
+        EI2=Ea*I2a*KOOPa,
+        EI3=Ea*I3a*KIPa,
         ∞=1e8
         )
 
     # Outer spar stiffness matrix
-    S2 = isotropic_stiffness_matrix(
-        EA=E2*A2,
-        GJ=G2*J2*KT2,
-        EIy=E2*Iy2*KOOP2,
-        EIz=E2*Iz2*KIP2,
+    Sb = isotropic_stiffness_matrix(
+        EA=Eb*Ab,
+        GJ=Gb*Jb*KTb,
+        EI2=Eb*I2b*KOOPb,
+        EI3=Eb*I3b*KIPb,
         ∞=1e8
         )
 
     # Wingtip stiffness matrix (assume fraction of inner spar)
-    S3 = 0.5*S1
+    Sc = 0.5*Sa
 
     # Inner spar inertia matrix
-    I1 = inertia_matrix(
-        ρA=ρ1*A1,
-        ρIy=ρ1*Iy1,
-        ρIz=ρ1*Iz1
+    Ia = inertia_matrix(
+        ρA=ρa*Aa,
+        ρI2=ρa*I2a,
+        ρI3=ρa*I3a
         )
 
     # Outer spar inertia matrix
-    I2 = inertia_matrix(
-        ρA=ρ2*A2,
-        ρIy=ρ2*Iy2,
-        ρIz=ρ2*Iz2
+    Ib = inertia_matrix(
+        ρA=ρb*Ab,
+        ρI2=ρb*I2b,
+        ρI3=ρb*I3b
         )
 
     # Baseline wingtip inertia matrix (assume small fraction of inner spar)
     γ = 0.1
-    I3 = inertia_matrix(
-        ρA=γ*ρ1*A1,
-        ρIy=γ*ρ1*Iy1,
-        ρIz=γ*ρ1*Iz1,
+    Ic = inertia_matrix(
+        ρA=γ*ρa*Aa,
+        ρI2=γ*ρa*I2a,
+        ρI3=γ*ρa*I3a,
         )
 
     # Array of sectional stiffness and inertia matrices
     S = wingtipRemoved ? 
         vcat(
-            fill(S1,nElementsInner),
-            fill(S2,nElementsOuter)
+            fill(Sa,nElementsInner),
+            fill(Sb,nElementsOuter)
             ) : 
         vcat(
-            fill(S1,nElementsInner),
-            fill(S2,nElementsOuter),
-            fill(S3,nElementsFFWT)
+            fill(Sa,nElementsInner),
+            fill(Sb,nElementsOuter),
+            fill(Sc,nElementsFFWT)
             )
     I = wingtipRemoved ? 
         vcat(
-            fill(I1,nElementsInner),
-            fill(I2,nElementsOuter)
+            fill(Ia,nElementsInner),
+            fill(Ib,nElementsOuter)
             ) : 
         vcat(
-            fill(I1,nElementsInner),
-            fill(I2,nElementsOuter),
-            fill(I3,nElementsFFWT)
+            fill(Ia,nElementsInner),
+            fill(Ib,nElementsOuter),
+            fill(Ic,nElementsFFWT)
             )
 
     # Aerodynamic surface
@@ -3741,38 +3853,38 @@ function create_HealyLCOFFWT(;
     mInner = 142e-3*ones(8)
     x1Inner = 1e-3 * (LinRange(87.5,822.5,8) .- 35)
     x2Inner = -30.5e-3*ones(8)
-    IxxInner = 171e-6*ones(8)
-    IyyInner = 85e-6*ones(8)
+    I11Inner = 171e-6*ones(8)
+    I22Inner = 85e-6*ones(8)
 
     # Outer (hinge) pannel point inertia
     mOuter = 353e-3
     x1Outer = 1e-3 * (952 - 35)
     x2Outer = -23.2e-3
-    IxxOuter = 269e-6
-    IyyOuter = 355e-6
+    I11Outer = 269e-6
+    I22Outer = 355e-6
 
     # Wingtip point inertias
     mFWT = wingtipTab ? 563e-3 : 520e-3
     x1FWT = wingtipTab ? 1e-3 * (1159.6 - 35) : 1e-3 * (1179.9 - 35)
     x2FWT = wingtipTab ? -47.5e-3 : -23.8e-3
-    IxxFWT = wingtipTab ? 615e-6 : 680e-6
-    IyyFWT = wingtipTab ? 2162e-6 : 3858e-6
+    I11FWT = wingtipTab ? 615e-6 : 680e-6
+    I22FWT = wingtipTab ? 2162e-6 : 3858e-6
 
     # Point inertias on wing (see Table 5.2 of Healy's thesis)
     m_PI   = wingtipRemoved ? vcat(mInner, mOuter) : vcat(mInner, mOuter, mFWT)
     x1_PI  = wingtipRemoved ? vcat(x1Inner, x1Outer) : vcat(x1Inner, x1Outer, x1FWT)
     x2_PI  = wingtipRemoved ? vcat(x2Inner, x2Outer) : vcat(x2Inner, x2Outer, x2FWT)
-    Ixx_PI = wingtipRemoved ? vcat(IxxInner, IxxOuter) : vcat(IxxInner, IxxOuter, IxxFWT)
-    Iyy_PI = wingtipRemoved ? vcat(IyyInner, IyyOuter) : vcat(IyyInner, IyyOuter, IyyFWT)
-    Izz_PI = Ixx_PI + Iyy_PI
-    for (m,x1,x2,Ixx,Iyy,Izz) in zip(m_PI,x1_PI,x2_PI,Ixx_PI,Iyy_PI,Izz_PI)
+    I11_PI = wingtipRemoved ? vcat(I11Inner, I11Outer) : vcat(I11Inner, I11Outer, I11FWT)
+    I22_PI = wingtipRemoved ? vcat(I22Inner, I22Outer) : vcat(I22Inner, I22Outer, I22FWT)
+    I33_PI = I11_PI + I22_PI
+    for (m,x1,x2,I11,I22,I33) in zip(m_PI,x1_PI,x2_PI,I11_PI,I22_PI,I33_PI)
         elem = findfirst(x -> x > x1, normalizedNodalPositions * L) - 1
         pointInertia = create_PointInertia(
             η=[x1 - normalizedNodalPositions[elem] * L, x2, 0],
             mass=m,
-            Ixx=Ixx,
-            Iyy=Iyy,
-            Izz=Izz
+            I11=I11,
+            I22=I22,
+            I33=I33
             )
         add_point_inertia_to_beam!(beam=beam,pointInertia=pointInertia,elementID=elem)
     end
@@ -3800,7 +3912,7 @@ function create_HealyLCOFFWT(;
     end
 
     # BCs
-    clamp = create_BC(
+    clampBC = create_BC(
         name="clamp",
         beam=beam,
         node=1,
@@ -3814,7 +3926,7 @@ function create_HealyLCOFFWT(;
     HealyLCOFFWT = create_Model(
         name="HealyLCOFFWT",
         beams=[beam],
-        BCs=[clamp],
+        BCs=[clampBC],
         gravityVector=[0, 0, -g],
         v_A=v_A,
         hingeAxisConstraints=hingeAxisConstraints,
