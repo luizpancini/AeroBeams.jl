@@ -102,3 +102,11 @@ writedlm("test/newTestDataGenerators/steadyAeroelastic/sweptPazySteadySweepRange
 include("../examples/steadyAeroelastic/sweptWingsLiftDistribution.jl")
 mkpath(string(pwd(),"/test/newTestDataGenerators/steadyAeroelastic/sweptWingsLiftDistribution"))
 writedlm("test/newTestDataGenerators/steadyAeroelastic/sweptWingsLiftDistribution/cn.txt", test_data_matrix(cn))
+
+# Steady analysis of the aileron reversal of a straight wing with ailerons of different spans
+include("../examples/steadyAeroelastic/straightWingAileronReversal.jl")
+mkpath(string(pwd(),"/test/newTestDataGenerators/steadyAeroelastic/straightWingAileronReversal"))
+writedlm("test/newTestDataGenerators/steadyAeroelastic/straightWingAileronReversal/rollMoment.txt", test_data_matrix(rollMoment))
+writedlm("test/newTestDataGenerators/steadyAeroelastic/straightWingAileronReversal/rollRate.txt", test_data_matrix(rollRate))
+writedlm("test/newTestDataGenerators/steadyAeroelastic/straightWingAileronReversal/rollTimeConstant.txt", test_data_matrix(rollTimeConstant))
+writedlm("test/newTestDataGenerators/steadyAeroelastic/straightWingAileronReversal/reversalSpeeds.txt", test_data_matrix(reversalSpeeds))

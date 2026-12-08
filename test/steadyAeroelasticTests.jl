@@ -104,3 +104,13 @@ end
     include_example("examples/steadyAeroelastic/sweptWingsLiftDistribution.jl")
     @test matches_test_data(cn, "steadyAeroelastic/sweptWingsLiftDistribution", "cn.txt")
 end
+
+@testset "Steady analysis of the aileron reversal of a straight wing with ailerons of different spans" begin
+    include_example("examples/steadyAeroelastic/straightWingAileronReversal.jl")
+    @test matches_test_data(rollMoment, "steadyAeroelastic/straightWingAileronReversal", "rollMoment.txt")
+    @test matches_test_data(rollRate, "steadyAeroelastic/straightWingAileronReversal", "rollRate.txt")
+    @test matches_test_data(rollTimeConstant, "steadyAeroelastic/straightWingAileronReversal", "rollTimeConstant.txt")
+    @test matches_test_data(reversalSpeeds, "steadyAeroelastic/straightWingAileronReversal", "reversalSpeeds.txt")
+    @test maximum(abs.(reversalSpeeds./reversalSpeedsRef .- 1)) < 1e-2
+    @test maximum([ϵM; ϵp]) < 5e-2
+end
