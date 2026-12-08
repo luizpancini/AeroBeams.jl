@@ -101,16 +101,16 @@ AeroBeams.eval(quote
         file = Pazy_data_file(:inertia, Λ, mesh; withWingtipRod=false)
         d, h = readdlm(file, ','; header=true)
         c(name) = Float64.(d[:, findfirst(==(name), vec(h))])
-        I = inertia_matrices_from_Nastran_data(Λ=Λ,nElem=nElem,L=L,nodalPositions=nodalPositions,m=c("m"),m_x=c("dx"),m_y=c("dy"),m_z=c("dz"),Ixx=c("Ixx"),Iyy=c("Iyy"),Izz=c("Izz"),Ixy=c("Ixy"),Ixz=c("Ixz"),Iyz=c("Iyz"))
+        I = inertia_matrices_from_Nastran_data(Λ=Λ,nElem=nElem,L=L,nodalPositions=nodalPositions,m=c("m"),m_x=c("dx"),m_y=c("dy"),m_z=c("dz"),I11=c("Ixx"),I22=c("Iyy"),I33=c("Izz"),I12=c("Ixy"),I13=c("Ixz"),I23=c("Iyz"))
         # Element data
         data, header = readdlm(joinpath($studyDir,"S$(round(Int,rad2deg(Λ)))_norod_inertia_matrices_$(mesh)mesh_elements.csv"), ','; header=true)
         column(name) = Float64.(data[:, findfirst(==(name), vec(header))])
         @assert size(data,1) == nElem
         R = [ sin(Λ) cos(Λ) 0; -cos(Λ) sin(Λ) 0; 0 0 1]
         m,dx,dy,dz = column("m"),column("dx"),column("dy"),column("dz")
-        Ixx,Iyy,Izz,Ixy,Ixz,Iyz = column("Ixx"),column("Iyy"),column("Izz"),column("Ixy"),column("Ixz"),column("Iyz")
+        I11,I22,I33,I12,I13,I23 = column("Ixx"),column("Iyy"),column("Izz"),column("Ixy"),column("Ixz"),column("Iyz")
         α = $lumpedWeight[]
-        return [α*I[k] + (1-α)*sectional_inertia_elem(m[k], R*[dx[k],dy[k],dz[k]], R*[Ixx[k] Ixy[k] Ixz[k]; Ixy[k] Iyy[k] Iyz[k]; Ixz[k] Iyz[k] Izz[k]]*R', L*(nodalPositions[k+1]-nodalPositions[k])) for k in 1:nElem]
+        return [α*I[k] + (1-α)*sectional_inertia_elem(m[k], R*[dx[k],dy[k],dz[k]], R*[I11[k] I12[k] I13[k]; I12[k] I22[k] I23[k]; I13[k] I23[k] I33[k]]*R', L*(nodalPositions[k+1]-nodalPositions[k])) for k in 1:nElem]
     end
 end)
 sets = [("element (consistent)", 0.0), ("blend α=1/4", 0.25), ("blend α=1/2", 0.5), ("blend α=3/4", 0.75), ("nodal (lumped)", 1.0)]

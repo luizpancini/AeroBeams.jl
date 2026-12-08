@@ -18,10 +18,11 @@ URange = vcat(10:10:60)
 s = 0:0.01:1
 
 # Load reference data (from AePW4 meetings)
-clalapha_Lambda0_aoa5_NastranTechnion = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/clalapha_Lambda0_aoa5_NastranTechnion.txt")
-clalapha_Lambda20_aoa5_NastranTechnion = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/clalapha_Lambda20_aoa5_NastranTechnion.txt")
-refData = case == 1 ? 
-          clalapha_Lambda0_aoa5_NastranTechnion : clalapha_Lambda20_aoa5_NastranTechnion
+# Columns: sweep angle [deg], root pitch [deg], airspeed [m/s], normalized span, cnα [1/rad]
+cnalpha_nastran, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/cnalpha_nastran.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+Λref = case == 1 ? 0 : 20
 ylim = case == 1 ? 
        7.5 : 
        6
@@ -41,8 +42,8 @@ for (i,U) in enumerate(URange)
     W = tip_loss_function_Pazy(:VLM_tan_fixed,θ,U,Λ)
     cnαVLMdef = 2π * W.(s)
     plot!(s, cnαVLMdef, c=colors[i], lw=2, label="\$U=$U\$ m/s")
-    j = Int(U/10)
-    scatter!(refData[2*j-1,:],refData[2*j,:], c=colors[i], ms=4, msw=0, label=false)
+    ref = select_ref(cnalpha_nastran, [1=>Λref, 2=>5, 3=>U], 4:5)
+    scatter!(ref[1,:], ref[2,:], c=colors[i], ms=4, msw=0, label=false)
 end
 # if case != 1
 #     plot!(legend=false)

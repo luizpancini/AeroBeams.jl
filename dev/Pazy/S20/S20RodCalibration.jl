@@ -5,17 +5,17 @@ using AeroBeams
 
 # Tip mass configurations, meshes and sweep angle [rad]
 configs = [:LE, :TE]
-meshes = [:nominal, :refined]
+meshes = [:refined]
 Λ = deg2rad(20)
 
 # Number of elements of the wingtip rod beam (without the extension to the FPS weights), number of modes of the beam model to pair, and eigensolver
 nElementsWingtipRod = 16
 nModes = 20
-nev = 80
+nev = 2*nModes
 
 # Nastran modes in the calibration for each configuration (the modes that the limits of the rigid parts of the rod affect, with a good pairing: the first torsion mode of the wing, the modes of the rod in the plane of the wing, and the modes of the wing and of the rod in out-of-plane bending and torsion that the rod affects) and their weights (the first mode of the rod in the plane is the one that matters most to the flutter: mode 4 of the LE configuration, in which the FPS weights move in the plane, and mode 5 of the TE one, the first in-plane mode of the wing, coupled with the rod)
-calibratedModes = Dict(:LE => [3,4,7,9,11,12,13,14], :TE => [3,4,5,6,7,8,9,10,12,13])
-weights = Dict((:LE,4) => 6.0, (:TE,5) => 6.0)
+calibratedModes = vcat(1:15)
+weights = Dict((:LE,3) => 5, (:LE,4) => 5, (:TE,3) => 5, (:TE,5) => 5)
 
 # Starting values (the limits of the rigid parts are x-coordinates of the Nastran frame, in mm: those calibrated for the S10, relative to the leading edge of the tip section, at x = 189.74 mm, 8.3 to 81.2 mm in the plane of the wing and 13.8 to 68.1 mm out of it), their bounds, and the standard deviations of the weak prior and of the errors of the frequencies [mm, %]
 parameterNames = ["inPlane start [mm]", "inPlane end [mm]", "outOfPlane start [mm]", "outOfPlane end [mm]"]
@@ -64,7 +64,7 @@ end
 
 # Data of the rod for the parameters `p`, from the default data of `wingtip_rod_Pazy`
 function rod_data(config,p)
-    rod = AeroBeams.wingtip_rod_Pazy(Λ,config)
+    rod = AeroBeams.wingtip_rod_Pazy(Λ,config,:nominal)
     tied = (inPlane = (p[1]/1000 - xSpar, p[2]/1000 - xSpar), outOfPlane = (p[3]/1000 - xSpar, p[4]/1000 - xSpar))
     return merge(rod, (tied = tied,))
 end
@@ -80,18 +80,19 @@ function paired_modes(config,mesh,rod)
     wingElements = 1:nElemWing
     nExtensionElements = rod.hinge.bbLength > 0 ? 2 : 1
     rodElements = (nElemWing + 2 + (config == :LE ? nExtensionElements : 0)):(model.assemblyData.nElementsTotal - (config == :TE ? nExtensionElements : 0))
-    # Translations (in basis A) of the leading and trailing edge points of the wing and of the rod at the sampling points, for the beam and for the Nastran modes
-    beam_vector(m) = vcat([vcat([m.state[e].midpoint.u + cross(m.state[e].midpoint.p,[0,η,0]) for η in (referenceAxis*chord, (referenceAxis-1)*chord)]...) for e in wingElements]..., [m.state[e].midpoint.u for e in rodElements]...)
+    # Translations of the leading and trailing edge points of the wing and of the rod at the sampling points, for the beam (converted from basis A to the frame of the Nastran vectors: span, leading edge, vertical) and for the Nastran modes
+    toNastranBasis(w) = [w[3], w[2], -w[1]]
+    beam_vector(m) = vcat([vcat([toNastranBasis(m.state[e].midpoint.u + cross(m.state[e].midpoint.p,[0,η,0])) for η in (referenceAxis*chord, (referenceAxis-1)*chord)]...) for e in wingElements]..., [toNastranBasis(m.state[e].midpoint.u) for e in rodElements]...)
     function nastran_vector(mode)
         wing = wingShapesNastran[config][wingShapesNastran[config][:,1] .== mode, :]
         rodShape = rodShapesNastran[config][rodShapesNastran[config][:,1] .== mode, :]
         toBasisA(u) = [u[2], -u[1], u[3]]
         v = Float64[]
         for e in wingElements, columns in (3:5, 6:8)
-            append!(v, toBasisA([interpolate_data(midpoints[e][1],wing[:,2],wing[:,c]) for c in columns]))
+            append!(v, toBasisA([interpolate_data(midpoints[e][3],wing[:,2],wing[:,c]) for c in columns]))
         end
         for e in rodElements
-            x = referenceAxis*chord - midpoints[e][2] - tan(Λ)*midpoints[e][1]
+            x = referenceAxis*chord - midpoints[e][2] - tan(Λ)*midpoints[e][3]
             append!(v, toBasisA([interpolate_data(x,rodShape[:,2],rodShape[:,c]) for c in 3:5]))
         end
         return v
@@ -115,7 +116,7 @@ function residuals(p)
     r = Float64[]
     for config in configs, mesh in meshes
         freqs,_ = paired_modes(config,mesh,rod_data(config,p))
-        for mode in calibratedModes[config]
+        for mode in calibratedModes
             error = isnan(freqs[mode]) ? 20.0 : 100*log(freqs[mode]/modalFreqsNastran[config][mode])
             push!(r, get(weights,(config,mode),1.0) * error / frequencyStd)
         end
@@ -164,7 +165,7 @@ table = pretty_table(
     data;
     column_labels = ["Configuration and mesh", "Nastran mode", "AeroBeams [Hz]", "Nastran [Hz]", "Δ Nastran [%]", "MAC"],
     title         = "Modal Frequency Comparison with the Calibrated Wingtip Rod",
-    subtitle      = "Modes used in the calibration: " * join(["$config $(calibratedModes[config])" for config in configs], ", "),
+    subtitle      = "Modes used in the calibration: " * join(["$config $(calibratedModes)" for config in configs], ", "),
     formatters    = [
         (v, i, j) -> (j in (3, 4) && v isa Number) ? round(v, digits=2) : v,
         (v, i, j) -> (j == 5 && v isa Number) ? string(round(v, digits=2), " %") : v,

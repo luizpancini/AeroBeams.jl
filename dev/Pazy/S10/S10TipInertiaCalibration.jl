@@ -11,7 +11,7 @@ tipMassConfigs = [:LE, :TE]
 mesh = :refined
 
 # Number of modes to track
-nModes = 7
+nModes = 4
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
@@ -26,7 +26,7 @@ freqsOsc = Array{Matrix{Float64}}(undef,length(tipMassConfigs))
 for (i, tipMassConfig) in enumerate(tipMassConfigs)
     display("Solving for tipMassConfig = $tipMassConfig")
     # Model
-    model,_ = create_Pazy(aeroSolver=QuasiSteady(),sweepAngle=Λ,mesh=mesh,tipMassConfig=tipMassConfig,tipRodInertiaCorrection=true)
+    model,_ = create_Pazy(aeroSolver=QuasiSteady(),sweepAngle=Λ,mesh=mesh,tipMassConfig=tipMassConfig,tipRodInertiaCorrection=true,gravityVector=zeros(3))
     # Create and solve problem
     problem[i] = create_EigenProblem(model=model,eigenmethod=eigenmethod,nev=nev)
     solve!(problem[i])
@@ -39,15 +39,15 @@ for (i, tipMassConfig) in enumerate(tipMassConfigs)
 end
 
 # Load NASTRAN reference data (derived from https://doi.org/10.2514/1.J066240)
-nastranS10LEF = [4.35, 28.84, 37.83, 85.32, 103.27, 167.41, 182.49] # LE, flexible wingtip rod
-nastranS10TEF = [4.31, 27.05, 38.71, 84.81, 104.28, 170.09, 194.99] # TE, flexible wingtip rod
+nastranS10LEF = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/S10_LE_modal_frequencies_flextip.csv", ',')[[1,2,3,5],3]
+nastranS10TEF = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/S10_TE_modal_frequencies_flextip.csv", ',')[[1,2,3,5],3]
 
 # Compute relative differences [%]
 ϵ_gS10LE = 100*(freqsOsc[1] ./ nastranS10LEF .- 1)
 ϵ_gS10TE = 100*(freqsOsc[2] ./ nastranS10TEF .- 1)
 
 # Mode labels
-modeLabels = ["OOP1", "OOP2", "T1", "OOP3", "IP1", "T2", "OOP4"]
+modeLabels = ["OOP1", "OOP2", "T1", "OOP3"]
 
 # Pretty tables for modal frequency comparison
 dataS10LE = hcat(

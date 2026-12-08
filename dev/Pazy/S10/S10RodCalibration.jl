@@ -7,17 +7,17 @@ using AeroBeams
 
 # Tip mass configurations, meshes and sweep angle [rad]
 configs = [:LE, :TE]
-meshes = [:nominal, :refined]
+meshes = [:refined]
 Λ = deg2rad(10)
 
 # Number of elements of the wingtip rod beam (without the extension to the FPS weights), number of modes of the beam model to pair, and eigensolver
 nElementsWingtipRod = 16
 nModes = 20
-nev = 80
+nev = 2*nModes
 
 # Nastran modes in the calibration for each configuration (the first torsion mode of the wing, the modes of the rod in the plane of the wing, in which the FPS weights move against it, and the modes of the wing and of the rod in out-of-plane bending and torsion that are affected by them) and their weights (the first mode of the rod in the plane is the one that matters most to the flutter)
-calibratedModes = Dict(:LE => [3,4,5,6,9,11,12,13], :TE => [3,4,5,7,9,12])
-weights = Dict((:LE,4) => 6.0, (:TE,4) => 6.0)
+calibratedModes = vcat(1:15)
+weights = Dict((:LE,3) => 5, (:LE,4) => 5, (:TE,3) => 5, (:TE,4) => 5)
 
 # Starting values (the limits of the rigid parts are x-coordinates of the Nastran frame, in mm, x = 106.4 to 173.37 for both planes; the springs are the nominal ones, with factors of 1, whose logarithms are used), their bounds, and the standard deviations of the weak prior and of the errors of the frequencies [mm, log of the factors, %]
 parameterNames = ["inPlane start [mm]", "inPlane end [mm]", "outOfPlane start [mm]", "outOfPlane end [mm]", "ln kIP LE", "ln kOOP LE", "ln kIP TE", "ln kOOP TE"]
@@ -66,7 +66,7 @@ end
 
 # Data of the rod for the parameters `p`, from the default data of `wingtip_rod_Pazy`
 function rod_data(config,p)
-    rod = AeroBeams.wingtip_rod_Pazy(Λ,config)
+    rod = AeroBeams.wingtip_rod_Pazy(Λ,config,:nominal)
     tied = (inPlane = (p[1]/1000 - xSpar, p[2]/1000 - xSpar), outOfPlane = (p[3]/1000 - xSpar, p[4]/1000 - xSpar))
     kIP,kOOP = config == :LE ? exp.(p[5:6]) : exp.(p[7:8])
     return merge(rod, (tied = tied, hinge = merge(rod.hinge, (springFactors = (torsion = 1.0, inPlane = kIP, outOfPlane = kOOP),))))
@@ -78,22 +78,23 @@ function paired_modes(config,mesh,rod)
     problem = create_EigenProblem(model=model,eigenmethod=:krylovkit,nev=nev)
     solve!(problem)
     modeShapes = sort(filter(m -> m.frequency > 0, problem.eigensolution.modeShapes), by=m -> m.frequency)[1:nModes]
-    # Sampling points: midpoints of the elements of the wing and of the rod (relative to the clamp, in basis A), without the two elements at the hinge side, with the adapter and the FPS weights, beyond the end of the rod of the Nastran data
+    # Sampling points: midpoints of the elements of the wing and of the rod (relative to the clamp, in basis A: a3 along the span, unswept, a2 towards the leading edge and a1 vertical), without the two elements at the hinge side, with the adapter and the FPS weights, beyond the end of the rod of the Nastran data
     midpoints = [(model.assemblyData.r_n[n[1]] + model.assemblyData.r_n[n[2]])/2 for n in model.assemblyData.elementNodes]
     wingElements = 1:nElemWing
     rodElements = (nElemWing + 2 + (config == :LE ? 2 : 0)):(model.assemblyData.nElementsTotal - (config == :TE ? 2 : 0))
-    # Translations (in basis A) of the leading and trailing edge points of the wing and of the rod at the sampling points, for the beam and for the Nastran modes
-    beam_vector(m) = vcat([vcat([m.state[e].midpoint.u + cross(m.state[e].midpoint.p,[0,η,0]) for η in (referenceAxis*chord, (referenceAxis-1)*chord)]...) for e in wingElements]..., [m.state[e].midpoint.u for e in rodElements]...)
+    # Translations of the leading and trailing edge points of the wing and of the rod at the sampling points, for the beam (converted from basis A to the frame of the Nastran vectors: span, leading edge, vertical) and for the Nastran modes
+    toNastranBasis(w) = [w[3], w[2], -w[1]]
+    beam_vector(m) = vcat([vcat([toNastranBasis(m.state[e].midpoint.u + cross(m.state[e].midpoint.p,[0,η,0])) for η in (referenceAxis*chord, (referenceAxis-1)*chord)]...) for e in wingElements]..., [toNastranBasis(m.state[e].midpoint.u) for e in rodElements]...)
     function nastran_vector(mode)
         wing = wingShapesNastran[config][wingShapesNastran[config][:,1] .== mode, :]
         rodShape = rodShapesNastran[config][rodShapesNastran[config][:,1] .== mode, :]
         toBasisA(u) = [u[2], -u[1], u[3]]
         v = Float64[]
         for e in wingElements, columns in (3:5, 6:8)
-            append!(v, toBasisA([interpolate_data(midpoints[e][1],wing[:,2],wing[:,c]) for c in columns]))
+            append!(v, toBasisA([interpolate_data(midpoints[e][3],wing[:,2],wing[:,c]) for c in columns]))
         end
         for e in rodElements
-            x = referenceAxis*chord - midpoints[e][2] - tan(Λ)*midpoints[e][1]
+            x = referenceAxis*chord - midpoints[e][2] - tan(Λ)*midpoints[e][3]
             append!(v, toBasisA([interpolate_data(x,rodShape[:,2],rodShape[:,c]) for c in 3:5]))
         end
         return v
@@ -117,7 +118,7 @@ function residuals(p)
     r = Float64[]
     for config in configs, mesh in meshes
         freqs,_ = paired_modes(config,mesh,rod_data(config,p))
-        for mode in calibratedModes[config]
+        for mode in calibratedModes
             error = isnan(freqs[mode]) ? 20.0 : 100*log(freqs[mode]/modalFreqsNastran[config][mode])
             push!(r, get(weights,(config,mode),1.0) * error / frequencyStd)
         end
@@ -166,7 +167,7 @@ table = pretty_table(
     data;
     column_labels = ["Configuration and mesh", "Nastran mode", "AeroBeams [Hz]", "Nastran [Hz]", "Δ Nastran [%]", "MAC"],
     title         = "Modal Frequency Comparison with the Calibrated Wingtip Rod",
-    subtitle      = "Modes used in the calibration: " * join(["$config $(calibratedModes[config])" for config in configs], ", "),
+    subtitle      = "Modes used in the calibration: " * join(["$config $(calibratedModes)" for config in configs], ", "),
     formatters    = [
         (v, i, j) -> (j in (3, 4) && v isa Number) ? round(v, digits=2) : v,
         (v, i, j) -> (j == 5 && v isa Number) ? string(round(v, digits=2), " %") : v,

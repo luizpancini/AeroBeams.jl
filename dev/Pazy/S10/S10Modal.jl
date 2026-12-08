@@ -10,7 +10,7 @@ configs = [:baseline, :LE, :TE]
 meshes = [:nominal, :refined]
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = false
+beamWingtipRod = true
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
@@ -20,7 +20,7 @@ nModes = 15
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
-nev = 80
+nev = 2nModes
 
 # Initialize outputs
 cases = [(config,mesh) for config in configs for mesh in meshes]
@@ -44,11 +44,14 @@ end
 # Get oscillatory frequencies in Hz
 freqs = [[rads2Hz.(imag(λ)) for λ in eigensols[i].λ if imag(λ) > 0][1:nModes] for i in eachindex(eigensols)]
 
+# Mode shapes of the wing
+modeShapes = [eigensols[i].modeShapes[2:2:2*nModes] for i in eachindex(eigensols)]
+
 # Chord of the wing (along the chordwise direction of the Nastran frame) and normalized position of the reference axis
 _,_,chord,referenceAxis,_ = geometrical_properties_Pazy(Λ=Λ)
 
 # Classify the modes by their dominant displacement component, in the order of frequency. Wing modes: axial (A), in-plane bending (IP), out-of-plane bending (OOP) or torsion (T), the latter with the rotation weighted by half of the chord. Rod modes (R, only if the wingtip rod is modeled as a beam): those in which the energy of the wing (the same displacement components, summed over its elements) is less than a fraction `rodModeRatio` of that of the rod (summed over its elements, including that of the FPS weights), as the rod follows the motion of the tip of the wing in the wing modes, but with a larger energy
-rodModeRatio = 0.07
+rodModeRatio = 0.15
 function mode_types(modeShapes; nElemWing, nModes)
     names = ["A","IP","OOP","T","R"]
     counts = zeros(Int,5)
@@ -64,7 +67,7 @@ function mode_types(modeShapes; nElemWing, nModes)
             i = sum(wingEnergies) < rodModeRatio*sum(energies(rodElements)) ? 5 : i
         end
         counts[i] += 1
-        push!(types, string(names[i], "-", counts[i]))
+        push!(types, string(names[i], counts[i]))
     end
     return types
 end
@@ -151,7 +154,8 @@ for (i,(config,_)) in enumerate(cases)
     midpoints,wingElements,rodElements = sampling_elements(models[i],nElemWing[i],config)
     positiveModes = sort(filter(m -> m.frequency > 0, eigensols[i].modeShapes), by=m -> m.frequency)[1:nModes]
     beamVectors = [beam_mode_vector(m,wingElements,rodElements) for m in positiveModes]
-    nastranVectors = [nastran_mode_vector(config,mode,midpoints,wingElements,rodElements) for mode in 1:nModes]
+    nNastranModes = length(modalFreqsNastran[config])
+    nastranVectors = [nastran_mode_vector(config,mode,midpoints,wingElements,rodElements) for mode in 1:nNastranModes]
     MAC = [mac(a,b) for a in beamVectors, b in nastranVectors]
     nastranMode[i] = pair_modes(MAC)
     macPairs[i] = [MAC[k,nastranMode[i][k]] for k in 1:nModes]
@@ -194,6 +198,16 @@ colors = cgrad(:rainbow, nModes, categorical=true)
 for (i,(config,mesh)) in enumerate(cases)
     modesPlot = plot_mode_shapes(problem[i],scale=1,nModes=nModes,modeLabels=modeTypes[i],modalColorScheme=colors,view=(45,15),plotAxes=false,legendPos=(0.7,0.95),save=true,savePath=string(relPath,"/S10$(rodModel)Modal_",config,"_",mesh,".pdf"))
     display(modesPlot)
+end
+
+# Animation for each mode shape with refined mesh
+for (i,(config,mesh)) in enumerate(cases)
+    mesh == :refined || continue
+    title = String(config) * " configuration, " * String(mesh) * " mesh "
+    for mode in 1:nModes
+        modeAnim = plot_mode_shapes_animation(problem[i],modeShapes=modeShapes[i][mode:mode],modeNumbers=[mode],modalColorScheme=[colors[mode]],nFramesPerCycle=21,fps=24,scale=1,view=(45,15),legendPos=:top,plotSteady=false,plotBCs=false,plotAxes=false,displayProgress=false,save=true,savePath=string(relPath,"/S10$(config)$(rodModel)Modal_mode",mode,".gif"),title=title)
+        display(modeAnim)
+    end
 end
 
 println("Finished S10Modal.jl")

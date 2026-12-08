@@ -17,7 +17,7 @@ nModes = 4
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
-nev = mesh == :nominal ? 45 : 60
+nev = 2nModes
 
 # Initialize outputs
 problem = Array{EigenProblem}(undef,length(tipMasses))

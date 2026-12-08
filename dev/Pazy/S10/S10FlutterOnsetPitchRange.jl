@@ -83,15 +83,11 @@ for (c,config) in enumerate(tipMassConfigs)
     end
 end
 
-# Load reference data (experiments from Technion - https://zenodo.org/records/19114860)
-Uf_vs_aoa_LE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/Uf_vs_aoa_LE.txt")
-Uf_vs_aoa_TE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/Uf_vs_aoa_TE.txt")
-Uf_vs_tipdisp_LE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/Uf_vs_tipdisp_LE.txt")
-Uf_vs_tipdisp_TE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/Uf_vs_tipdisp_TE.txt")
-omegaf_vs_aoa_LE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/omegaf_vs_aoa_LE.txt")
-omegaf_vs_aoa_TE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/omegaf_vs_aoa_TE.txt")
-omegaf_vs_tipdisp_LE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/omegaf_vs_tipdisp_LE.txt")
-omegaf_vs_tipdisp_TE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/omegaf_vs_tipdisp_TE.txt")
+# Load reference data (https://zenodo.org/records/19114860)
+# Columns: root pitch [deg], normalized tip displacement [semispan], flutter speed [m/s], flutter frequency [Hz]
+flutterOnset_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/flutter_onset.csv", ','; header=true)
+onset_LE = Float64.(flutterOnset_ref[flutterOnset_ref[:,1] .== "LE", 2:end])
+onset_TE = Float64.(flutterOnset_ref[flutterOnset_ref[:,1] .== "TE", 2:end])
 
 ## Plots
 # Set paths
@@ -105,7 +101,7 @@ rodModel = beamWingtipRod ? "BeamRod" : "InertiaRod"
 # Plot configurations
 configColors = cgrad(:rainbow, length(tipMassConfigs), categorical=true)
 ts = 10
-fs = 10
+fs = 11
 lfs = 8
 lw = 2
 ms = 4
@@ -113,22 +109,22 @@ msw = 1
 gr()
 
 # Flutter onset speed vs. AoA
-plt1 = plot(ylabel="Flutter speed [m/s]", xlims=[0,10], ylims=[0,85], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:bottomleft)
+plt1 = plot(ylabel="Flutter speed [m/s]", xlims=[0,10], ylims=[30,80], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=(0.8,0.7))
 plot!([NaN], [NaN], lw=lw, c=:black, label="AeroBeams")
 plot!([NaN], [NaN], lw=lw, ls=:dash, c=:black, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:black, label="Exp.")
-plot!([NaN], [NaN], lw=lw, c=configColors[1], label="LE weight")
-plot!([NaN], [NaN], lw=lw, c=configColors[2], label="TE weight")
+plot!([NaN], [NaN], lw=lw, c=configColors[1], label="LE")
+plot!([NaN], [NaN], lw=lw, c=configColors[2], label="TE")
 for (c,config) in enumerate(tipMassConfigs)
     plot!(rad2deg.(θRange), flutterOnsetSpeed[c,:], c=configColors[c], lw=lw, label=false)
     if config == :LE
-        plot!(Uf_vs_aoa_LE[1,:], Uf_vs_aoa_LE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_LE[:,1], onset_LE[:,3], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     elseif config == :TE
-        plot!(Uf_vs_aoa_TE[1,:], Uf_vs_aoa_TE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_TE[:,1], onset_TE[:,3], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     end
 end
 
 # Flutter onset frequency vs. AoA
-plt2 = plot(xlabel="Root pitch angle [deg]", ylabel="Flutter frequency [Hz]", xlims=[0,10], ylims=[0,35], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs)
+plt2 = plot(xlabel="Root pitch angle [deg]", ylabel="Flutter frequency [Hz]", xlims=[0,10], ylims=[10,35], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs)
 plot!([NaN], [NaN], lw=lw, c=:black, label=false)
 plot!([NaN], [NaN], lw=lw, ls=:dash, c=:black, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:black, label=false)
 plot!([NaN], [NaN], lw=lw, c=configColors[1], label=false)
@@ -136,29 +132,29 @@ plot!([NaN], [NaN], lw=lw, c=configColors[2], label=false)
 for (c,config) in enumerate(tipMassConfigs)
     plot!(rad2deg.(θRange), rads2Hz.(flutterOnsetFreq[c,:]), c=configColors[c], lw=lw, label=false)
     if config == :LE
-        plot!(omegaf_vs_aoa_LE[1,:], omegaf_vs_aoa_LE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_LE[:,1], onset_LE[:,4], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     elseif config == :TE
-        plot!(omegaf_vs_aoa_TE[1,:], omegaf_vs_aoa_TE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_TE[:,1], onset_TE[:,4], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     end
 end
 
 # Flutter onset speed vs. normalized tip displacement
-plt3 = plot(ylabel="Flutter speed [m/s]", xlims=[0,40], ylims=[0,85], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:bottomleft)
+plt3 = plot(ylabel="Flutter speed [m/s]", xlims=[0,40], ylims=[30,80], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=false)
 plot!([NaN], [NaN], lw=lw, c=:black, label="AeroBeams")
 plot!([NaN], [NaN], lw=lw, ls=:dash, c=:black, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:black, label="Exp.")
-plot!([NaN], [NaN], lw=lw, c=configColors[1], label="LE weight")
-plot!([NaN], [NaN], lw=lw, c=configColors[2], label="TE weight")
+plot!([NaN], [NaN], lw=lw, c=configColors[1], label="LE")
+plot!([NaN], [NaN], lw=lw, c=configColors[2], label="TE")
 for (c,config) in enumerate(tipMassConfigs)
     plot!(flutterOnsetTipOOP[c,:]/L*100, flutterOnsetSpeed[c,:], c=configColors[c], lw=lw, label=false)
     if config == :LE
-        plot!(Uf_vs_tipdisp_LE[1,:]*100, Uf_vs_tipdisp_LE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_LE[:,2]*100, onset_LE[:,3], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     elseif config == :TE
-        plot!(Uf_vs_tipdisp_TE[1,:]*100, Uf_vs_tipdisp_TE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_TE[:,2]*100, onset_TE[:,3], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     end
 end
 
 # Flutter onset frequency vs. tip displacement
-plt4 = plot(xlabel="Normalized tip displacement [% semispan]", ylabel="Flutter frequency [Hz]", xlims=[0,40], ylims=[0,35], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs)
+plt4 = plot(xlabel="Normalized tip displacement [% semispan]", ylabel="Flutter frequency [Hz]", xlims=[0,50], ylims=[10,35], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs)
 plot!([NaN], [NaN], lw=lw, c=:black, label=false)
 plot!([NaN], [NaN], lw=lw, ls=:dash, c=:black, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:black, label=false)
 plot!([NaN], [NaN], lw=lw, c=configColors[1], label=false)
@@ -166,9 +162,9 @@ plot!([NaN], [NaN], lw=lw, c=configColors[2], label=false)
 for (c,config) in enumerate(tipMassConfigs)
     plot!(flutterOnsetTipOOP[c,:]/L*100, rads2Hz.(flutterOnsetFreq[c,:]), c=configColors[c], lw=lw, label=false)
     if config == :LE
-        plot!(omegaf_vs_tipdisp_LE[1,:]*100, omegaf_vs_tipdisp_LE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_LE[:,2]*100, onset_LE[:,4], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     elseif config == :TE
-        plot!(omegaf_vs_tipdisp_TE[1,:]*100, omegaf_vs_tipdisp_TE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_TE[:,2]*100, onset_TE[:,4], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     end
 end
 

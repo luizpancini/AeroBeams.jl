@@ -4,7 +4,7 @@ using AeroBeams
 meshes = [:nominal, :refined]
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = true
+beamWingtipRod = false
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
@@ -18,7 +18,7 @@ nModes = 4
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
-nev = 60
+nev = 2nModes
 
 # Initialize outputs
 problem = Array{EigenProblem}(undef,length(meshes))
@@ -29,7 +29,7 @@ freqsOsc = Array{Matrix{Float64}}(undef,length(meshes))
 for (i, mesh) in enumerate(meshes)
     display("Solving for mesh = $mesh")
     # Model
-    model,_ = create_Pazy(aeroSolver=QuasiSteady(),mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,μWing=μWing,μRod=μRod)
+    model,_ = create_Pazy(aeroSolver=QuasiSteady(),mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,μWing=μWing,μRod=μRod)
     # Create and solve problem
     problem[i] = create_EigenProblem(model=model,eigenmethod=eigenmethod,nev=nev)
     solve!(problem[i])
@@ -41,7 +41,7 @@ for (i, mesh) in enumerate(meshes)
     freqsOsc[i],_ = filter_tracked_modes(rads2Hz.(freqs); fmin=eps(), maxTracks=nModes)
 end
 
-# Load GVT reference data 
+# Load GVT reference data (Table 3 of https://doi.org/10.2514/1.J060621)
 GVT = [4.26, 28.50, 42.00, 81.50]
 
 # Compute relative differences [%]

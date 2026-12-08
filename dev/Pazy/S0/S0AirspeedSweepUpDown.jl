@@ -93,7 +93,7 @@ epsSG_f = Array{Float64}(undef,length(URange))
 # Sweep airspeed
 for (j,U) in enumerate(URange)
     # Model
-    flutterModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,pitchAngle=θ,airspeed=U,μWing=μWing,μRod=μRod)
+    flutterModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,pitchAngle=θ,airspeed=U,μWing=μWing,μRod=μRod)
     # Set initial guess solution as previously available one
     x0 = j == 1 ? zeros(0) : flutterProblem[j-1].systemArrays.x
     # Create and solve problem

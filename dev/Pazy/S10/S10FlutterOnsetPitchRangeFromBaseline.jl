@@ -77,10 +77,10 @@ for (c,m,η,I,elementIDs) in zip(1:length(tipMasses), tipMasses, ηtipMasses, ti
 end
 
 # Load reference data (experiments from Technion - https://zenodo.org/records/19114860)
-Uf_vs_aoa_LE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/Uf_vs_aoa_LE.txt")
-Uf_vs_aoa_TE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/Uf_vs_aoa_TE.txt")
-omegaf_vs_aoa_LE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/omegaf_vs_aoa_LE.txt")
-omegaf_vs_aoa_TE = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/omegaf_vs_aoa_TE.txt")
+# Columns: root pitch [deg], normalized tip displacement [semispan], flutter speed [m/s], flutter frequency [Hz]
+flutterOnset_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/flutter_onset.csv", ','; header=true)
+onset_LE = Float64.(flutterOnset_ref[flutterOnset_ref[:,1] .== "LE", 2:end])
+onset_TE = Float64.(flutterOnset_ref[flutterOnset_ref[:,1] .== "TE", 2:end])
 
 ## Plots
 # Set paths
@@ -110,9 +110,9 @@ plot!([NaN], [NaN], lw=lw, c=configColors[2], label="TE weight")
 for c in eachindex(tipMasses)
     plot!(rad2deg.(θRange), flutterOnsetSpeed[c,:], c=configColors[c], lw=lw, label=false)
     if c == 1
-        plot!(Uf_vs_aoa_LE[1,:], Uf_vs_aoa_LE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_LE[:,1], onset_LE[:,3], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     elseif c == 2
-        plot!(Uf_vs_aoa_TE[1,:], Uf_vs_aoa_TE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_TE[:,1], onset_TE[:,3], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     end
 end
 
@@ -125,9 +125,9 @@ plot!([NaN], [NaN], lw=lw, c=configColors[2], label=false)
 for c in eachindex(tipMasses)
     plot!(rad2deg.(θRange), rads2Hz.(flutterOnsetFreq[c,:]), c=configColors[c], lw=lw, label=false)
     if c == 1
-        plot!(omegaf_vs_aoa_LE[1,:], omegaf_vs_aoa_LE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_LE[:,1], onset_LE[:,4], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     elseif c == 2
-        plot!(omegaf_vs_aoa_TE[1,:], omegaf_vs_aoa_TE[2,:], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
+        plot!(onset_TE[:,1], onset_TE[:,4], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     end
 end
 

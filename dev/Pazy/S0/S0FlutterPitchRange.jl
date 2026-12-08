@@ -17,7 +17,7 @@ nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
 μWing = 5e-6
-μRod = 5e-5
+μRod = 3e-5
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -47,7 +47,7 @@ for (i,θ) in enumerate(θRange)
         # Display progress
         println("Solving for θ = $(round(rad2deg(θ),digits=1)) deg, U = $U m/s")
         # Model
-        model,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,pitchAngle=θ,airspeed=U,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,μWing=μWing,μRod=μRod)
+        model,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,pitchAngle=θ,airspeed=U,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,μWing=μWing,μRod=μRod)
         # Create and solve problem
         problem = create_EigenProblem(model=model,eigenmethod=eigenmethod,nev=nev,x0=x0)
         solve!(problem)
@@ -85,11 +85,11 @@ msw = 1
 gr()
 
 # V-g-f
-plt_Vf = plot(ylabel="Frequency [Hz]", xlims=[0,URange[end]], ylims=[0,45], xticks=vcat(0:10:URange[end]), tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=(0.125,0.5), right_margin=5mm)
+plt_Vf = plot(ylabel="Frequency [Hz]", xlims=[0,URange[end]], ylims=[0,45], xticks=vcat(0:10:URange[end]), tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=(0.125,0.5))
 for (i,θ) in enumerate(θRange)
     plot!(plt_Vf, [NaN], [NaN], c=:black, alpha=0.1+0.9*i/length(θRange), lw=lw, label="\$\\theta=$(round(rad2deg(θ),digits=1))^\\circ\$")
 end
-plt_Vg = plot(xlabel="Airspeed [m/s]", ylabel="Damping Ratio", xlims=[0,URange[end]], ylims=[-0.1,0.05], xticks=vcat(0:10:URange[end]), tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=(0.125,0.97), right_margin=5mm)
+plt_Vg = plot(xlabel="Airspeed [m/s]", ylabel="Damping Ratio", xlims=[0,URange[end]], ylims=[-0.1,0.05], xticks=vcat(0:10:URange[end]), tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=(0.125,0.97))
 plot!(plt_Vg, URange, zeros(length(URange)), c=:black, lw=lw, ls=:dash, label=false)
 for (i,θ) in enumerate(θRange)
     for mode in axes(freqsOsc[i],1)

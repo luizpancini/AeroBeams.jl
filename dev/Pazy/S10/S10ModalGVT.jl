@@ -10,7 +10,7 @@ tipMassConfigs = [:baseline, :LE, :TE]
 mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = true
+beamWingtipRod = false
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
@@ -24,12 +24,13 @@ nModes = 8
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
-nev = mesh == :nominal ? 45 : 60
+nev = 2nModes
 
 # Initialize outputs
 problem = Array{EigenProblem}(undef,length(tipMassConfigs))
 eigensols = Array{EigenSolution}(undef,length(tipMassConfigs))
 freqsOsc = Array{Matrix{Float64}}(undef,length(tipMassConfigs))
+modeShapesOsc = Array{Vector{ModeShape}}(undef,length(tipMassConfigs))
 
 # Loop tip mass configurations
 for (i, tipMassConfig) in enumerate(tipMassConfigs)
@@ -41,10 +42,10 @@ for (i, tipMassConfig) in enumerate(tipMassConfigs)
     solve!(problem[i])
     # Eigensolution
     eigensols[i] = problem[i].eigensolution
-    # Modal frequencies
-    freqs = imag.(eigensols[i].λ)
+    # First oscillatory modes in ascending order of frequency, discarding overdamped eigenvalues (|real| ≥ imag): these are not structural modes (e.g., the stiff eigenvalues of the Kelvin-Voigt damping states), and their round-off-dependent values otherwise contaminate the tracked modes. This is only a problem if nev >> 2nModes
+    modeShapesOsc[i] = filter(mode -> mode.frequency > eps() && abs(mode.damping) < mode.frequency, eigensols[i].modeShapes)[1:nModes]
     # Oscillatory frequencies in Hz
-    freqsOsc[i],_ = filter_tracked_modes(rads2Hz.(freqs); fmin=eps(), maxTracks=nModes)
+    freqsOsc[i] = reshape(rads2Hz.([mode.frequency for mode in modeShapesOsc[i]]), :, 1)
 end
 
 # Re-order modal frequencies for GVT comparison (with the wingtip rod modeled as a beam)
@@ -142,7 +143,7 @@ rodModel = beamWingtipRod ? "BeamRod" : "InertiaRod"
 # Plot mode shapes
 for (i,str) in enumerate(string.(tipMassConfigs))
     modeLabels = i == 1 ? modeLabelsBaseline : modeLabelsLETE
-    plt_swept_modeShapes = plot_mode_shapes(problem[i],nModes=nModes,view=(30,30),modeLabels=modeLabels,save=true,savePath=string(relPath,"/S10$(rodModel)ModalGVT_modeShapes_$(str).pdf"))
+    plt_swept_modeShapes = plot_mode_shapes(problem[i],modeShapes=modeShapesOsc[i],view=(30,30),modeLabels=modeLabels,save=true,savePath=string(relPath,"/S10$(rodModel)ModalGVT_modeShapes_$(str).pdf"))
     display(plt_swept_modeShapes)
 end
 

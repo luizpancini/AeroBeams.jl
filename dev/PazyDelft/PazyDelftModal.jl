@@ -14,7 +14,7 @@ nModes = 15
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
-nev = 80
+nev = 2nModes
 
 # Initialize outputs
 models = Vector{Model}(undef,length(meshes))

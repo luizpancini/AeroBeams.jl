@@ -20,10 +20,10 @@ noise = moving_average(noiseRaw, smoothingWindow)
 U = t -> Unom + noise[clamp(round(Int, t/Δt) + 1, 1, length(noise))]
 
 # Time integration method for the dynamic solver
-integrationMethod = GeneralizedAlpha(ρ∞=0.9)
+integrationMethod = GeneralizedAlpha(ρ∞=0.8)
 
-# Mesh (defines number of elements): :nominal or :refined
-mesh = :nominal
+# Mesh: :nominal or :refined
+mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
 beamWingtipRod = true
@@ -85,7 +85,7 @@ epsSG_f = Array{Float64}(undef,length(URange))
 # Sweep airspeed
 for (j,U) in enumerate(URange)
     # Model
-    flutterModel = first(create_Pazy(aeroSolver=aeroSolver,mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,pitchAngle=θ,airspeed=U,μWing=μWing,μRod=μRod))
+    flutterModel = first(create_Pazy(aeroSolver=aeroSolver,mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,pitchAngle=θ,airspeed=U,μWing=μWing,μRod=μRod))
     # Set initial guess solution as previously available one
     x0 = j == 1 ? zeros(0) : flutterProblem[j-1].systemArrays.x
     # Create and solve problem
@@ -250,8 +250,8 @@ saveFigs && savefig(string(absPath,"/S0$(rodModel)ConstantAirspeed_",idString,"_
 iPSD = findall(ti -> tPSDStart <= ti <= tPSDEnd, t)
 @assert length(iPSD) >= psdWindow "PSD time interval is too short for the chosen psdWindow"
 epsPSD = eps_SG[iPSD]*1e6 .- sum(eps_SG[iPSD]*1e6)/length(iPSD)
-f_psd, _, S_psd = spectrogram(t[iPSD], epsPSD; window=psdWindow, overlap=fftOverlap, db=false)
-psd_eps = 10 .* log10.(vec(sum(S_psd, dims=2)./size(S_psd,2)) .+ eps())
+f_psd, _, S_psd = spectrogram(t[iPSD], epsPSD; window=psdWindow, overlap=fftOverlap, average=true, db=true)
+psd_eps = vec(S_psd)
 fMask = 0 .< f_psd .<= 100
 iDominant = argmax(psd_eps[fMask])
 fDominant = f_psd[fMask][iDominant]

@@ -7,13 +7,13 @@ using AeroBeams
 tipMassConfigs = [:LE, :TE]
 
 # Root pitch angle range [rad]
-θRange = deg2rad.([0,3,7,10])
+θRange = deg2rad.([0,1,3,5,7,10])
 
 # Airspeed range [m/s]
 URange = vcat(0:1:90)
 
 # Mesh
-mesh = :nominal
+mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
 beamWingtipRod = true
@@ -23,17 +23,20 @@ nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
 μWing = 5e-6
-μRod = 5e-5
+μRod = 1e-4
 
 # Aerodynamic solver
 aeroSolver = Indicial()
+
+# Geometric properties
+nElem,L,chord,referenceAxis,nodalPositions = geometrical_properties_Pazy(Λ=Λ,mesh=mesh)
 
 # Number of modes to track
 nModes = 3
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = aeroSolver isa DynamicStallSolver ? :fulldecomp : :krylovkit
-nev = 50
+nev = 65
 
 # Geometric properties
 nElem,L,chord,referenceAxis,nodalPositions = geometrical_properties_Pazy(Λ=Λ,mesh=mesh)
@@ -69,9 +72,13 @@ for (c,config) in enumerate(tipMassConfigs)
         # Apply mode tracking
         freqs,damps,_ = mode_tracking(eigensols[c,i,:])
         # Get frequencies and dampings of oscillatory modes
-        freqsOsc[c,i],dampsOsc[c,i],_ = filter_tracked_modes(freqs,damps; fmin=Hz2rads(3.75), fmax=Hz2rads(50), maxTracks=nModes)
+        freqsOsc[c,i],dampsOsc[c,i],_ = filter_tracked_modes(freqs,damps; fmin=Hz2rads(3.5), fmax=Hz2rads(45), maxTracks=nModes, dropOutsideBounds=true)
     end
 end
+
+# Load reference data (https://doi.org/10.5281/zenodo.19114860)
+# Columns: root pitch [deg], dynamic pressure [Pa], mode number, frequency [Hz]
+freqs_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/aeroelastic_freqs.csv", ','; header=true)
 
 ## Plots
 # Set paths
@@ -84,9 +91,11 @@ rodModel = beamWingtipRod ? "BeamRod" : "InertiaRod"
 
 # Plot configurations
 modeColors = cgrad(:rainbow, nModes, categorical=true)
+θColors = cgrad(:rainbow, length(θRange), categorical=true)
+ρ = standard_atmosphere(0).ρ
 ts = 10
 fs = 14
-lfs = 8
+lfs = 10
 lw = 2
 ms = 4
 msw = 1
@@ -94,18 +103,28 @@ gr()
 
 # V-g-f
 for (c,config) in enumerate(tipMassConfigs)
-    plt_Vf = plot(ylabel="Frequency [Hz]", xlims=[0,URange[end]], ylims=[0,40], xticks=vcat(0:10:URange[end]), tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs)
-    plot!([NaN], [NaN], lw=lw, c=:black, label="AeroBeams")
+    plt_Vf = plot(ylabel="Frequency [Hz]", xlims=[0,URange[end]], ylims=[0,40], xticks=vcat(0:10:URange[end]), tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=(0.15,0.55))
+    if config == :TE
+        plot!([NaN], [NaN], lw=lw, c=:black, label="AeroBeams")
+        scatter!([NaN], [NaN], ms=ms, msw=msw, c=:black, label="Exp.")
+        [plot!([NaN], [NaN], lw=lw, marker=:circle, ms=ms, msw=msw, c=θColors[i], label="\$\\theta=$(round(rad2deg(θ),digits=1))^\\circ\$") for (i,θ) in enumerate(θRange)]
+    end
     for (i,θ) in enumerate(θRange)
         for mode in axes(freqsOsc[c,i],1)
-            plot!(URange, rads2Hz.(freqsOsc[c,i][mode,:]), c=modeColors[mode], lw=lw, alpha=0.1+0.9*i/length(θRange), label=false)
+            plot!(URange, rads2Hz.(freqsOsc[c,i][mode,:]), c=θColors[i], lw=lw, label=false)
+            config == :TE || continue
+            rows = findall(r -> isapprox(r[1], rad2deg(θ), atol=1e-4) && r[3] == mode, eachrow(freqs_ref))
+            isempty(rows) || scatter!(sqrt.(2*freqs_ref[rows,2]/ρ), freqs_ref[rows,4], ms=ms, msw=msw, c=θColors[i], label=false)
         end
     end
-    plt_Vg = plot(xlabel="Airspeed [m/s]", ylabel="Damping Ratio", xlims=[0,URange[end]], ylims=[-0.2,0.1], xticks=vcat(0:10:URange[end]), tickfont=font(ts), guidefont=font(fs), legend=:topleft)
+    plt_Vfonly = deepcopy(plt_Vf); plot!(plt_Vfonly, xlabel="Airspeed [m/s]")
+    display(plt_Vfonly)
+    savefig(plt_Vfonly,string(absPath,"/S10$(rodModel)FlutterPitchRange_freq_",config,".pdf"))
+    plt_Vg = plot(xlabel="Airspeed [m/s]", ylabel="Damping Ratio", xlims=[0,URange[end]], ylims=[-0.1,0.05], xticks=vcat(0:10:URange[end]), tickfont=font(ts), guidefont=font(fs), legend=:topleft)
     plot!(URange, zeros(length(URange)), c=:black, lw=lw, ls=:dash, label=false)
     for (i,θ) in enumerate(θRange)
         for mode in axes(dampsOsc[c,i],1)
-            plot!(URange, dampsOsc[c,i][mode,:]./freqsOsc[c,i][mode,:], c=modeColors[mode], lw=lw, alpha=0.1+0.9*i/length(θRange), label=false)
+            plot!(URange, dampsOsc[c,i][mode,:]./freqsOsc[c,i][mode,:], c=θColors[i], lw=lw, label=false)
         end
     end
     plt_Vgf = plot(plt_Vf,plt_Vg, layout=(2,1))

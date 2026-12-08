@@ -98,7 +98,7 @@ Ubase(t) = t+tStart <= tAoAChange ? Ubefore(t+tStart) : Uafter(t+tStart)
 U = t -> Ubase(t) + noise[clamp(round(Int, t/Δt) + 1, 1, length(noise))]
 
 # Time integration method for the dynamic solver
-integrationMethod = GeneralizedAlpha(ρ∞=0.9)
+integrationMethod = GeneralizedAlpha(ρ∞=0.8)
 
 # Mesh (defines number of elements): :nominal or :refined
 mesh = :refined
@@ -176,7 +176,7 @@ for (k,θ) in enumerate(θs)
     # Sweep airspeed
     for (j,Uj) in enumerate(URange)
         # Model
-        flutterModel = first(create_Pazy(aeroSolver=aeroSolver,mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,pitchAngle=θ,airspeed=Uj,μWing=μWing,μRod=μRod))
+        flutterModel = first(create_Pazy(aeroSolver=aeroSolver,mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,pitchAngle=θ,airspeed=Uj,μWing=μWing,μRod=μRod))
         # Set initial guess solution as previously available one
         x0 = j == 1 ? zeros(0) : flutterProblem[k,j-1].systemArrays.x
         # Create and solve problem
@@ -226,7 +226,7 @@ fs = 14
 lw = 2
 gr()
 plt_Vf = plot(ylabel="Frequency [Hz]", xlims=extrema(URange), ylims=[0,50], xticks=vcat(0:10:100), tickfont=font(ts), guidefont=font(fs))
-plt_Vg = plot(xlabel="Airspeed [m/s]", ylabel="Damping Ratio", xlims=extrema(URange), ylims=[-0.2,0.1], xticks=vcat(0:10:100), tickfont=font(ts), guidefont=font(fs))
+plt_Vg = plot(xlabel="Airspeed [m/s]", ylabel="Damping Ratio", xlims=extrema(URange), ylims=[-0.1,0.05], xticks=vcat(0:10:100), tickfont=font(ts), guidefont=font(fs))
 plot!(plt_Vg, URange, zeros(length(URange)), c=:black, lw=lw, ls=:dash, label=false)
 for (k,θ) in enumerate(θs)
     for mode in 1:nModes
@@ -273,6 +273,7 @@ t = vcat([sols[k].t[idx[k]] for k in 1:2]...)
 get_all(f) = vcat([[f(sols[k],i) for i in idx[k]] for k in 1:2]...)
 tipAoA = get_all((sol,i) -> sol.aeroVariables[i][nElem].unsteadyKin.αₑ)
 tipOOP = get_all((sol,i) -> -sol.states[i][nElem].nodal.u2[1])
+tipTwist = get_all((sol,i) -> twist_angle(sol.states[i][nElem].nodal.p2_b))
 ϵ11SG = get_all((sol,i) -> sol.states[i][SGelem].midpoint.γ[1])
 κ2SG = get_all((sol,i) -> sol.states[i][SGelem].midpoint.κ[2])
 κ3SG = get_all((sol,i) -> sol.states[i][SGelem].midpoint.κ[3])
@@ -347,6 +348,17 @@ if showAirspeedInPlots && !interactivePlots
 end
 display(plt_tipOOP)
 savefig(string(absPath,"/S0$(rodModel)AirspeedAoASweepTest_",idString,"_tipOOP.pdf"))
+
+# Tip twist angle
+plt_tipTwist = plot(xlabel="Time [s]", ylabel="Tip twist [deg]", xlims=xlimsTest, tickfont=font(ts), guidefont=font(fs))
+plot!(tTest, rad2deg.(tipTwist), lw=lw, c=colors[1], label=false)
+if showAirspeedInPlots && !interactivePlots
+    plt_tipTwist_twin = twinx(plt_tipTwist)
+    plot!(plt_tipTwist_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=xlimsTest)
+    plot!(plt_tipTwist_twin, tTest, U.(t), lw=lw, c=:black, label=false)
+end
+display(plt_tipTwist)
+savefig(string(absPath,"/S0$(rodModel)AirspeedAoASweepTest_",idString,"_tipTwist.pdf"))
 
 # Tip AoA
 plt_tipAOA = plot(xlabel="Time [s]", ylabel="Tip angle of attack [deg]", xlims=xlimsTest, tickfont=font(ts), guidefont=font(fs))

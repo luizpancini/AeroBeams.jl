@@ -4,7 +4,7 @@ using AeroBeams, JLD2
 Λ = deg2rad(20)
 
 # Root pitch angle offset (assumed) [rad]
-θoffset = deg2rad(0.5)
+θoffset = deg2rad(0.0)
 
 # Root pitch angle range [rad]
 θRange = deg2rad.([0,1,3,5,7,10])
@@ -102,12 +102,8 @@ epsSG_aoa7_ref = permutedims(hcat(s["V"][25:30], s["strain_mean_TE"][25:30,gauge
 epsSG_aoa10_ref = permutedims(hcat(s["V"][31:end], s["strain_mean_TE"][31:end,gaugeNumber], s["strain_std_TE"][31:end,gaugeNumber], s["V_std"][31:end]))
 
 # Load tip angle of attack data (digitized from https://doi.org/10.2514/1.J066240, seems more accurate than derived data)
-steady_tipaoa_aoa0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/steady_tipaoa_aoa0.txt")
-steady_tipaoa_aoa1_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/steady_tipaoa_aoa1.txt")
-steady_tipaoa_aoa3_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/steady_tipaoa_aoa3.txt")
-steady_tipaoa_aoa5_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/steady_tipaoa_aoa5.txt")
-steady_tipaoa_aoa7_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/steady_tipaoa_aoa7.txt")
-steady_tipaoa_aoa10_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/steady_tipaoa_aoa10.txt")
+# Columns: root pitch [deg], airspeed [m/s], tip angle of attack [deg]
+steady_tipaoa_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS20/steady_tipaoa.csv", ','; header=true)
 
 ## Plots
 # Set paths
@@ -155,19 +151,8 @@ savefig(string(absPath,"/S20$(rodModel)SteadyPitchRange_tipOOP.pdf"))
 plt_tipAOA = plot(xlabel="Airspeed [m/s]", ylabel="Tip angle of attack [deg]", xlims=[0,71], xticks=0:10:70, ylims=[-1,10], yticks=0:2:10, tickfont=font(ts), guidefont=font(fs))
 for (i,θ) in enumerate(θRange)
     plot!(URange, tipAoA[i,:], c=colors[i], lw=lw, label=false)
-    if θ ≈ 0
-        scatter!(steady_tipaoa_aoa0_ref[1,:], steady_tipaoa_aoa0_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(1)
-        scatter!(steady_tipaoa_aoa1_ref[1,:], steady_tipaoa_aoa1_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(3)
-        scatter!(steady_tipaoa_aoa3_ref[1,:], steady_tipaoa_aoa3_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(5)
-        scatter!(steady_tipaoa_aoa5_ref[1,:], steady_tipaoa_aoa5_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(7)
-        scatter!(steady_tipaoa_aoa7_ref[1,:], steady_tipaoa_aoa7_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(10)
-        scatter!(steady_tipaoa_aoa10_ref[1,:], steady_tipaoa_aoa10_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    end
+    rows = findall(r -> isapprox(r[1], rad2deg(θ), atol=1e-4), eachrow(steady_tipaoa_ref))
+    isempty(rows) || scatter!(steady_tipaoa_ref[rows,2], steady_tipaoa_ref[rows,3], ms=ms, msw=msw, c=colors[i], label=false)
 end
 display(plt_tipAOA)
 savefig(string(absPath,"/S20$(rodModel)SteadyPitchRange_tipAoA.pdf"))

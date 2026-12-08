@@ -4,16 +4,16 @@ using AeroBeams
 # The modes of the beam model are paired with those of Nastran by their shapes (modal assurance criterion, as in S0Modal.jl), and the parameters minimize the relative errors of the frequencies of the rod modes and of the wing modes affected by the rod, with a weak prior at the starting values (Levenberg-Marquardt with finite difference Jacobian). The results are the values in `wingtip_rod_Pazy`
 
 # Meshes
-meshes = [:nominal, :refined]
+meshes = [:refined]
 
 # Number of elements of the wingtip rod beam, number of modes of the beam model to pair, and eigensolver
-nElementsWingtipRod = 12
+nElementsWingtipRod = 16
 nModes = 20
-nev = 80
+nev = 2*nModes
 
 # Nastran modes in the calibration for each configuration (the first torsion mode of the wing, the modes of the rod in the plane of the wing, in which the FPS weights move against it, and the modes of the wing and of the rod in out-of-plane bending and torsion that are affected by them) and their weights (the first mode of the rod in the plane, mode 6, is the one that matters most to the flutter)
 calibratedModes = vcat(1:15)
-weights = Dict(6 => 5.0)
+weights = Dict(3 => 5, 8 => 5)
 
 # Starting values (the limits of the rigid parts are x-coordinates of the Nastran frame, in mm, x = 0 to 98.9 for both planes; the springs are the nominal ones, with factors of 1, whose logarithms are used), their bounds, and the standard deviations of the weak prior and of the errors of the frequencies [mm, log of the factors, %]
 parameterNames = ["inPlane start [mm]", "inPlane end [mm]", "outOfPlane start [mm]", "outOfPlane end [mm]"]
@@ -64,7 +64,7 @@ end
 
 # Data of the rod for the parameters `p`, from the default data of `wingtip_rod_Pazy`
 function rod_data(p)
-    rod = AeroBeams.wingtip_rod_Pazy(0,:baseline)
+    rod = AeroBeams.wingtip_rod_Pazy(0,:baseline,:nominal)
     tied = (inPlane = (p[1]/1000 - xSpar, p[2]/1000 - xSpar), outOfPlane = (p[3]/1000 - xSpar, p[4]/1000 - xSpar))
     return merge(rod, (tied = tied,))
 end
@@ -75,19 +75,20 @@ function paired_modes(mesh,rod)
     problem = create_EigenProblem(model=model,eigenmethod=:krylovkit,nev=nev)
     solve!(problem)
     modeShapes = sort(filter(m -> m.frequency > 0, problem.eigensolution.modeShapes), by=m -> m.frequency)[1:nModes]
-    # Sampling points: midpoints of the elements of the wing and of the rod (relative to the clamp, in basis A)
+    # Sampling points: midpoints of the elements of the wing and of the rod (relative to the clamp, in basis A: a3 along the span, unswept, a2 towards the leading edge and a1 vertical)
     midpoints = [(model.assemblyData.r_n[n[1]] + model.assemblyData.r_n[n[2]])/2 for n in model.assemblyData.elementNodes]
     wingElements = 1:nElemWing
     rodElements = (nElemWing + 2):(model.assemblyData.nElementsTotal)
-    # Translations (in basis A) of the leading and trailing edge points of the wing and of the rod at the sampling points, for the beam and for the Nastran modes
-    beam_vector(m) = vcat([vcat([m.state[e].midpoint.u + cross(m.state[e].midpoint.p,[0,η,0]) for η in (referenceAxis*chord, (referenceAxis-1)*chord)]...) for e in wingElements]..., [m.state[e].midpoint.u for e in rodElements]...)
+    # Translations of the leading and trailing edge points of the wing and of the rod at the sampling points, for the beam (converted from basis A to the frame of the Nastran vectors: span, leading edge, vertical) and for the Nastran modes
+    toNastranBasis(w) = [w[3], w[2], -w[1]]
+    beam_vector(m) = vcat([vcat([toNastranBasis(m.state[e].midpoint.u + cross(m.state[e].midpoint.p,[0,η,0])) for η in (referenceAxis*chord, (referenceAxis-1)*chord)]...) for e in wingElements]..., [toNastranBasis(m.state[e].midpoint.u) for e in rodElements]...)
     function nastran_vector(mode)
         wing = wingShapesNastran[wingShapesNastran[:,1] .== mode, :]
         rodShape = rodShapesNastran[rodShapesNastran[:,1] .== mode, :]
         toBasisA(u) = [u[2], -u[1], u[3]]
         v = Float64[]
         for e in wingElements, columns in (3:5, 6:8)
-            append!(v, toBasisA([interpolate_data(midpoints[e][1],wing[:,2],wing[:,c]) for c in columns]))
+            append!(v, toBasisA([interpolate_data(midpoints[e][3],wing[:,2],wing[:,c]) for c in columns]))
         end
         for e in rodElements
             x = referenceAxis*chord - midpoints[e][2]

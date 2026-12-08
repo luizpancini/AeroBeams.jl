@@ -57,11 +57,10 @@ elseif key == "s10" || key == "s20"
     # First flutter onset vs. root pitch angle, per tip mass configuration
     allErr = Float64[]
     for (c,config) in enumerate(tipMassConfigs)
-        ref = config == :LE ? Uf_vs_aoa_LE : Uf_vs_aoa_TE
-        refFreq = config == :LE ? omegaf_vs_aoa_LE : omegaf_vs_aoa_TE
+        ref = config == :LE ? onset_LE : onset_TE
         errs, errsf = Float64[], Float64[]
         line, linef = "", ""
-        for (θ,Uexp,fexp) in zip(ref[1,:], ref[2,:], refFreq[2,:])
+        for (θ,Uexp,fexp) in zip(ref[:,1], ref[:,3], ref[:,4])
             i = findfirst(x -> isapprox(rad2deg(x), θ; atol=1e-6), θRange)
             isnothing(i) && continue
             push!(errs, flutterOnsetSpeed[c,i] - Uexp); push!(errsf, rads2Hz(flutterOnsetFreq[c,i]) - fexp)

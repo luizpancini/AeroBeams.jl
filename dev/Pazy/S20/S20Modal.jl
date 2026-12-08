@@ -20,7 +20,7 @@ nModes = 15
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
-nev = 80
+nev = 2nModes
 
 # Initialize outputs
 cases = [(config,mesh) for config in configs for mesh in meshes]
@@ -44,11 +44,14 @@ end
 # Get oscillatory frequencies in Hz
 freqs = [[rads2Hz.(imag(λ)) for λ in eigensols[i].λ if imag(λ) > 0][1:nModes] for i in eachindex(eigensols)]
 
+# Mode shapes of the wing
+modeShapes = [eigensols[i].modeShapes[2:2:2*nModes] for i in eachindex(eigensols)]
+
 # Chord of the wing (along the chordwise direction of the Nastran frame) and normalized position of the reference axis
 _,_,chord,referenceAxis,_ = geometrical_properties_Pazy(Λ=Λ)
 
 # Classify the modes by their dominant displacement component, in the order of frequency. Wing modes: axial (A), in-plane bending (IP), out-of-plane bending (OOP) or torsion (T), the latter with the rotation weighted by half of the chord. Rod modes (R, only if the wingtip rod is modeled as a beam): those in which the energy of the wing (the same displacement components, summed over its elements) is less than a fraction `rodModeRatio` of that of the rod (summed over its elements, including that of the FPS weights), as the rod follows the motion of the tip of the wing in the wing modes, but with a larger energy
-rodModeRatio = 0.07
+rodModeRatio = 0.15
 function mode_types(modeShapes; nElemWing, nModes)
     names = ["A","IP","OOP","T","R"]
     counts = zeros(Int,5)
@@ -64,7 +67,7 @@ function mode_types(modeShapes; nElemWing, nModes)
             i = sum(wingEnergies) < rodModeRatio*sum(energies(rodElements)) ? 5 : i
         end
         counts[i] += 1
-        push!(types, string(names[i], "-", counts[i]))
+        push!(types, string(names[i], counts[i]))
     end
     return types
 end
@@ -150,7 +153,8 @@ for (i,(config,_)) in enumerate(cases)
     midpoints,wingElements,rodElements = sampling_elements(models[i],nElemWing[i],config)
     positiveModes = sort(filter(m -> m.frequency > 0, eigensols[i].modeShapes), by=m -> m.frequency)[1:nModes]
     beamVectors = [beam_mode_vector(m,wingElements,rodElements) for m in positiveModes]
-    nastranVectors = [nastran_mode_vector(config,mode,midpoints,wingElements,rodElements) for mode in 1:nModes]
+    nNastranModes = length(modalFreqsNastran[config])
+    nastranVectors = [nastran_mode_vector(config,mode,midpoints,wingElements,rodElements) for mode in 1:nNastranModes]
     MAC = [mac(a,b) for a in beamVectors, b in nastranVectors]
     nastranMode[i] = pair_modes(MAC)
     macPairs[i] = [MAC[k,nastranMode[i][k]] for k in 1:nModes]
@@ -193,6 +197,76 @@ colors = cgrad(:rainbow, nModes, categorical=true)
 for (i,(config,mesh)) in enumerate(cases)
     modesPlot = plot_mode_shapes(problem[i],scale=1,nModes=nModes,modeLabels=modeTypes[i],modalColorScheme=colors,view=(45,15),plotAxes=false,legendPos=(0.7,0.95),save=true,savePath=string(relPath,"/S20$(rodModel)Modal_",config,"_",mesh,".pdf"))
     display(modesPlot)
+end
+
+# Animation for each mode shape with refined mesh
+for (i,(config,mesh)) in enumerate(cases)
+    mesh == :refined || continue
+    title = String(config) * " configuration, " * String(mesh) * " mesh "
+    for mode in 1:nModes
+        modeAnim = plot_mode_shapes_animation(problem[i],modeShapes=modeShapes[i][mode:mode],modeNumbers=[mode],modalColorScheme=[colors[mode]],nFramesPerCycle=21,fps=24,scale=1,view=(45,15),legendPos=:top,plotSteady=false,plotBCs=false,plotAxes=false,displayProgress=false,save=true,savePath=string(relPath,"/S20$(config)$(rodModel)Modal_mode",mode,".gif"),title=title)
+        display(modeAnim)
+    end
+end
+
+# Montage of the static mode shapes of the refined mesh, side by side, for the selected modes (labels as in mode_types) of S20TE
+ind = 6 # Index of the case corresponding to S20TE in the `cases` array
+montageLabels = ["OOP1","OOP2","T1","OOP3","IP1","R1","T2","OOP4"]
+montageColors = cgrad(:rainbow, length(montageLabels), categorical=true)
+orderedModeShapes = sort(filter(m -> m.frequency > 0, eigensols[ind].modeShapes), by=m -> m.frequency)[1:nModes]
+cellSize = (500,500)
+montageModes = [findfirst(==(label), modeTypes[ind]) for label in montageLabels]
+montagePlots = map(montageModes, montageColors) do mode, color
+    plot_mode_shapes(problem[ind],modeShapes=orderedModeShapes[mode:mode],modeNumbers=[mode],modalColorScheme=[color],scale=1,view=(45,15),showLegend=false,plotSteady=false,plotBCs=false,plotAxes=false,avoidDistortion=true,plotSize=cellSize)
+end
+montageFile = string(absPath,"/S20$(cases[ind][1])$(rodModel)ModalMontage.pdf")
+
+# Montage with tight spacing: each panel is saved on its own (without title), trimmed on the sides and on the vertical to the extent of its content (measured with ghostscript), and the trimmed panels are placed side by side with LaTeX at a fixed gap, with their titles (label and frequency in two lines) set right above. The tools are searched in explicit directories, as the PATH of the Julia process may not include them (e.g., when Julia is started from an IDE)
+montageGap = 10 # [pt] horizontal gap between the panels
+montageTitleGap = 2 # [pt] gap between the title and the top of the panels
+montageFontSize = 14 # [pt] font size of the titles
+montageTopMargin = 4 # [pt] margin above the titles, which would otherwise be clipped by the tight page
+montagePad = 5 # [pt] whitespace kept around the content of the panels
+searchDirs = vcat(["/usr/local/bin","/opt/homebrew/bin","/Library/TeX/texbin"], split(get(ENV,"PATH",""),":"))
+function find_tool(name)
+    k = findfirst(d -> isfile(joinpath(d,name)), searchDirs)
+    @assert !isnothing(k) "$name not found: install a LaTeX distribution (pdflatex) and ghostscript (gs)"
+    return joinpath(searchDirs[k],name)
+end
+toolEnv = "PATH" => join(searchDirs,":")
+gs,pdflatex = find_tool("gs"),find_tool("pdflatex")
+# Bounding box [x0,y0,x1,y1] of the content of a PDF page. If ghostscript reports none (e.g., a PDF without content), the whole cell is kept, with a warning showing the output of ghostscript
+function content_bbox(file)
+    output = IOBuffer()
+    run(pipeline(addenv(`$gs -q -dBATCH -dNOPAUSE -sDEVICE=bbox $file`,toolEnv), stdout=output, stderr=output))
+    text = String(take!(output))
+    m = match(r"%%HiResBoundingBox: (.*)", text)
+    if isnothing(m)
+        @warn "no content bounding box for $file ($(filesize(file)) bytes), keeping the whole cell. ghostscript output: $(strip(text))"
+        return [0.0, 0.0, Float64(cellSize[1]), Float64(cellSize[2])]
+    end
+    return parse.(Float64, split(m.captures[1]))
+end
+mktempdir() do dir
+    panelFiles = [string("panel",k,".pdf") for k in eachindex(montagePlots)]
+    for (plt,file) in zip(montagePlots,panelFiles)
+        savefig(plt, joinpath(dir,file))
+    end
+    bboxes = [content_bbox(joinpath(dir,file)) for file in panelFiles]
+    # Common vertical range, so that the panels remain aligned
+    y0 = max(minimum(b[2] for b in bboxes) - montagePad, 0)
+    y1 = min(maximum(b[4] for b in bboxes) + montagePad, cellSize[2])
+    includes = map(panelFiles, bboxes, montageLabels, montageModes) do file,b,label,mode
+        x0 = max(b[1] - montagePad, 0)
+        x1 = min(b[3] + montagePad, cellSize[1])
+        frequency = round(orderedModeShapes[mode].frequency/(2π),digits=2)
+        string("{\\fontsize{",montageFontSize,"}{",1.2*montageFontSize,"}\\selectfont\\sffamily\\shortstack{",label,"\\\\(",frequency,"\\,Hz)\\\\[",montageTitleGap,"bp]\\includegraphics[trim=",x0," ",y0," ",cellSize[1]-x1," ",cellSize[2]-y1,",clip]{",file,"}}}")
+    end
+    write(joinpath(dir,"montage.tex"), string("\\documentclass[border={0pt 0pt 0pt ",montageTopMargin,"pt}]{standalone}\n\\usepackage{graphicx}\n\\begin{document}%\n", join(includes, string("%\n\\hspace{",montageGap,"bp}%\n")), "%\n\\end{document}\n"))
+    cd(dir) do
+        run(pipeline(addenv(`$pdflatex -interaction=nonstopmode -halt-on-error montage.tex`,toolEnv), stdout=devnull))
+    end
+    cp(joinpath(dir,"montage.pdf"), montageFile, force=true)
 end
 
 println("Finished S20Modal.jl")

@@ -15,12 +15,16 @@ beamWingtipRod = true
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
 
+# Structural damping coefficients for the wing and wingtip rod
+μWing = 5e-6
+μRod = 5e-5
+
 # Number of modes to track
 nModes = 4
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
-nev = mesh == :nominal ? 45 : 60
+nev = 2nModes
 
 # Initialize outputs
 problem = Array{EigenProblem}(undef,length(tipMassConfigs))
@@ -31,7 +35,7 @@ freqsOsc = Array{Matrix{Float64}}(undef,length(tipMassConfigs))
 for (i, tipMassConfig) in enumerate(tipMassConfigs)
     display("Solving for tipMassConfig = $tipMassConfig")
     # Model
-    model,_ = create_Pazy(aeroSolver=QuasiSteady(),sweepAngle=Λ,mesh=mesh,tipMassConfig=tipMassConfig,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod)
+    model,_ = create_Pazy(aeroSolver=QuasiSteady(),sweepAngle=Λ,mesh=mesh,tipMassConfig=tipMassConfig,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,μWing=μWing,μRod=μRod)
     # Create and solve problem
     problem[i] = create_EigenProblem(model=model,eigenmethod=eigenmethod,nev=nev)
     solve!(problem[i])
@@ -54,7 +58,6 @@ GVTS20TE = [4.1, 25.1, 38.1, 83.8]
 ϵ_gS20TE = 100*(freqsOsc[3] ./ GVTS20TE .- 1)
 
 # Mode labels
-modeLabels = ["OOP1", "OOP2", "T1", "OOP3"]
 modeLabels = ["OOP1", "OOP2", "T1", "OOP3"]
 
 # Pretty tables for modal frequency comparison

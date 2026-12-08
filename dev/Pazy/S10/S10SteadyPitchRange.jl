@@ -77,6 +77,8 @@ end
 
 # Load static results derived from raw data (https://zenodo.org/records/19114860)
 s = load(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/static_results.jld2")
+
+# Tip displacements
 # Rows: airspeed, tip OOP displacement [mm], std of tip OOP displacement [mm], std of airspeed [m/s]
 tipdisp_aoa0_ref = permutedims(hcat(s["V"][1:6], s["tip"][1:6,3], s["tip_std"][1:6,3], s["V_std"][1:6]))
 tipdisp_aoa1_ref = permutedims(hcat(s["V"][7:12], s["tip"][7:12,3], s["tip_std"][7:12,3], s["V_std"][7:12]))
@@ -85,14 +87,7 @@ tipdisp_aoa5_ref = permutedims(hcat(s["V"][19:24], s["tip"][19:24,3], s["tip_std
 tipdisp_aoa7_ref = permutedims(hcat(s["V"][25:30], s["tip"][25:30,3], s["tip_std"][25:30,3], s["V_std"][25:30]))
 tipdisp_aoa10_ref = permutedims(hcat(s["V"][31:end], s["tip"][31:end,3], s["tip_std"][31:end,3], s["V_std"][31:end]))
 
-tipAoA_aoa0_ref = permutedims(hcat(s["V"][1:6], 0 .+ s["twist"][1:6]))
-tipAoA_aoa1_ref = permutedims(hcat(s["V"][7:12], 1 .+ s["twist"][7:12]))
-tipAoA_aoa3_ref = permutedims(hcat(s["V"][13:18], 3 .+ s["twist"][13:18]))
-tipAoA_aoa5_ref = permutedims(hcat(s["V"][19:24], 5 .+ s["twist"][19:24]))
-tipAoA_aoa7_ref = permutedims(hcat(s["V"][25:30], 7 .+ s["twist"][25:30]))
-tipAoA_aoa10_ref = permutedims(hcat(s["V"][31:end], 10 .+ s["twist"][31:end]))
-
-# Strains at the TE gauge of the mesh-matching span position (strain_mean_TE: gauges 1..15 from root to tip)
+# Strains at the TE gauge of the mesh-matching span position
 # Rows: airspeed, strain [µε], std of strain [µε], std of airspeed [m/s]
 epsSG_aoa0_ref = permutedims(hcat(s["V"][1:6], s["strain_mean_TE"][1:6,gaugeNumber], s["strain_std_TE"][1:6,gaugeNumber], s["V_std"][1:6]))
 epsSG_aoa1_ref = permutedims(hcat(s["V"][7:12], s["strain_mean_TE"][7:12,gaugeNumber], s["strain_std_TE"][7:12,gaugeNumber], s["V_std"][7:12]))
@@ -102,12 +97,8 @@ epsSG_aoa7_ref = permutedims(hcat(s["V"][25:30], s["strain_mean_TE"][25:30,gauge
 epsSG_aoa10_ref = permutedims(hcat(s["V"][31:end], s["strain_mean_TE"][31:end,gaugeNumber], s["strain_std_TE"][31:end,gaugeNumber], s["V_std"][31:end]))
 
 # Load tip angle of attack data (digitized from https://doi.org/10.2514/1.J066240, seems more accurate than derived data)
-steady_tipaoa_aoa0_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/steady_tipaoa_aoa0.txt")
-steady_tipaoa_aoa1_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/steady_tipaoa_aoa1.txt")
-steady_tipaoa_aoa3_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/steady_tipaoa_aoa3.txt")
-steady_tipaoa_aoa5_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/steady_tipaoa_aoa5.txt")
-steady_tipaoa_aoa7_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/steady_tipaoa_aoa7.txt")
-steady_tipaoa_aoa10_ref = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/steady_tipaoa_aoa10.txt")
+# Columns: root pitch [deg], airspeed [m/s], tip angle of attack [deg]
+steady_tipaoa_ref, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazyS10/steady_tipaoa.csv", ','; header=true)
 
 ## Plots
 # Set paths
@@ -155,19 +146,8 @@ savefig(string(absPath,"/S10$(rodModel)SteadyPitchRange_tipOOP.pdf"))
 plt_tipAOA = plot(xlabel="Airspeed [m/s]", ylabel="Tip angle of attack [deg]", xlims=[0,71], xticks=0:10:70, ylims=[-1,10], yticks=0:2:10, tickfont=font(ts), guidefont=font(fs))
 for (i,θ) in enumerate(θRange)
     plot!(URange, tipAoA[i,:], c=colors[i], lw=lw, label=false)
-    if θ ≈ 0
-        scatter!(steady_tipaoa_aoa0_ref[1,:], steady_tipaoa_aoa0_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(1)
-        scatter!(steady_tipaoa_aoa1_ref[1,:], steady_tipaoa_aoa1_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(3)
-        scatter!(steady_tipaoa_aoa3_ref[1,:], steady_tipaoa_aoa3_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(5)
-        scatter!(steady_tipaoa_aoa5_ref[1,:], steady_tipaoa_aoa5_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(7)
-        scatter!(steady_tipaoa_aoa7_ref[1,:], steady_tipaoa_aoa7_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    elseif θ ≈ deg2rad(10)  
-        scatter!(steady_tipaoa_aoa10_ref[1,:], steady_tipaoa_aoa10_ref[2,:], ms=ms, msw=msw, c=colors[i], label=false)
-    end
+    rows = findall(r -> isapprox(r[1], rad2deg(θ), atol=1e-4), eachrow(steady_tipaoa_ref))
+    isempty(rows) || scatter!(steady_tipaoa_ref[rows,2], steady_tipaoa_ref[rows,3], ms=ms, msw=msw, c=colors[i], label=false)
 end
 display(plt_tipAOA)
 savefig(string(absPath,"/S10$(rodModel)SteadyPitchRange_tipAoA.pdf"))
