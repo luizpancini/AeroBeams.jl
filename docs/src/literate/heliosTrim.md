@@ -80,11 +80,15 @@ The first post-processing step is to load the reference data by [Patil and Hodge
 
 ````@example heliosTrim
 # Load reference data
-αFlexibleRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Helios/trim_AoA_flexible.txt")
-αRigidRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Helios/trim_AoA_rigid.txt")
-δFlexibleRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Helios/trim_delta_flexible.txt")
-δRigidRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Helios/trim_delta_rigid.txt")
-TRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Helios/trim_thrust.txt")
+# Columns: quantity (trimAoA_deg: trim root AoA [deg], trimDelta_deg: trim elevator deflection [deg], trimThrust_N: trim thrust per motor [N]), configuration (flexible, rigid or both), payload [lb], value
+trim_vs_payload, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Helios/trim_vs_payload.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+αFlexibleRef = select_ref(trim_vs_payload, [1=>"trimAoA_deg", 2=>"flexible"], 3:4)
+αRigidRef = select_ref(trim_vs_payload, [1=>"trimAoA_deg", 2=>"rigid"], 3:4)
+δFlexibleRef = select_ref(trim_vs_payload, [1=>"trimDelta_deg", 2=>"flexible"], 3:4)
+δRigidRef = select_ref(trim_vs_payload, [1=>"trimDelta_deg", 2=>"rigid"], 3:4)
+TRef = select_ref(trim_vs_payload, [1=>"trimThrust_N", 2=>"both"], 3:4)
 nothing #hide
 ````
 

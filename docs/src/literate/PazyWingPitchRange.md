@@ -35,7 +35,7 @@ nElem,L,chord,referenceAxis,nodalPositions = geometrical_properties_Pazy(; mesh=
 
 # Tip mass (for test 1, 0.01 kg, 40 mm behind the trailing-edge)
 tipMass = 0.01
-ηtipMass = [0; -chord*(1-referenceAxis)-0.04; 0]
+ηtipMass = [chord*(1-referenceAxis)+0.04; 0; 0]
 
 # Strain gauge coordinates (the spar cs is 60 x 2.25 mm)
 SGelem = 3          # element number where the strain gauge is located (see Fig. 12 of https://doi.org/10.2514/1.J060621: FBG^1_3 is @ 127 mm spanwise, but wing root is at 32 mm -> actual spanwise position is 127 - 32 = 95 mm which is at the midpoint of element 3)
@@ -95,15 +95,21 @@ The post-processing begins by loading the reference data.
 
 ````@example PazyWingPitchRange
 # Load reference data
-tip_u3VsU_rootPitch5_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3VsU_rootPitch5_UMNAST.txt")
-tip_u3VsU_rootPitch7_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3VsU_rootPitch7_UMNAST.txt")
-tip_thetaVsU_rootPitch5_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_thetaVsU_rootPitch5_UMNAST.txt")
-tip_thetaVsU_rootPitch7_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_thetaVsU_rootPitch7_UMNAST.txt")
-tip_u3Vsq_rootPitch3_ExpTest1 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3Vsq_rootPitch3_ExpTest1.txt")
-tip_u3Vsq_rootPitch5_ExpTest1 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3Vsq_rootPitch5_ExpTest1.txt")
-tip_u3Vsq_rootPitch7_ExpTest1 = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3Vsq_rootPitch7_ExpTest1.txt")
-tip_thetaVsU_rootPitch5_Exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_thetaVsU_rootPitch5_Exp.txt")
-tip_thetaVsU_rootPitch7_Exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_thetaVsU_rootPitch7_Exp.txt")
+## Columns: source, quantity (tipOOP_pct: tip OOP displacement [% semispan], tipTwist_deg: tip twist [deg]), root pitch [deg], airspeed [m/s], value
+tip_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_vs_U.csv", ','; header=true)
+## Columns: test, root pitch [deg], dynamic pressure [Pa], tip OOP displacement [m]
+tip_u3_vs_q, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/tip_u3_vs_q.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+tip_u3VsU_rootPitch5_UMNAST = select_ref(tip_vs_U, [1=>"UMNAST", 2=>"tipOOP_pct", 3=>5], 4:5)
+tip_u3VsU_rootPitch7_UMNAST = select_ref(tip_vs_U, [1=>"UMNAST", 2=>"tipOOP_pct", 3=>7], 4:5)
+tip_thetaVsU_rootPitch5_UMNAST = select_ref(tip_vs_U, [1=>"UMNAST", 2=>"tipTwist_deg", 3=>5], 4:5)
+tip_thetaVsU_rootPitch7_UMNAST = select_ref(tip_vs_U, [1=>"UMNAST", 2=>"tipTwist_deg", 3=>7], 4:5)
+tip_u3Vsq_rootPitch3_ExpTest1 = select_ref(tip_u3_vs_q, [1=>1, 2=>3], 3:4)
+tip_u3Vsq_rootPitch5_ExpTest1 = select_ref(tip_u3_vs_q, [1=>1, 2=>5], 3:4)
+tip_u3Vsq_rootPitch7_ExpTest1 = select_ref(tip_u3_vs_q, [1=>1, 2=>7], 3:4)
+tip_thetaVsU_rootPitch5_Exp = select_ref(tip_vs_U, [1=>"Exp", 2=>"tipTwist_deg", 3=>5], 4:5)
+tip_thetaVsU_rootPitch7_Exp = select_ref(tip_vs_U, [1=>"Exp", 2=>"tipTwist_deg", 3=>7], 4:5)
 nothing #hide
 ````
 

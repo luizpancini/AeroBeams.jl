@@ -42,13 +42,13 @@ G = E/(2*(1+ν))
 nothing #hide
 
 # Stiffness and inertia matrices
-S1 = isotropic_stiffness_matrix(∞=∞,EA=E*A1,GJ=G*J1*Kt1,EIy=E*Iy1,EIz=E*Iz1)
-S2 = isotropic_stiffness_matrix(∞=∞,EA=E*A2,GJ=G*J2*Kt2,EIy=E*Iy2,EIz=E*Iz2)
-I1 = inertia_matrix(ρ=ρ,A=A1,Iy=Iy1,Iz=Iz1)
-I2 = inertia_matrix(ρ=ρ,A=A2,Iy=Iy2,Iz=Iz2)
+Sa = isotropic_stiffness_matrix(∞=∞,EA=E*A1,GJ=G*J1*Kt1,EI2=E*Iy1,EI3=E*Iz1)
+Sb = isotropic_stiffness_matrix(∞=∞,EA=E*A2,GJ=G*J2*Kt2,EI2=E*Iy2,EI3=E*Iz2)
+Ia = inertia_matrix(ρ=ρ,A=A1,I2=Iy1,I3=Iz1)
+Ib = inertia_matrix(ρ=ρ,A=A2,I2=Iy2,I3=Iz2)
 
-S = [S1, S1, S2, S1, S1, S2, S2, S2, S2, S2, S1, S1, S2, S1, S1, S2]
-I = [I1, I1, I2, I1, I1, I2, I2, I2, I2, I2, I1, I1, I2, I1, I1, I2]
+S = [Sa, Sa, Sb, Sa, Sa, Sb, Sb, Sb, Sb, Sb, Sa, Sa, Sb, Sa, Sa, Sb]
+I = [Ia, Ia, Ib, Ia, Ia, Ib, Ib, Ib, Ib, Ib, Ia, Ia, Ib, Ia, Ia, Ib]
 nothing #hide
 
 # Number of elements for each beam

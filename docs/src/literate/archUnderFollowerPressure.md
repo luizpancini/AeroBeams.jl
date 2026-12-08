@@ -12,7 +12,7 @@ This example simulates the static response of a clamped arch subjected to a norm
     The code for this example is available [here](https://github.com/luizpancini/AeroBeams.jl/blob/main/test/examples/staticStructural/archUnderFollowerPressure.jl).
 
 ### Beam
-The first step is to create a beam. The arch has radius `R` and spans over and angle `θ`. The curvature of the beam is thus `1/R`, and the total length is `L=Rθ`. We define the beam orientation such that the arch spans from an angle `-θ/2` to `θ/2` about a vertical line. This is done by specifying the rotation parameters from basis `A` to basis `b`, `p0`, with the Euler parameters sequence 3-2-1: the angle of rotation about the second axis is `-θ/2`. The cross-section has area `A` and bending moment of inertia `Iy`. The elastic modulus of the material is `E`. We discretize the beam into `nElem` finite elements. In this case the properties of the beam are constant over its length, to see a case where those properties vary, check this [example](https://github.com/luizpancini/AeroBeams.jl/blob/main/test/examples/eigenStructural/taperedBeamEigen.jl).
+The first step is to create a beam. The arch has radius `R` and spans over and angle `θ`. The curvature of the beam is thus `1/R`, and the total length is `L=Rθ`. We define the beam orientation such that the arch spans from an angle `-θ/2` to `θ/2` about a vertical line. This is done by specifying the rotation parameters from basis `A` to basis `b`, `p0`, with the Euler parameters sequence 3-2-1: the angle of rotation about the second axis is `-θ/2`. The cross-section has area `A` and bending moment of inertia `I2`. The elastic modulus of the material is `E`. We discretize the beam into `nElem` finite elements. In this case the properties of the beam are constant over its length, to see a case where those properties vary, check this [example](https://github.com/luizpancini/AeroBeams.jl/blob/main/test/examples/eigenStructural/taperedBeamEigen.jl).
 
 ````@example archUnderFollowerPressure
 # Beam
@@ -21,11 +21,11 @@ using AeroBeams
 R,θ = 2.54, deg2rad(120)
 k2 = 1/R
 L = R*θ
-A,Iy = 4.05e-4, 13.1e-8
+A,I2 = 4.05e-4, 13.1e-8
 E = 70.4e9
-EA,EIy = E*A,E*Iy
+EA,EI2 = E*A,E*I2
 nElem = 40
-beam = create_Beam(name="arch",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,EA=EA,EIy=EIy)],p0=transform_to_WM([0;-θ/2;0]; from=:E321),k=[0;k2;0]);
+beam = create_Beam(name="arch",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,EA=EA,EI2=EI2)],p0=transform_to_WM([0;-θ/2;0]; from=:E321),k=[0;k2;0]);
 nothing #hide
 ````
 
@@ -35,10 +35,10 @@ Now we create the boundary conditions (including the pressure load). The normali
 ````@example archUnderFollowerPressure
 # BCs
 λ = 15
-q = -λ*EIy/R^2
+q = -λ*EI2/R^2
 add_distributed_loads_to_beam!(beam=beam,loads=Dict(:ff_b_of_x1t => (x1,t)->[0; 0; q]))
-clamp1 = create_BC(name="clamp1",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-clamp2 = create_BC(name="clamp2",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC1 = create_BC(name="clamp1",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC2 = create_BC(name="clamp2",beam=beam,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 nothing #hide
 ````
 
@@ -47,7 +47,7 @@ We are now ready to create the model itself. It is composed of the beam and the 
 
 ````@example archUnderFollowerPressure
 # Model
-archUnderFollowerPressure = create_Model(name="archUnderFollowerPressure",beams=[beam],BCs=[clamp1,clamp2])
+archUnderFollowerPressure = create_Model(name="archUnderFollowerPressure",beams=[beam],BCs=[clampBC1,clampBC2])
 nothing #hide
 ````
 

@@ -111,12 +111,16 @@ flutterOnsetVelDown = [55, 48]
 flutterOffsetVelDown = [40, 36]
 flutterOnsetDispUp = [23, 24.5, 26]
 flutterOnsetDispDown = [28.5, 31.5]
-flutterBoundaryDisp_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutterBoundaryDisp_UMNAST.txt")
-flutterBoundaryPitch_UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutterBoundaryPitch_UMNAST.txt")
-flutterBoundaryDisp_UMNAST_PanelCoeffs = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutterBoundaryDisp_UMNAST_PanelCoeffs.txt")
-flutterBoundaryPitch_UMNAST_PanelCoeffs = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutterBoundaryPitch_UMNAST_PanelCoeffs.txt")
-flutterBoundary_UVsPitch_Lambda0_Sharpy = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/flutterBoundary_UVsPitch_Lambda0_Sharpy.txt")
-flutterBoundary_dispVsU_Lambda0_Sharpy = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/flutterBoundary_dispVsU_Lambda0_Sharpy.txt")
+## Columns: variant, branch, root pitch [deg], airspeed [m/s]
+flutterBoundaryPitch_UMNAST, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutter_boundary_pitch_UMNAST.csv", ','; header=true)
+## Columns: variant, branch, tip OOP displacement [% semispan], airspeed [m/s]
+flutterBoundaryDisp_UMNAST, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/flutter_boundary_disp_UMNAST.csv", ','; header=true)
+## Columns: source, sweep angle [deg], branch, root pitch [deg], airspeed [m/s]
+flutterBoundaryPitch_swept, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/flutter_boundary_pitch.csv", ','; header=true)
+## Columns: source, sweep angle [deg], branch, tip OOP displacement [semispan], airspeed [m/s]
+flutterBoundaryDisp_swept, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/sweptPazy/flutter_boundary_disp.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
 nothing #hide
 ````
 
@@ -165,9 +169,16 @@ scatter!(flutterOnsetVelUp, rootPitchVelUp, shape=:rtriangle, mc=:red, ms=ms, ms
 scatter!(flutterOffsetVelUp, rootPitchVelUp, shape=:rtriangle, mc=:green, ms=ms, msw=msw, label="Test offset up")
 scatter!(flutterOnsetVelDown, rootPitchVelDown, shape=:ltriangle, mc=:red, ms=ms, msw=msw, label="Test onset down")
 scatter!(flutterOffsetVelDown, rootPitchVelDown, shape=:ltriangle, mc=:green, ms=ms, msw=msw, label="Test offset down")
-plot!(flutterBoundaryPitch_UMNAST[1,:], flutterBoundaryPitch_UMNAST[2,:], c=:olive, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label="UM/NAST (Exp. loss)")
-plot!(flutterBoundaryPitch_UMNAST_PanelCoeffs[1,:], flutterBoundaryPitch_UMNAST_PanelCoeffs[2,:], c=:brown, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label="UM/NAST (Panel coeffs.)")
-plot!(flutterBoundary_UVsPitch_Lambda0_Sharpy[1,1:19], flutterBoundary_UVsPitch_Lambda0_Sharpy[2,1:19], c=:magenta, ls=:dash, lw=lw, marker=:diamond, ms=ms2, msw=msw, label="Sharpy (VLM)")
+plot!([NaN], [NaN], c=:olive, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label="UM/NAST (Exp. loss)")
+ref = select_ref(flutterBoundaryPitch_UMNAST, [1=>"ExpLoss"], 2:4)
+plot!(ref[3,:], ref[2,:], group=ref[1,:], c=:olive, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label=false)
+plot!([NaN], [NaN], c=:brown, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label="UM/NAST (Panel coeffs.)")
+ref = select_ref(flutterBoundaryPitch_UMNAST, [1=>"PanelCoeffs"], 2:4)
+plot!(ref[3,:], ref[2,:], group=ref[1,:], c=:brown, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label=false)
+plot!([NaN], [NaN], c=:magenta, ls=:dash, lw=lw, marker=:diamond, ms=ms2, msw=msw, label="Sharpy (VLM)")
+ref = select_ref(flutterBoundaryPitch_swept, [1=>"Sharpy", 2=>0], 3:5)
+ref = ref[:, ref[1,:] .<= 2]
+plot!(ref[3,:], ref[2,:], group=ref[1,:], c=:magenta, ls=:dash, lw=lw, marker=:diamond, ms=ms2, msw=msw, label=false)
 savefig("PazyWingFlutterPitchRange_flutterBoundaryPitch.svg") #hide
 nothing #hide
 
@@ -186,9 +197,12 @@ for (n,ind) in enumerate(indθ2plot)
 end
 scatter!(flutterOnsetDispUp, flutterOnsetVelUp, shape=:rtriangle, mc=:red, ms=ms, msw=msw, label=false)
 scatter!(flutterOnsetDispDown, flutterOnsetVelDown, shape=:ltriangle, mc=:red, ms=ms, msw=msw, label=false)
-plot!(flutterBoundaryDisp_UMNAST[1,:], flutterBoundaryDisp_UMNAST[2,:], c=:olive, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label=false)
-plot!(flutterBoundaryDisp_UMNAST_PanelCoeffs[1,:], flutterBoundaryDisp_UMNAST_PanelCoeffs[2,:], c=:brown, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label=false)
-plot!(flutterBoundary_dispVsU_Lambda0_Sharpy[1,:]*100,flutterBoundary_dispVsU_Lambda0_Sharpy[2,:], c=:magenta, ls=:dash, lw=lw, marker=:diamond, ms=ms2, msw=msw, label=false)
+ref = select_ref(flutterBoundaryDisp_UMNAST, [1=>"ExpLoss"], 2:4)
+plot!(ref[2,:], ref[3,:], group=ref[1,:], c=:olive, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label=false)
+ref = select_ref(flutterBoundaryDisp_UMNAST, [1=>"PanelCoeffs"], 2:4)
+plot!(ref[2,:], ref[3,:], group=ref[1,:], c=:brown, ls=:dash, lw=lw, marker=:circle, ms=ms2, msw=msw, label=false)
+ref = select_ref(flutterBoundaryDisp_swept, [1=>"Sharpy", 2=>0], 3:5)
+plot!(ref[2,:]*100, ref[3,:], group=ref[1,:], c=:magenta, ls=:dash, lw=lw, marker=:diamond, ms=ms2, msw=msw, label=false)
 savefig("PazyWingFlutterPitchRange_flutterBoundaryDisp.svg") #hide
 nothing #hide
 ````

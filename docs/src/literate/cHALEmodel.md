@@ -197,13 +197,13 @@ Next, we'll define the structural properties of the beam. Notice that we have th
 ````@example cHALEmodel
 # Beam properties
 Lw = 16
-wGJ,wEIy,wEIz = 1e4, 2e4, 4e6
-wGJ,wEIy,wEIz = AeroBeams.multiply_scalars!(stiffnessFactor, wGJ,wEIy,wEIz)
+wGJ,wEI2,wEI3 = 1e4, 2e4, 4e6
+wGJ,wEI2,wEI3 = AeroBeams.multiply_scalars!(stiffnessFactor, wGJ,wEI2,wEI3)
 wGJ *= torsionStiffnessFactor
 wρA,wρIs = 0.75,0.1
-wρIy,wρIz = (wEIy/wEIz)*wρIs,(1-wEIy/wEIz)*wρIs
-Swing = isotropic_stiffness_matrix(∞=∞,GJ=wGJ,EIy=wEIy,EIz=wEIz)
-Iwing = inertia_matrix(ρA=wρA,ρIy=wρIy,ρIz=wρIz)
+wρI2,wρI3 = (wEI2/wEI3)*wρIs,(1-wEI2/wEI3)*wρIs
+Swing = isotropic_stiffness_matrix(∞=∞,GJ=wGJ,EI2=wEI2,EI3=wEI3)
+Iwing = inertia_matrix(ρA=wρA,ρI2=wρI2,ρI3=wρI3)
 nothing #hide
 ````
 
@@ -265,9 +265,9 @@ payloadInertia = 200
 payload = create_PointInertia(
         mass=payloadMass,
         η=[-Lw/div(nElemWing,2)/2; 0; 0],
-        Iyy=payloadInertia,
-        Izz=payloadInertia,
-        Ixx=payloadInertia
+        I22=payloadInertia,
+        I33=payloadInertia,
+        I11=payloadInertia
         )
 add_point_inertia_to_beam!(beam=rightWing,elementID=1,pointInertia=payload)
 nothing #hide
@@ -279,9 +279,9 @@ The tail boom is assumed to be a rigid beam, devoid of aerodynamic surfaces, and
 ````@example cHALEmodel
 # Tail boom
 Lt = 10
-tρA,tρIy,tρIz = 0.08,wρIy/10,wρIz/10
+tρA,tρI2,tρI3 = 0.08,wρI2/10,wρI3/10
 Stail = isotropic_stiffness_matrix(∞=∞)
-Itail = inertia_matrix(ρA=tρA,ρIy=tρIy,ρIz=tρIz)
+Itail = inertia_matrix(ρA=tρA,ρI2=tρI2,ρI3=tρI3)
 tailBoom = create_Beam(
         name="tailBoom",
         length=Lt,
@@ -329,9 +329,9 @@ The horizontal stabilizer beam (spar) is also created analogously to the wing, a
 ````@example cHALEmodel
 # Horizontal stabilizer beam
 Lh = 5
-hρA,hρIy,hρIz = 0.08,wρIy/10,wρIz/10
+hρA,hρI2,hρI3 = 0.08,wρI2/10,wρI3/10
 Shorz = isotropic_stiffness_matrix(∞=∞)
-Ihorz = inertia_matrix(ρA=hρA,ρIy=hρIy,ρIz=hρIz)
+Ihorz = inertia_matrix(ρA=hρA,ρI2=hρI2,ρI3=hρI3)
 horzStabilizer = create_Beam(
         name="horzStabilizer",
         length=Lh,
@@ -376,9 +376,9 @@ nothing #hide
 
 # Vertical stabilizer beam
 Lv = 2.5
-vρA,vρIy,vρIz = 0.08,hρIy,hρIz
+vρA,vρI2,vρI3 = 0.08,hρI2,hρI3
 Svert = isotropic_stiffness_matrix(∞=∞)
-Ivert = inertia_matrix(ρA=vρA,ρIy=vρIy,ρIz=vρIz)
+Ivert = inertia_matrix(ρA=vρA,ρI2=vρI2,ρI3=vρI3)
 vertStabilizer = create_Beam(
         name="vertStabilizer",
         length=Lv,

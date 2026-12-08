@@ -53,7 +53,7 @@ nothing #hide
 # Rigid wing
 L = 1
 ∞ = 1e10
-wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞)],I=[inertia_matrix(ρA=m,ρIy=Iα/2,ρIz=Iα/2,e2=e2)],surface=surf)
+wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞)],I=[inertia_matrix(ρA=m,ρI2=Iα/2,ρI3=Iα/2,e2=e2)],surface=surf)
 nothing #hide
 
 # Attachment springs (in pitch and plunge)
@@ -139,8 +139,12 @@ We also load a reference solution obtained using the ``p`` method for stability 
 
 ````@example typicalSectionFlutterAndDivergence
 # Load reference data
-freqsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/typicalSectionFlutterAndDivergence/freqs.txt")
-dampsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/typicalSectionFlutterAndDivergence/damps.txt")
+# Columns: quantity (freq_ratio: frequency over ωα, damping_ratio: damping over ωα), branch (the curve is split into branches), normalized airspeed U/(bωα), value
+vgf_pmethod, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/typicalSectionFlutterAndDivergence/vgf_pmethod.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+freqsRef = select_ref(vgf_pmethod, [1=>"freq_ratio"], 2:4)
+dampsRef = select_ref(vgf_pmethod, [1=>"damping_ratio"], 2:4)
 nothing #hide
 ````
 
@@ -163,7 +167,7 @@ plt11 = plot(ylabel="Frequency ratio", xlims=extrema(URangeNorm), ylims=[0,1.02]
 for mode in 1:nModesOsc
     plot!(URangeNorm, freqsOsc[mode,:]/ωα, c=modeColors[mode], lw=lw, label=false)
 end
-plot!(freqsRef[1,:], freqsRef[2,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label=false)
+plot!(freqsRef[2,:], freqsRef[3,:], group=freqsRef[1,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label=false)
 # Damping plot
 plt12 = plot(xlabel="Normalized airspeed, \$U/b\\omega_\\alpha\$", ylabel="Damping ratio", xlims=extrema(URangeNorm), ylims=[-0.15,0.15], legend=:topleft)
 for mode in 1:nModesOsc
@@ -172,7 +176,8 @@ end
 for mode in 1:nModesNonOsc
     plot!(URangeNorm, dampsNonOsc[mode,:]/ωα, c=modeColors[nModesOsc+mode], lw=lw, label=modeLabels[nModesOsc+mode])
 end
-plot!(dampsRef[1,:], dampsRef[2,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label="Hodges & Pierce (2011) - \$p\$ method")
+plot!([NaN], [NaN], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label="Hodges & Pierce (2011) - \$p\$ method")
+plot!(dampsRef[2,:], dampsRef[3,:], group=dampsRef[1,:], ls=:dash, lw=1, marker=:circle, ms=2, msw=msw, c=:black, label=false)
 plt1 = plot(plt11, plt12, layout=(2,1))
 savefig("typicalSectionFlutter_Vgf.svg") #hide
 nothing #hide

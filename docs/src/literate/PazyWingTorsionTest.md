@@ -37,7 +37,7 @@ In the following loop, we create new model instances for each tip mass value, cr
 # Sweep tip mass
 for (i,m) in enumerate(mRange)
     # Create model with current tip mass 80 mm behind the trailing-edge
-    PazyWingTorsionTest,_ = create_Pazy(upright=false,tipMasses=[m],ηtipMasses=[[0;-(chord*(1-referenceAxis)+0.08);0]],tipMassesInertias=[zeros(3,3)])
+    PazyWingTorsionTest,_ = create_Pazy(upright=false,tipMasses=[m],ηtipMasses=[[chord*(1-referenceAxis)+0.08;0;0]],tipMassesInertias=[zeros(3,3)])
     # Create and solve problem
     problem[i] = create_SteadyProblem(model=PazyWingTorsionTest)
     solve!(problem[i])
@@ -54,10 +54,14 @@ The post-processing begins by loading the reference data.
 
 ````@example PazyWingTorsionTest
 # Load reference data
-u3Exp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/torsion_u3VsMass_Exp.txt")
-u3UMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/torsion_u3VsMass_UMNAST.txt")
-θExp = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/torsion_thetaVsMass_Exp.txt")
-θUMNAST = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/torsion_thetaVsMass_UMNAST.txt")
+## Columns: source, test, tip mass [kg], tip OOP displacement [% semispan], tip twist [deg]
+torsion_bending_tests, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/Pazy/torsion_bending_tests.csv", ','; header=true)
+## Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+u3Exp = select_ref(torsion_bending_tests, [1=>"Exp", 2=>"torsion"], [3,4])
+u3UMNAST = select_ref(torsion_bending_tests, [1=>"UMNAST", 2=>"torsion"], [3,4])
+θExp = select_ref(torsion_bending_tests, [1=>"Exp", 2=>"torsion"], [3,5])
+θUMNAST = select_ref(torsion_bending_tests, [1=>"UMNAST", 2=>"torsion"], [3,5])
 nothing #hide
 ````
 

@@ -51,14 +51,6 @@ eigensols = Array{EigenSolution}(undef,length(URange))
 nothing #hide
 ````
 
-Next, we address an important step to be taken when performing flutter analyses in free flight with AeroBeams: to attach the model to light springs in displacement and rotation. This step is necessary for the solver to find the flight dynamic (rigid-body) modes of the vehicle, by introducing some sensitivity of the finite element states to those degrees-of-freedom. In the present case, we will attach two springs to the vehicle, one at each of the nodes where the transition from the body (fuselage) to the wing begins. An appropriate value for the stiffness of the springs is specified by the variable `μ`.
-
-````@example BWBflutter
-# Attachment spring stiffness
-μ = 1e-2
-nothing #hide
-````
-
 ### Problem solution
 At this point we can sweep the airspeed vector to find the solution at each value.
 
@@ -82,20 +74,10 @@ for (i,U) in enumerate(URange)
     trimδ[i] = trimSol.trimδ[1]
     # Set initial guess solution for next iteration.
     global x0 = trimProblem.systemArrays.x
-    # Let's create a new model with attachment springs.
-    BWBtrimSpringed = first(create_BWB(aeroSolver=aeroSolver,altitude=h,airspeed=U,δElevIsTrimVariable=true,thrustIsTrimVariable=true,withAttachmentSprings=true,μ=μ))
-    # Then create and solve the trim problem for the springed model.
-    trimProblemSpringed = create_TrimProblem(model=BWBtrimSpringed,systemSolver=NR,x0=x0)
-    solve!(trimProblemSpringed)
-    # Let's make sure that the trim outputs of the springed model are very close to the one without springs, that is, the springs did not affect the trim solution. Notice that all ratios are very close to or at 1.
-    trimAoASpringed = rad2deg(trimProblemSpringed.loadstepHistory.aeroVariables[end][rootElemGlobalID].unsteadyKin.αₑ)
-    trimThrustSpringed = trimProblemSpringed.trimSolution.trimLoads[1]
-    trimδSpringed = trimProblemSpringed.trimSolution.trimδ[1]
-    println("Trim outputs' ratios springed/nominal: AoA = $(round(trimAoASpringed/trimAoA[i],sigdigits=4)), thrust = $(round(trimThrustSpringed/trimThrust[i],sigdigits=4)), δ = $(round(trimδSpringed/trimδ[i],sigdigits=4))")
-    # All the variables needed for the stability analysis are now in place. We create the model for the eigenproblem, using the trim variables found previously with the springed model in order to solve for the stability around that exact state.
-    BWBeigen = first(create_BWB(aeroSolver=aeroSolver,altitude=h,airspeed=U,δElev=trimδSpringed,thrust=trimThrustSpringed,withAttachmentSprings=true,μ=μ))
+    # All the variables needed for the stability analysis are now in place. We create the model for the eigenproblem, using the trim variables found previously in order to solve for the stability around that exact state.
+    BWBeigen = first(create_BWB(aeroSolver=aeroSolver,altitude=h,airspeed=U,δElev=trimδ[i],thrust=trimThrust[i]))
     # Now we create and solve the eigenproblem. Notice that by using `solve_eigen!()`, we skip the step of finding the steady state of the problem, making use of the known trim solution (with the keyword argument `refTrimProblem`)
-    eigenProblem[i] = create_EigenProblem(model=BWBeigen,eigenmethod=eigenmethod,nev=nev,refTrimProblem=trimProblemSpringed)
+    eigenProblem[i] = create_EigenProblem(model=BWBeigen,eigenmethod=eigenmethod,nev=nev,refTrimProblem=trimProblem)
     solve_eigen!(eigenProblem[i])
     # The final step in the loop is extracting the eigensolution
     eigensols[i] = eigenProblem[i].eigensolution
@@ -129,11 +111,18 @@ We can load the reference solution found with the University of Michigan's Nonli
 
 ````@example BWBflutter
 # Load reference data
-trimAoARef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/trimAoA.txt")
-trimThrustRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/trimThrust.txt")
-trimδRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/trimDelta.txt")
-freqsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/freqs.txt")
-dampsRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/damps.txt")
+# Columns: quantity (trimAoA_deg: trim root AoA [deg], trimThrust_N: trim thrust [N], trimDelta_deg: trim elevator deflection [deg]), airspeed [m/s], value
+trim_vs_U, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/trim_vs_U.csv", ','; header=true)
+# Columns: mode, airspeed [m/s], frequency [Hz], damping [1/s]
+aeroelastic_roots, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/BWB/aeroelastic_roots.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+trimAoARef = select_ref(trim_vs_U, [1=>"trimAoA_deg"], 2:3)
+trimThrustRef = select_ref(trim_vs_U, [1=>"trimThrust_N"], 2:3)
+trimδRef = select_ref(trim_vs_U, [1=>"trimDelta_deg"], 2:3)
+# Frequencies and dampings: first row is the airspeed, the next rows are those of modes 1 to 8
+freqsRef = vcat(select_ref(aeroelastic_roots, [1=>1], 2:2), [select_ref(aeroelastic_roots, [1=>m], 3:3) for m in 1:8]...)
+dampsRef = vcat(select_ref(aeroelastic_roots, [1=>1], 2:2), [select_ref(aeroelastic_roots, [1=>m], 4:4) for m in 1:8]...)
 nothing #hide
 ````
 
@@ -170,7 +159,7 @@ nothing #hide
 ![](BWBflutter_thrust.svg)
 ![](BWBflutter_delta.svg)
 
-The stability results can be visualized through the following root locus and V-g-f (frequency and damping evolution) plots. The lowest flutter speed is computed by AeroBeams at approximately 118.1 m/s, at a frequency of 47.9 rad/s. Conversely, the flutter speed and frequency predicted by UM/NAST are around 137.7 m/s and 47.5 rad/s, yielding differences of 14% and 0.8%, on speed and frequency, respectively. Despite the flutter speed disagreement, there is qualitatively good agreement among the models for the behavior of the roots.
+The stability results can be visualized through the following root locus and V-g-f (frequency and damping evolution) plots. The lowest flutter speed is computed by AeroBeams at approximately 116.1 m/s, at a frequency of 47.9 rad/s. Conversely, the flutter speed and frequency predicted by UM/NAST are around 137.7 m/s and 47.5 rad/s, yielding differences of 15% and 0.8%, on speed and frequency, respectively. Despite the flutter speed disagreement, there is qualitatively good agreement among the models for the behavior of the roots.
 
 ````@example BWBflutter
 # Colormap

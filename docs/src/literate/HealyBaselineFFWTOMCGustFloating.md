@@ -96,12 +96,16 @@ First, we choose which of Healy's reference model we will use. Then, we load the
 refModel = "ASMVLM"
 
 # Load reference data
-ΔWRBM_Healy_1Hz = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTOMCGustFloating/DWRBM_"*refModel*"_1Hz.txt")
-ΔWRBM_Healy_3Hz = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTOMCGustFloating/DWRBM_"*refModel*"_3Hz.txt")
-ΔWRBM_Healy_10Hz = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTOMCGustFloating/DWRBM_"*refModel*"_10Hz.txt")
-fold_Healy_1Hz = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTOMCGustFloating/fold_"*refModel*"_1Hz.txt")
-fold_Healy_3Hz = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTOMCGustFloating/fold_"*refModel*"_3Hz.txt")
-fold_Healy_10Hz = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaselineFFWTOMCGustFloating/fold_"*refModel*"_10Hz.txt")
+# Columns: hinge configuration (free or locked), Healy's model (baseline or ASMVLM), quantity (dWRBM_Nm: root OOP bending moment increment [N.m], fold_deg: fold angle increment [deg]), gust frequency [Hz], time [s], value
+gust_response, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/HealyBaseline/gust_response.csv", ','; header=true)
+# Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
+ΔWRBM_Healy_1Hz = select_ref(gust_response, [1=>"free", 2=>refModel, 3=>"dWRBM_Nm", 4=>1], 5:6)
+ΔWRBM_Healy_3Hz = select_ref(gust_response, [1=>"free", 2=>refModel, 3=>"dWRBM_Nm", 4=>3], 5:6)
+ΔWRBM_Healy_10Hz = select_ref(gust_response, [1=>"free", 2=>refModel, 3=>"dWRBM_Nm", 4=>10], 5:6)
+fold_Healy_1Hz = select_ref(gust_response, [1=>"free", 2=>refModel, 3=>"fold_deg", 4=>1], 5:6)
+fold_Healy_3Hz = select_ref(gust_response, [1=>"free", 2=>refModel, 3=>"fold_deg", 4=>3], 5:6)
+fold_Healy_10Hz = select_ref(gust_response, [1=>"free", 2=>refModel, 3=>"fold_deg", 4=>10], 5:6)
 
 nothing #hide
 ````

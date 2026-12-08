@@ -96,11 +96,11 @@ function OMCgustTestsCore(aeroSolver,gustSolver,testCase)
     wing = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12)],I=[inertia_matrix(ρA=1)],p0=transform_to_WM([0,0,θ],from=:E321),surface=surf)
 
     # BCs
-    clamp1 = create_BC(name="clamp1",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-    clamp2 = create_BC(name="clamp2",beam=wing,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+    clampBC1 = create_BC(name="clamp1",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+    clampBC2 = create_BC(name="clamp2",beam=wing,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
     # Model
-    OMCgustTests = create_Model(name="OMCgustTests",beams=[wing],BCs=[clamp1,clamp2],v_A=[0,U,0],gust=gust)
+    OMCgustTests = create_Model(name="OMCgustTests",beams=[wing],BCs=[clampBC1,clampBC2],v_A=[0,U,0],gust=gust)
 
     # Time variables
     timeSteps = 1500
@@ -119,18 +119,22 @@ function OMCgustTestsCore(aeroSolver,gustSolver,testCase)
     cl = @. cn*cos(θ) + ct*sin(θ)
 
     # Load reference data
+    # Columns: gust (Hpi and H8pi: one-minus-cosine gust with normalized length H = π and 8π), airfoil pitch angle [deg], normalized time τ [semichords], lift coefficient increment Δcl
+    gustRefData, _ = readdlm(pkgdir(AeroBeams)*"/test/referenceData/gustTests/delta_cl_vs_tau.csv", ','; header=true)
+    # Reference data (one row per column in `columns`, one column per point) of the rows of `data` satisfying the conditions (column => value)
+    select_ref(data, conditions, columns) = permutedims(Float64.(data[reduce(.&, [data[:,c] .== v for (c,v) in conditions]), columns]))
     if testCase == 1
-        ΔclRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/gustTests/Hpi_A0.txt")
+        ΔclRef = select_ref(gustRefData, [1=>"Hpi", 2=>0], 3:4)
     elseif testCase == 2
-        ΔclRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/gustTests/Hpi_A10.txt")
+        ΔclRef = select_ref(gustRefData, [1=>"Hpi", 2=>10], 3:4)
     elseif testCase == 3
-        ΔclRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/gustTests/Hpi_A15.txt")
+        ΔclRef = select_ref(gustRefData, [1=>"Hpi", 2=>15], 3:4)
     elseif testCase == 4
-        ΔclRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/gustTests/H8pi_A0.txt")
+        ΔclRef = select_ref(gustRefData, [1=>"H8pi", 2=>0], 3:4)
     elseif testCase == 5
-        ΔclRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/gustTests/H8pi_A10.txt")
+        ΔclRef = select_ref(gustRefData, [1=>"H8pi", 2=>10], 3:4)
     elseif testCase == 6
-        ΔclRef = readdlm(pkgdir(AeroBeams)*"/test/referenceData/gustTests/H8pi_A15.txt")
+        ΔclRef = select_ref(gustRefData, [1=>"H8pi", 2=>15], 3:4)
     end
 
     # Time index of gust encounter
