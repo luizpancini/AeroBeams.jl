@@ -1885,11 +1885,16 @@ Computes the FFT and PSD of signal y(t)
 # Keyword arguments
 - `tol::Real`: tolerance for time signal being equally spaced
 """
-function get_FFT_and_PSD(t::AbstractVector{<:Real},y::Vector{<:Real}; tol::Real=1e-9)
+function get_FFT_and_PSD(t::AbstractVector{<:Real},y::Vector{<:Real}; tol::Real=1e-9, removeBias::Bool=true)
     
     @assert length(t) > 1
     @assert maximum(abs.(diff(diff(t)))) < tol "t must be an evenly spaced vector"
     @assert length(y) == length(t) "t and y must have the same length"
+
+    # Remove bias if requested
+    if removeBias
+        y = y .- average(y)
+    end
 
     # Frequency vector
     # --------------------------------------------------------------------------
