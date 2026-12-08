@@ -25,7 +25,6 @@ import LinearMaps
 import LineSearches
 import LinearInterpolations
 import NLsolve
-import Plots: annotate!
 import QuadGK
 import Roots
 
@@ -80,7 +79,7 @@ export rand, randn
 
 # Initialization utility
 function __init__()
-    Plots.default(dpi=300)
+    Plots.default(dpi=300, right_margin=3mm, left_margin=3mm)
 end
 
 end

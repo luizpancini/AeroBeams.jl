@@ -36,7 +36,7 @@ end
 ## BASIC TYPES AND CONSTANTS
 # ------------------------------------------------------------------------------
 
-const _I3 = SMatrix{3,3,Float64,9}(1,0,0,0,1,0,0,0,1)
+const _eye3 = SMatrix{3,3,Float64,9}(1,0,0,0,1,0,0,0,1)
 const _O3 = SVector{3,Float64}(0,0,0)
 const _NAN3 = SVector{3,Float64}(NaN,NaN,NaN)
 _unit(i) = SVector{3,Float64}(i == 1, i == 2, i == 3)
@@ -47,7 +47,7 @@ struct _Xform
     u::SVector{3,Float64}
     R::SMatrix{3,3,Float64,9}
 end
-_Xform() = _Xform(_O3,_I3)
+_Xform() = _Xform(_O3,_eye3)
 (T::_Xform)(x) = T.u + T.R*x
 
 # Displacements and rotation tensors at the nodes and midpoint of an element (all scaled by the plot's scale)
@@ -59,7 +59,7 @@ struct _Pose
     Rm::SMatrix{3,3,Float64,9}
 end
 _pose(u1,u2,p1,p2,pm) = _Pose(SVector{3,Float64}(u1), SVector{3,Float64}(u2), rotation_tensor_WM(SVector{3,Float64}(p1)), rotation_tensor_WM(SVector{3,Float64}(p2)), rotation_tensor_WM(SVector{3,Float64}(pm)))
-const _NO_POSE = _Pose(_O3,_O3,_I3,_I3,_I3)
+const _NO_POSE = _Pose(_O3,_O3,_eye3,_eye3,_eye3)
 
 # Undeformed geometry of a model: element end positions and airfoil sections, and the reference length for loads (the largest beam length, limited by the extent of the assembly)
 struct _Geometry
@@ -201,6 +201,12 @@ struct _View
 end
 _is3D(v::_View) = length(v.axes) == 3
 
+# Planar view for the camera angles (azimuth, elevation) of a 3D plot looking perpendicularly to a plane of basis A: (0,90) shows the plane x1-x2, (0,0) the plane x1-x3 and (90,0) the plane x2-x3. Any other angles give a 3D view
+function _view_from_angles(view::Tuple{Real,Real})
+    normal = view == (0,90) ? 3 : view == (0,0) ? 2 : view == (90,0) ? 1 : 0
+    return normal == 0 ? _View([1,2,3],view,nothing) : _View([i for i in 1:3 if i != normal],view,_unit(normal))
+end
+
 # Selects the view: 3D if requested or if surfaces are drawn, planar if the structure is flat in one of the axes
 function _select_view(ext::_Extent, view, tolPlane, force3D)
     camera = something(view,(45,45))
@@ -316,7 +322,7 @@ function get_undeformed_airfoil_coords(element::Element)
     s1,s2 = referenceAxis isa Real ? (referenceAxis,referenceAxis) : (referenceAxis(x1_n1),referenceAxis(x1_n2))
 
     # Sections offset to the spar, scaled by the chord, rotated to the nodal orientation and translated to the nodal position
-    section(R0_n,r_n,c_n,s_n) = (Rw⁺*R0_n)*vcat(zeros(1,N),((Y .- (1-s_n))*c_n)',(Z*c_n)') .+ r_n
+    section(R0_n,r_n,c_n,s_n) = (R0_n*Rw⁺)*vcat(zeros(1,N),((Y .- (1-s_n))*c_n)',(Z*c_n)') .+ r_n
 
     return section(R0_n1,r_n1,c1,s1),section(R0_n2,r_n2,c2,s2)
 end
@@ -341,32 +347,88 @@ function _mesh!(plt, x, y, z, faces; color, alpha=1)
     return plt
 end
 
-# Draws the aerodynamic surfaces of a configuration as a single mesh, with a strip of quadrilateral faces between the sections at the nodes of each element
-function _draw_surfaces!(plt, cfg::_Config, v::_View; color, surfα)
-    _is3D(v) || return plt
+# Clips a convex polygon (vector of vertices) to the box with the given limits (one pair per axis), returning the vertices of the clipped polygon
+function _clip_polygon(P::Vector{SVector{3,Float64}}, lims)
+    for a in 1:3, side in (1,2)
+        isempty(P) && break
+        inside(p) = side == 1 ? p[a] >= lims[a][1] : p[a] <= lims[a][2]
+        out = SVector{3,Float64}[]
+        for i in eachindex(P)
+            p,q = P[i],P[mod1(i+1,length(P))]
+            if inside(p)
+                push!(out,p)
+                inside(q) || push!(out, p + (lims[a][side]-p[a])/(q[a]-p[a])*(q-p))
+            elseif inside(q)
+                push!(out, p + (lims[a][side]-p[a])/(q[a]-p[a])*(q-p))
+            end
+        end
+        P = out
+    end
+    return P
+end
+
+# Draws the aerodynamic surfaces of a configuration as a single mesh, with a strip of quadrilateral faces between the sections at the nodes of each element. If axis limits are given, the faces are clipped to them
+function _draw_surfaces!(plt, cfg::_Config, v::_View; color, surfα, lims=nothing)
+    _is3D(v) || return _draw_surfaces2D!(plt, cfg, v, color=color, surfα=surfα)
     x,y,z = Float64[],Float64[],Float64[]
-    faces = NTuple{4,Int}[]
+    faces = NTuple{3,Int}[]
     for e in eachindex(cfg.S1)
         isnothing(cfg.S1[e]) && continue
         N = size(cfg.S1[e],2)
-        offset = length(x)
-        for S in (cfg.S1[e],cfg.S2[e])
-            append!(x,@view S[1,:])
-            append!(y,@view S[2,:])
-            append!(z,@view S[3,:])
-        end
         for i in 1:N-1
-            push!(faces,(offset+i,offset+i+1,offset+N+i+1,offset+N+i))
+            quad = [SVector{3,Float64}(S[:,j]) for (S,j) in ((cfg.S1[e],i),(cfg.S1[e],i+1),(cfg.S2[e],i+1),(cfg.S2[e],i))]
+            isnothing(lims) || (quad = _clip_polygon(quad,lims))
+            length(quad) < 3 && continue
+            offset = length(x)
+            for p in quad
+                push!(x,p[1]); push!(y,p[2]); push!(z,p[3])
+            end
+            for k in 2:length(quad)-1
+                push!(faces,(offset+1,offset+k,offset+k+1))
+            end
         end
     end
     isempty(faces) || _mesh!(plt, x, y, z, faces, color=color, alpha=surfα)
     return plt
 end
 
-# Draws a configuration: beams and, optionally, aerodynamic surfaces
-function _draw_configuration!(plt, cfg::_Config, v::_View; color, lw, ls=:solid, label=false, surfaces=false, surfα=0.5)
+# Convex hull (counterclockwise) of 2D points, by Andrew's monotone chain
+function _convex_hull(P::Vector{NTuple{2,Float64}})
+    P = sort(unique(P))
+    length(P) < 3 && return P
+    cross(o,a,b) = (a[1]-o[1])*(b[2]-o[2]) - (a[2]-o[2])*(b[1]-o[1])
+    chain(points) = begin
+        h = NTuple{2,Float64}[]
+        for p in points
+            while length(h) >= 2 && cross(h[end-1],h[end],p) <= 0
+                pop!(h)
+            end
+            push!(h,p)
+        end
+        pop!(h)
+        h
+    end
+    return vcat(chain(P),chain(reverse(P)))
+end
+
+# Draws the aerodynamic surfaces of a configuration in a planar view, as the projection of each element's surface (the convex hull of the projected sections at its nodes)
+function _draw_surfaces2D!(plt, cfg::_Config, v::_View; color, surfα)
+    x,y = Float64[],Float64[]
+    for e in eachindex(cfg.S1)
+        isnothing(cfg.S1[e]) && continue
+        hull = _convex_hull([(S[v.axes[1],j],S[v.axes[2],j]) for S in (cfg.S1[e],cfg.S2[e]) for j in axes(S,2)])
+        length(hull) < 3 && continue
+        append!(x,first.(hull)); push!(x,NaN)
+        append!(y,last.(hull)); push!(y,NaN)
+    end
+    isempty(x) || plot!(plt, x, y, seriestype=:shape, fillcolor=color, fillalpha=surfα, linecolor=color, linealpha=surfα, lw=0, label=false)
+    return plt
+end
+
+# Draws a configuration: beams and, optionally, aerodynamic surfaces (clipped to the axis limits, if given)
+function _draw_configuration!(plt, cfg::_Config, v::_View; color, lw, ls=:solid, label=false, surfaces=false, surfα=0.5, lims=nothing)
     _draw_beams!(plt, cfg, v, color=color, lw=lw, ls=ls, label=label)
-    surfaces && _draw_surfaces!(plt, cfg, v, color=color, surfα=surfα)
+    surfaces && _draw_surfaces!(plt, cfg, v, color=color, surfα=surfα, lims=lims)
     return plt
 end
 
@@ -539,7 +601,7 @@ function _bc_loads!(plt, strokes, cfg::_Config, v::_View, scales::_LoadScales, t
         e = beam.elements[node == 1 ? 1 : node-1].assemblyData.globalID
         P,Rn = node == 1 ? (cfg.X1[e],cfg.poses[e].R1) : (cfg.X2[e],cfg.poses[e].R2)
         deadA,followerA,deadb,followerb = _bc_loads(bc,t)
-        loads = ((deadA,_I3),(followerA,Rn),(deadb,R0_n),(followerb,Rn*R0_n))
+        loads = ((deadA,_eye3),(followerA,Rn),(deadb,R0_n),(followerb,Rn*R0_n))
         for DOF in 1:6
             axis = mod1(DOF,3)
             if !isLoad[DOF]
@@ -582,7 +644,7 @@ function _distributed_loads!(strokes, cfg::_Config, v::_View, problem, scales::_
             f = getfield(element.distLoads,kind.fun)
             for (j,ζ) in enumerate((0.0,0.5,1.0))
                 value = SVector{3,Float64}(f(ζ,t))
-                M = TR*(kind.inb ? (kind.follower ? R[j]*R0[j] : R0[j]) : (kind.follower ? R[j] : _I3))
+                M = TR*(kind.inb ? (kind.follower ? R[j]*R0[j] : R0[j]) : (kind.follower ? R[j] : _eye3))
                 if kind.moment
                     for axis in 1:3
                         _moment!(strokes,:purple,P[j],M,axis,value[axis],Lref*λ/40*abs(value[axis])/scales.Mdist)
@@ -668,11 +730,13 @@ function _note_position(v::_View, lims, pos)
     return x,y
 end
 
+_title_with_note(title, note) = isempty(title) ? note : string(title,"\n",note)
+
 # Draws the layers in a new plot, with the given axis limits. The keyword arguments for the plot are those of _new_plot
 function _draw_frame(model::Model, layers::Vector{_Layer}, v::_View, lims; lw, surfα, normalizeByDim=(NaN,""), plotKwargs...)
     plt = _new_plot(model, v; normalizeByDim=normalizeByDim, plotKwargs...)
     for layer in layers
-        isnothing(layer.color) || _draw_configuration!(plt, layer.cfg, v, color=layer.color, lw=lw, ls=layer.ls, label=layer.label, surfaces=layer.surfaces, surfα=surfα)
+        isnothing(layer.color) || _draw_configuration!(plt, layer.cfg, v, color=layer.color, lw=lw, ls=layer.ls, label=layer.label, surfaces=layer.surfaces, surfα=surfα, lims=lims)
         isnothing(layer.loads) || _draw_loads!(plt, layer.cfg, v, layer.loads)
     end
     _set_limits!(plt, lims)
@@ -745,30 +809,35 @@ Plots the undeformed assembly of beams in the model
 
 # Keyword arguments
 - `backend::Symbol`: backend for plot
-- `view::Tuple{Real,Real}`: view angles
+- `view::Tuple{Real,Real}`: view angles (the plot is planar for the views (0,90), (0,0) and (90,0), which show the planes x1-x2, x1-x3 and x2-x3, respectively, and 3D otherwise)
 - `equalAspectRatio::Bool`: flag to set equal aspect ratio plot
 - `plotNodes::Bool`: flag to plot nodes
 - `nodesColor=:black`: color of nodes
 - `linesColor=:black`: color of lines (beams)
+- `plotAeroSurf::Bool`: flag to plot aerodynamic surfaces
+- `surfα::Float64`: transparency factor of aerodynamic surfaces
 - `DPI::Int`: pixel density
 - `plotSize::Tuple{Real,Real}`: size of the plot (width, height) in pixels
 - `plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}`: plot axis limits
 - `avoidDistortion::Bool`: flag to avoid distortion in 3D plots
+- `title::String`: plot title
 """
-function plot_undeformed_assembly(model::Model; backend::Symbol=:gr, view::Tuple{Real,Real}=(45,45), equalAspectRatio::Bool=true, plotNodes::Bool=true, nodesColor=:black, linesColor=:black, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, avoidDistortion::Bool=false)
+function plot_undeformed_assembly(model::Model; backend::Symbol=:gr, view::Tuple{Real,Real}=(45,45), equalAspectRatio::Bool=true, plotNodes::Bool=true, nodesColor=:black, ms::Real=3, linesColor=:black, lw::Real=2, plotAeroSurf::Bool=true, surfα::Float64=0.5, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, avoidDistortion::Bool=false, title::String="")
 
-    _check_options(backend,DPI,plotLimits,0.5,plotSize)
+    _check_options(backend,DPI,plotLimits,surfα,plotSize)
     _set_backend(backend)
 
-    geom = _geometry(model, surfaces=false)
+    geom = _geometry(model, surfaces=plotAeroSurf)
     cfg = _undeformed_config(geom)
     ext = _expand!(_Extent(),cfg)
-    v = _View([1,2,3],view,nothing)
+    v = _view_from_angles(view)
 
-    plt = _new_plot(model, v, legendPos=false, DPI=DPI, plotSize=plotSize, title="Undeformed assembly")
-    _draw_beams!(plt, cfg, v, color=linesColor, lw=2)
-    plotNodes && scatter!(plt, _coords(model.assemblyData.r_n,v)..., c=nodesColor, ms=3, label=false)
-    _set_limits!(plt, equalAspectRatio || !isnothing(plotLimits) ? _limits(ext,v,plotLimits; avoidDistortion=avoidDistortion) : nothing)
+    lims = equalAspectRatio || !isnothing(plotLimits) ? _limits(ext,v,plotLimits; avoidDistortion=avoidDistortion) : nothing
+
+    plt = _new_plot(model, v, legendPos=false, DPI=DPI, plotSize=plotSize, title=title)
+    _draw_configuration!(plt, cfg, v, color=linesColor, lw=lw, surfaces=plotAeroSurf, surfα=surfα, lims=lims)
+    plotNodes && scatter!(plt, _coords(model.assemblyData.r_n,v)..., c=nodesColor, ms=ms, label=false)
+    _set_limits!(plt, lims)
 
     return plt
 end
@@ -800,7 +869,7 @@ function _check_steady_problem(problem)
 end
 
 # Plots the deformed configurations of the entries, over the undeformed assembly of the first one. Loads are plotted for the final entries only
-function _plot_steady_entries(entries::Vector{_SteadyEntry}; plotBCs, plotUndeformed, plotDistLoads, view, scale, lw, colorUndef, undefLabel, plotAxes, plotGrid, legendPos, tolPlane, plotAeroSurf, surfα, plotLimits, avoidDistortion, showScale, scalePos, loadsSizeScaler, DPI, plotSize, save, savePath)
+function _plot_steady_entries(entries::Vector{_SteadyEntry}; plotBCs, plotUndeformed, plotDistLoads, view, scale, lw, colorUndef, undefLabel, plotAxes, plotGrid, legendPos, tolPlane, plotAeroSurf, surfα, plotLimits, avoidDistortion, showScale, scalePos, loadsSizeScaler, DPI, plotSize, title, save, savePath)
 
     geoms = IdDict{Any,_Geometry}()
     geometry(problem) = get!(() -> _geometry(problem.model, surfaces=plotAeroSurf), geoms, problem.model)
@@ -817,7 +886,7 @@ function _plot_steady_entries(entries::Vector{_SteadyEntry}; plotBCs, plotUndefo
         push!(layers, _Layer(cfg, color=en.color, ls=en.ls, label=en.label, surfaces=en.final && plotAeroSurf, loads=loads))
     end
 
-    plt = _plot_frame(entries[1].problem.model, layers, view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, decorate=(plt,v) -> showScale && _show_scale!(plt,v,scale,scalePos), lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=legendPos, DPI=DPI, plotSize=plotSize)
+    plt = _plot_frame(entries[1].problem.model, layers, view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, decorate=(plt,v) -> showScale && _show_scale!(plt,v,scale,scalePos), lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=legendPos, DPI=DPI, plotSize=plotSize, title=title)
     save && _save_figure(plt,savePath)
 
     return plt
@@ -858,10 +927,11 @@ Plots the deformed state of the model in the given problem
 - `DPI::Int`: pixel density
 - `plotSize::Tuple{Real,Real}`: size of the plot (width, height) in pixels
 - `avoidDistortion::Bool`: flag to avoid distortion in 3D plots
+- `title::String`: plot title
 - `save::Bool`: flag to save the figure
 - `savePath::String`: relative path (from the package's directory) on which to save the figure
 """
-function plot_steady_deformation(problem::Problem; backend::Symbol=:gr, plotBCs::Bool=true, plotUndeformed::Bool=true, plotDistLoads::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, scale::Real=1, lw::Real=1, colorUndef=:black, colorDef=:blue, plotLegend::Bool=true, plotAxes::Bool=true, plotGrid::Bool=true, legendPos=:topright, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, element2centralize::Union{Nothing,Int}=nothing, σ2plot::Vector{<:Real}=[1], partialLoadStepsLineStyle::Symbol=:dot, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, showScale::Bool=false, scalePos::Vector{<:Real}=[0,0], loadsSizeScaler::Real=1, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, save::Bool=false, savePath::String="/test/outputs/figures/fig.pdf")
+function plot_steady_deformation(problem::Problem; backend::Symbol=:gr, plotBCs::Bool=true, plotUndeformed::Bool=true, plotDistLoads::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, scale::Real=1, lw::Real=1, colorUndef=:black, colorDef=:blue, plotLegend::Bool=true, plotAxes::Bool=true, plotGrid::Bool=true, legendPos=:topright, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, element2centralize::Union{Nothing,Int}=nothing, σ2plot::Vector{<:Real}=[1], partialLoadStepsLineStyle::Symbol=:dot, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, showScale::Bool=false, scalePos::Vector{<:Real}=[0,0], loadsSizeScaler::Real=1, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, title::String="", save::Bool=false, savePath::String="/test/outputs/figures/fig.pdf")
 
     _check_steady_problem(problem)
     _check_options(backend,DPI,plotLimits,surfα,plotSize, scale=scale, lw=lw, tolPlane=tolPlane, loadsSizeScaler=loadsSizeScaler)
@@ -873,7 +943,7 @@ function plot_steady_deformation(problem::Problem; backend::Symbol=:gr, plotBCs:
     steps = [argmin(abs.(problem.loadstepHistory.σ .- σ)) for σ in σ2plot]
     entries = [_SteadyEntry(problem, k, element2centralize, colorDef, i == length(steps) ? :solid : partialLoadStepsLineStyle, i == length(steps) && plotLegend ? "Deformed" : false, i == length(steps)) for (i,k) in enumerate(steps)]
 
-    return _plot_steady_entries(entries, plotBCs=plotBCs, plotUndeformed=plotUndeformed, plotDistLoads=plotDistLoads, view=view, scale=scale, lw=lw, colorUndef=colorUndef, undefLabel=plotLegend ? "Undeformed" : false, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=legendPos, tolPlane=tolPlane, plotAeroSurf=plotAeroSurf, surfα=surfα, plotLimits=plotLimits, avoidDistortion=avoidDistortion, showScale=showScale, scalePos=scalePos, loadsSizeScaler=loadsSizeScaler, DPI=DPI, plotSize=plotSize, save=save, savePath=savePath)
+    return _plot_steady_entries(entries, plotBCs=plotBCs, plotUndeformed=plotUndeformed, plotDistLoads=plotDistLoads, view=view, scale=scale, lw=lw, colorUndef=colorUndef, undefLabel=plotLegend ? "Undeformed" : false, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=legendPos, tolPlane=tolPlane, plotAeroSurf=plotAeroSurf, surfα=surfα, plotLimits=plotLimits, avoidDistortion=avoidDistortion, showScale=showScale, scalePos=scalePos, loadsSizeScaler=loadsSizeScaler, DPI=DPI, plotSize=plotSize, title=title, save=save, savePath=savePath)
 end
 export plot_steady_deformation
 
@@ -897,6 +967,7 @@ Plots the deformed states of the models in the given problems, over the undeform
 - `colorScheme`: color scheme for deformed assemblies
 - `plotAxes::Bool`: flag to plot axes
 - `plotGrid::Bool`: flag to plot grid
+- `showLegend::Bool`: flag to show legend
 - `legendPos`: legend position
 - `legendEntries::Union{Nothing,Array{String}}`: legend entries (one for each problem)
 - `tolPlane::Real`: tolerance of the extent of the assemblies along an axis to plot as plane
@@ -908,10 +979,11 @@ Plots the deformed states of the models in the given problems, over the undeform
 - `DPI::Int`: pixel density
 - `plotSize::Tuple{Real,Real}`: size of the plot (width, height) in pixels
 - `avoidDistortion::Bool`: flag to avoid distortion in 3D plots
+- `title::String`: plot title
 - `save::Bool`: flag to save the figure
 - `savePath::String`: relative path (from the package's directory) on which to save the figure
 """
-function plot_steady_deformations(problems::Array{<:Problem}; backend::Symbol=:gr, plotUndeformed::Bool=true, plotBCs::Bool=true, plotDistLoads::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, scale::Real=1, lw::Real=2, colorUndef=:black, colorScheme=:rainbow, plotAxes::Bool=true, plotGrid::Bool=true, legendPos=:topright, legendEntries::Union{Nothing,Array{String}}=nothing, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, elements2centralize::Union{Nothing,AbstractArray{Int}}=nothing, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, loadsSizeScaler::Real=1, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, save::Bool=false, savePath::String="/test/outputs/figures/fig.pdf")
+function plot_steady_deformations(problems::Array{<:Problem}; backend::Symbol=:gr, plotUndeformed::Bool=true, plotBCs::Bool=true, plotDistLoads::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, scale::Real=1, lw::Real=2, colorUndef=:black, colorScheme=:rainbow, plotAxes::Bool=true, plotGrid::Bool=true, legendPos=:topright, showLegend::Bool=true, legendEntries::Union{Nothing,Array{String}}=nothing, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, elements2centralize::Union{Nothing,AbstractArray{Int}}=nothing, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, loadsSizeScaler::Real=1, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, title::String="", save::Bool=false, savePath::String="/test/outputs/figures/fig.pdf")
 
     @assert !isempty(problems) "set at least one problem"
     foreach(_check_steady_problem, problems)
@@ -924,7 +996,7 @@ function plot_steady_deformations(problems::Array{<:Problem}; backend::Symbol=:g
     colors = cgrad(colorScheme, length(problems), categorical=true)
     entries = [_SteadyEntry(problem, length(problem.loadstepHistory.states), isnothing(elements2centralize) ? nothing : elements2centralize[i], colors[i], :solid, isnothing(legendEntries) ? false : legendEntries[i], true) for (i,problem) in enumerate(problems)]
 
-    return _plot_steady_entries(entries, plotBCs=plotBCs, plotUndeformed=plotUndeformed, plotDistLoads=plotDistLoads, view=view, scale=scale, lw=lw, colorUndef=colorUndef, undefLabel=isnothing(legendEntries) ? false : "Undeformed", plotAxes=plotAxes, plotGrid=plotGrid, legendPos=legendPos, tolPlane=tolPlane, plotAeroSurf=plotAeroSurf, surfα=surfα, plotLimits=plotLimits, avoidDistortion=avoidDistortion, showScale=false, scalePos=[0,0], loadsSizeScaler=loadsSizeScaler, DPI=DPI, plotSize=plotSize, save=save, savePath=savePath)
+    return _plot_steady_entries(entries, plotBCs=plotBCs, plotUndeformed=plotUndeformed, plotDistLoads=plotDistLoads, view=view, scale=scale, lw=lw, colorUndef=colorUndef, undefLabel=isnothing(legendEntries) ? false : "Undeformed", plotAxes=plotAxes, plotGrid=plotGrid, legendPos=showLegend ? legendPos : false, tolPlane=tolPlane, plotAeroSurf=plotAeroSurf, surfα=surfα, plotLimits=plotLimits, avoidDistortion=avoidDistortion, showScale=false, scalePos=[0,0], loadsSizeScaler=loadsSizeScaler, DPI=DPI, plotSize=plotSize, title=title, save=save, savePath=savePath)
 end
 export plot_steady_deformations
 
@@ -1021,6 +1093,7 @@ Plots the mode shapes of the model in the given eigenproblem, over its steady co
 - `plotAxes::Bool`: flag to plot axes
 - `plotGrid::Bool`: flag to plot grid
 - `plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}`: plot axis limits
+- `showLegend::Bool`: flag to show legend
 - `legendPos`: legend position
 - `modeLabels::Union{Nothing,Vector{String}}`: labels for each mode
 - `tolPlane::Real`: tolerance of the extent of the assembly along an axis to plot as plane
@@ -1029,19 +1102,20 @@ Plots the mode shapes of the model in the given eigenproblem, over its steady co
 - `DPI::Int`: pixel density
 - `plotSize::Tuple{Real,Real}`: size of the plot (width, height) in pixels
 - `avoidDistortion::Bool`: flag to avoid distortion in 3D plots
+- `title::String`: plot title
 - `save::Bool`: flag to save the figure
 - `savePath::String`: relative path (from the package's directory) on which to save the figure
 """
-function plot_mode_shapes(problem::EigenProblem; backend::Symbol=:gr, plotBCs::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, nModes::Union{Nothing,Int}=nothing, modes2plot::Union{Nothing,AbstractArray{Int}}=nothing, modeShapes::Union{Nothing,AbstractVector{<:Union{ModeShape,Nothing}}}=nothing, modeNumbers::Union{Nothing,AbstractVector{Int}}=nothing, scale::Real=1, element2centralize::Union{Nothing,Int}=nothing, nullDampingTol::Real=1e-5, plotSteady::Bool=true, lw::Real=2, colorSteady=:black, modalColorScheme=:rainbow, numberOfColors::Union{Missing,Int}=missing, plotAxes::Bool=true, plotGrid::Bool=true, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, legendPos=:topright, modeLabels::Union{Nothing,Vector{String}}=nothing, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, save::Bool=false, savePath::String="/test/outputs/figures/fig.pdf")
+function plot_mode_shapes(problem::EigenProblem; backend::Symbol=:gr, plotBCs::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, nModes::Union{Nothing,Int}=nothing, modes2plot::Union{Nothing,AbstractArray{Int}}=nothing, modeShapes::Union{Nothing,AbstractVector{<:Union{ModeShape,Nothing}}}=nothing, modeNumbers::Union{Nothing,AbstractVector{Int}}=nothing, scale::Real=1, element2centralize::Union{Nothing,Int}=nothing, nullDampingTol::Real=1e-5, plotSteady::Bool=true, lw::Real=2, colorSteady=:black, modalColorScheme=:rainbow, numberOfColors::Union{Missing,Int}=missing, plotAxes::Bool=true, plotGrid::Bool=true, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, legendPos=:topright, showLegend::Bool=true, modeLabels::Union{Nothing,Vector{String}}=nothing, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, title::String="", save::Bool=false, savePath::String="/test/outputs/figures/fig.pdf")
 
     _check_steady_problem(problem)
     _check_options(backend,DPI,plotLimits,surfα,plotSize, lw=lw, tolPlane=tolPlane, nullDampingTol=nullDampingTol)
     @assert isnothing(element2centralize) || element2centralize <= problem.model.assemblyData.nElementsTotal "element2centralize must be at most the number of elements"
-    entries = _select_modes(problem, nModes, modes2plot, modeLabels, modalColorScheme, numberOfColors, nullDampingTol, true, modeShapes=modeShapes, modeNumbers=modeNumbers)
+    entries = _select_modes(problem, nModes, modes2plot, modeLabels, modalColorScheme, numberOfColors, nullDampingTol, showLegend, modeShapes=modeShapes, modeNumbers=modeNumbers)
     _set_backend(backend)
 
-    layersOf = _mode_layers(problem, entries, plotSteady=plotSteady, colorSteady=colorSteady, steadyLabel="Steady", plotBCs=plotBCs, plotAeroSurf=plotAeroSurf, element2centralize=element2centralize)
-    plt = _plot_frame(problem.model, layersOf(fill(scale,length(entries))), view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=legendPos, DPI=DPI, plotSize=plotSize)
+    layersOf = _mode_layers(problem, entries, plotSteady=plotSteady, colorSteady=colorSteady, steadyLabel=showLegend ? "Steady" : false, plotBCs=plotBCs, plotAeroSurf=plotAeroSurf, element2centralize=element2centralize)
+    plt = _plot_frame(problem.model, layersOf(fill(scale,length(entries))), view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=showLegend ? legendPos : false, DPI=DPI, plotSize=plotSize, title=title)
     save && _save_figure(plt,savePath)
 
     return plt
@@ -1088,11 +1162,12 @@ Plots the animation of the mode shapes of the model in the given eigenproblem, o
 - `DPI::Int`: pixel density
 - `plotSize::Tuple{Real,Real}`: size of the plot (width, height) in pixels
 - `avoidDistortion::Bool`: flag to avoid distortion in 3D plots
+- `title::String`: title displayed in every frame
 - `save::Bool`: flag to save the figure
 - `savePath::String`: relative path (from the package's directory) on which to save the figure (must have the .gif extension)
 - `displayProgress::Bool`: flag to display progress of gif creation
 """
-function plot_mode_shapes_animation(problem::EigenProblem; backend::Symbol=:gr, plotBCs::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, nModes::Union{Nothing,Int}=nothing, modes2plot::Union{Nothing,AbstractArray{Int}}=nothing, modeShapes::Union{Nothing,AbstractVector{<:Union{ModeShape,Nothing}}}=nothing, modeNumbers::Union{Nothing,AbstractVector{Int}}=nothing, matchModeFrequency::Bool=true, scale::Real=1, nFramesPerCycle::Int=51, fps::Int=30, element2centralize::Union{Nothing,Int}=nothing, nullDampingTol::Real=1e-5, plotSteady::Bool=true, lw::Real=2, colorSteady=:black, modalColorScheme=:rainbow, numberOfColors::Union{Missing,Int}=missing, plotAxes::Bool=true, plotGrid::Bool=true, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, showLegend::Bool=true, legendFontSize::Int=12, legendPos=:topright, modeLabels::Union{Nothing,Vector{String}}=nothing, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, save::Bool=false, savePath::String="/test/outputs/figures/anim.gif", displayProgress::Bool=false)
+function plot_mode_shapes_animation(problem::EigenProblem; backend::Symbol=:gr, plotBCs::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, nModes::Union{Nothing,Int}=nothing, modes2plot::Union{Nothing,AbstractArray{Int}}=nothing, modeShapes::Union{Nothing,AbstractVector{<:Union{ModeShape,Nothing}}}=nothing, modeNumbers::Union{Nothing,AbstractVector{Int}}=nothing, matchModeFrequency::Bool=true, scale::Real=1, nFramesPerCycle::Int=51, fps::Int=30, element2centralize::Union{Nothing,Int}=nothing, nullDampingTol::Real=1e-5, plotSteady::Bool=true, lw::Real=2, colorSteady=:black, modalColorScheme=:rainbow, numberOfColors::Union{Missing,Int}=missing, plotAxes::Bool=true, plotGrid::Bool=true, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, showLegend::Bool=true, legendFontSize::Int=12, legendPos=:topright, modeLabels::Union{Nothing,Vector{String}}=nothing, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, title::String="", save::Bool=false, savePath::String="/test/outputs/figures/anim.gif", displayProgress::Bool=false)
 
     _check_steady_problem(problem)
     _check_options(backend,DPI,plotLimits,surfα,plotSize, lw=lw, tolPlane=tolPlane, nullDampingTol=nullDampingTol, fps=fps)
@@ -1112,7 +1187,7 @@ function plot_mode_shapes_animation(problem::EigenProblem; backend::Symbol=:gr, 
         return [scale*(matchModeFrequency ? sin(ratio*asin(ζ)) : ζ) for ratio in ratios]
     end
 
-    return _animate(problem.model, frames, frame -> layersOf(amplitudes(frame)), view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, follow=:none, fps=fps, save=save, savePath=savePath, displayProgress=displayProgress, decorate=(plt,v,lims,frame) -> nothing, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=showLegend ? legendPos : false, DPI=DPI, plotSize=plotSize, legendfontsize=legendFontSize)
+    return _animate(problem.model, frames, frame -> layersOf(amplitudes(frame)), view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, follow=:none, fps=fps, save=save, savePath=savePath, displayProgress=displayProgress, decorate=(plt,v,lims,frame) -> nothing, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=showLegend ? legendPos : false, DPI=DPI, plotSize=plotSize, title=title, legendfontsize=legendFontSize)
 end
 export plot_mode_shapes_animation
 
@@ -1131,7 +1206,7 @@ end
 function _observer_xform(problem::DynamicProblem, ti, follow::Symbol)
     uA = SVector{3,Float64}(problem.model.kinematicsBasisA.u_AVec[ti])
     RA = _R_A(problem,ti)
-    return follow == :basisA ? _Xform(RA'*uA,_I3) : _Xform(uA,RA)
+    return follow == :basisA ? _Xform(RA'*uA,_eye3) : _Xform(uA,RA)
 end
 
 # Layer with the configuration of a dynamic problem at its saved step k (of time index ti), seen by the inertial observer at rest or by the observer that follows the assembly
@@ -1165,6 +1240,7 @@ Plots the animated deformation of the model in the given problem
 - `colorUndef`: color for undeformed assembly
 - `colorDef`: color for deformed assembly
 - `plotGrid::Bool`: flag to plot grid
+- `showLegend::Bool`: flag to show legend
 - `legendPos`: legend position
 - `tolPlane::Real`: tolerance of the extent of the assembly along an axis to plot as plane
 - `plotAeroSurf::Bool`: flag to plot aerodynamic surfaces (this forces a 3D plot)
@@ -1175,6 +1251,7 @@ Plots the animated deformation of the model in the given problem
 - `DPI::Int`: pixel density
 - `plotSize::Tuple{Real,Real}`: size of the plot (width, height) in pixels
 - `avoidDistortion::Bool`: flag to avoid distortion in 3D plots
+- `title::String`: title displayed in every frame, above the time stamp and scale in 3D views
 - `save::Bool`: flag to save the figure
 - `savePath::String`: relative path (from the package's directory) on which to save the figure (must have the .gif extension)
 - `showScale::Bool`: flag to show scale on plot
@@ -1183,7 +1260,7 @@ Plots the animated deformation of the model in the given problem
 - `timeStampPos::Vector{<:Real}`: position of time stamp on plot (relative to the plot limits)
 - `displayProgress::Bool`: flag to display progress of gif creation
 """
-function plot_dynamic_deformation(problem::DynamicProblem; backend::Symbol=:gr, plotFrequency::Int=1, plotUndeformed::Bool=false, plotBCs::Bool=true, plotDistLoads::Bool=true, plotAxes::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, fps::Int=30, scale::Real=1, lw::Real=1, colorUndef=:black, colorDef=:blue, plotGrid::Bool=true, legendPos=:topright, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, loadsSizeScaler::Real=1, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, follow::Symbol=:basisA, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, save::Bool=false, savePath::String="/test/outputs/figures/fig.gif", showScale::Bool=true, showTimeStamp::Bool=true, scalePos::Vector{<:Real}=[0.1;0.05;0.05], timeStampPos::Vector{<:Real}=[0.5;0.05;0.05], displayProgress::Bool=false)
+function plot_dynamic_deformation(problem::DynamicProblem; backend::Symbol=:gr, plotFrequency::Int=1, plotUndeformed::Bool=false, plotBCs::Bool=true, plotDistLoads::Bool=true, plotAxes::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, fps::Int=30, scale::Real=1, lw::Real=1, colorUndef=:black, colorDef=:blue, plotGrid::Bool=true, legendPos=:topright, showLegend::Bool=true, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, loadsSizeScaler::Real=1, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, follow::Symbol=:basisA, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, title::String="", save::Bool=false, savePath::String="/test/outputs/figures/fig.gif", showScale::Bool=true, showTimeStamp::Bool=true, scalePos::Vector{<:Real}=[0.1;0.05;0.05], timeStampPos::Vector{<:Real}=[0.5;0.05;0.05], displayProgress::Bool=false)
 
     _check_options(backend,DPI,plotLimits,surfα,plotSize, scale=scale, lw=lw, tolPlane=tolPlane, loadsSizeScaler=loadsSizeScaler, fps=fps)
     @assert plotFrequency >= 1 "plotFrequency must be at least 1"
@@ -1209,7 +1286,7 @@ function plot_dynamic_deformation(problem::DynamicProblem; backend::Symbol=:gr, 
             lines = String[]
             showTimeStamp && push!(lines, string("Time = ",t," s"))
             showScale && push!(lines, string("Scale = ",scale,"×"))
-            isempty(lines) || title!(plt, join(lines,"\n"))
+            isempty(lines) || title!(plt, _title_with_note(title,join(lines,"\n")))
         else
             showTimeStamp && annotate!(plt, _note_position(v,lims,timeStampPos)..., text(string("Time: ",t," s"),8))
             showScale && annotate!(plt, _note_position(v,lims,scalePos)..., text(string("Scale: ",scale,"×"),8))
@@ -1218,7 +1295,7 @@ function plot_dynamic_deformation(problem::DynamicProblem; backend::Symbol=:gr, 
     end
     margin = (showTimeStamp || showScale) ? (top_margin=10mm,) : (;)
 
-    return _animate(problem.model, 1:plotFrequency:nSaved, layersOf, view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, follow=follow, fps=fps, save=save, savePath=savePath, displayProgress=displayProgress, decorate=decorate, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=plotUndeformed ? legendPos : false, DPI=DPI, plotSize=plotSize; margin...)
+    return _animate(problem.model, 1:plotFrequency:nSaved, layersOf, view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, follow=follow, fps=fps, save=save, savePath=savePath, displayProgress=displayProgress, decorate=decorate, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=(showLegend && plotUndeformed) ? legendPos : false, DPI=DPI, plotSize=plotSize, title=title; margin...)
 end
 export plot_dynamic_deformation
 
@@ -1242,6 +1319,7 @@ Plots the animated deformation of the models in the given problems
 - `lw::Real`: linewidth
 - `colorScheme::Symbol`: colors for assemblies in problems
 - `plotGrid::Bool`: flag to plot grid
+- `showLegend::Bool`: flag to show legend
 - `legendPos`: legend position
 - `legendEntries::Union{Nothing,Array{String}}`: legend entries for problems (one for each problem)
 - `tolPlane::Real`: tolerance of the extent of the assemblies along an axis to plot as plane
@@ -1253,6 +1331,7 @@ Plots the animated deformation of the models in the given problems
 - `DPI::Int`: pixel density
 - `plotSize::Tuple{Real,Real}`: size of the plot (width, height) in pixels
 - `avoidDistortion::Bool`: flag to avoid distortion in 3D plots
+- `title::String`: title displayed in every frame, above the time stamp when shown
 - `save::Bool`: flag to save the figure
 - `savePath::String`: relative path (from the package's directory) on which to save the figure (must have the .gif extension)
 - `showTimeStamp::Bool`: flag to show time stamp on plot
@@ -1261,7 +1340,7 @@ Plots the animated deformation of the models in the given problems
 - `maxPlotTime::Real`: maximum time to plot (by default, Inf, all the saved time steps are plotted)
 - `displayProgress::Bool`: flag to display progress of gif creation
 """
-function plot_dynamic_deformations(problems::Array{DynamicProblem}; backend::Symbol=:gr, plotFrequency::Int=1, timeTol::Real=1e-8, plotBCs::Bool=true, plotDistLoads::Bool=true, plotAxes::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, fps::Int=30, lw::Real=1, colorScheme::Symbol=:rainbow, plotGrid::Bool=true, legendPos=:topright, legendEntries::Union{Nothing,Array{String}}=nothing, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, loadsSizeScaler::Real=1, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, follow::Symbol=:basisA, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, save::Bool=false, savePath::String="/test/outputs/figures/fig.gif", showTimeStamp::Bool=true, normalizeTimeBy::Real=NaN, normalizeByDim::Tuple{Real,String}=(NaN,""), maxPlotTime::Real=Inf, displayProgress::Bool=false)
+function plot_dynamic_deformations(problems::Array{DynamicProblem}; backend::Symbol=:gr, plotFrequency::Int=1, timeTol::Real=1e-8, plotBCs::Bool=true, plotDistLoads::Bool=true, plotAxes::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, fps::Int=30, lw::Real=1, colorScheme::Symbol=:rainbow, plotGrid::Bool=true, legendPos=:topright, showLegend::Bool=true, legendEntries::Union{Nothing,Array{String}}=nothing, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, loadsSizeScaler::Real=1, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, follow::Symbol=:basisA, DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, title::String="", save::Bool=false, savePath::String="/test/outputs/figures/fig.gif", showTimeStamp::Bool=true, normalizeTimeBy::Real=NaN, normalizeByDim::Tuple{Real,String}=(NaN,""), maxPlotTime::Real=Inf, displayProgress::Bool=false)
 
     @assert !isempty(problems) "set at least one problem"
     _check_options(backend,DPI,plotLimits,surfα,plotSize, lw=lw, tolPlane=tolPlane, loadsSizeScaler=loadsSizeScaler, fps=fps, timeTol=timeTol)
@@ -1299,11 +1378,14 @@ function plot_dynamic_deformations(problems::Array{DynamicProblem}; backend::Sym
     # Legend entries of the problems, which are always present, and time stamp
     function decorate(plt, v, lims, i)
         isnothing(legendEntries) || foreach(p -> _legend_entry!(plt, v, colors[p], lw, legendEntries[p]), eachindex(problems))
-        showTimeStamp && title!(plt, isnan(normalizeTimeBy) ? string("\$t=",round(grid[i],sigdigits=6),"\$ s") : string("\$t/T=",round(grid[i]/normalizeTimeBy,sigdigits=6),"\$"))
+        if showTimeStamp
+            stamp = isnan(normalizeTimeBy) ? string("\$t=",round(grid[i],sigdigits=6),"\$ s") : string("\$t/T=",round(grid[i]/normalizeTimeBy,sigdigits=6),"\$")
+            title!(plt, _title_with_note(title,stamp))
+        end
         return nothing
     end
 
-    return _animate(problems[1].model, frames, layersOf, view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, follow=follow, fps=fps, save=save, savePath=savePath, displayProgress=displayProgress, decorate=decorate, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=isnothing(legendEntries) ? false : legendPos, DPI=DPI, plotSize=plotSize, top_margin=10mm, normalizeByDim=normalizeByDim)
+    return _animate(problems[1].model, frames, layersOf, view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, follow=follow, fps=fps, save=save, savePath=savePath, displayProgress=displayProgress, decorate=decorate, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=(showLegend && !isnothing(legendEntries)) ? legendPos : false, DPI=DPI, plotSize=plotSize, title=title, top_margin=10mm, normalizeByDim=normalizeByDim)
 end
 export plot_dynamic_deformations
 
@@ -1336,10 +1418,11 @@ Plots the deformed states for the model in the given dynamic problem at specifie
 - `DPI::Int`: pixel density
 - `plotSize::Tuple{Real,Real}`: size of the plot (width, height) in pixels
 - `avoidDistortion::Bool`: flag to avoid distortion in 3D plots
+- `title::String`: plot title, above the scale when shown in 3D views
 - `save::Bool`: flag to save the figure
 - `savePath::String`: relative path (from the package's directory) on which to save the figure
 """
-function plot_snapshots(problem::DynamicProblem; backend::Symbol=:gr, plotBCs::Bool=true, plotDistLoads::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, scale::Real=1, lw::Real=1, ls::Symbol=:dash, color=:black, plotAxes::Bool=true, plotGrid::Bool=true, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, snapshots::Vector{<:Real}, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, showScale::Bool=false, scalePos::Vector{<:Real}=[0,0], DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, save::Bool=false, savePath::String="/test/outputs/figures/fig.pdf")
+function plot_snapshots(problem::DynamicProblem; backend::Symbol=:gr, plotBCs::Bool=true, plotDistLoads::Bool=true, view::Union{Nothing,Tuple{Real,Real}}=nothing, scale::Real=1, lw::Real=1, ls::Symbol=:dash, color=:black, plotAxes::Bool=true, plotGrid::Bool=true, tolPlane::Real=1e-8, plotAeroSurf::Bool=true, surfα::Float64=0.5, snapshots::Vector{<:Real}, plotLimits::Union{Nothing,Tuple{Vector{<:Real},Vector{<:Real},Vector{<:Real}}}=nothing, showScale::Bool=false, scalePos::Vector{<:Real}=[0,0], DPI::Int=300, plotSize::Tuple{Real,Real}=(600,400), avoidDistortion::Bool=false, title::String="", save::Bool=false, savePath::String="/test/outputs/figures/fig.pdf")
 
     _check_options(backend,DPI,plotLimits,surfα,plotSize, scale=scale, lw=lw, tolPlane=tolPlane)
     nSaved = _saved_steps(problem)
@@ -1352,8 +1435,8 @@ function plot_snapshots(problem::DynamicProblem; backend::Symbol=:gr, plotBCs::B
     scales = _load_scales(problem, geom, 1.0, 1:nSaved, BCs=plotBCs, dist=plotDistLoads)
     layers = [_dynamic_layer(problem, geom, scales, argmin(abs.(t .- snapshot)), scale=scale, color=color, ls=ls, surfaces=plotAeroSurf, plotBCs=plotBCs, plotDistLoads=plotDistLoads) for snapshot in snapshots]
 
-    decorate(plt, v) = showScale && (_is3D(v) ? title!(plt, string("Scale = ",scale,"×")) : annotate!(plt, scalePos[1], scalePos[2], text(string("Deformation scale: ",scale,"×"),8)))
-    plt = _plot_frame(problem.model, layers, view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, decorate=decorate, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=false, DPI=DPI, plotSize=plotSize)
+    decorate(plt, v) = showScale && (_is3D(v) ? title!(plt, _title_with_note(title,string("Scale = ",scale,"×"))) : annotate!(plt, scalePos[1], scalePos[2], text(string("Deformation scale: ",scale,"×"),8)))
+    plt = _plot_frame(problem.model, layers, view=view, tolPlane=tolPlane, plotLimits=plotLimits, avoidDistortion=avoidDistortion, decorate=decorate, lw=lw, surfα=surfα, plotAxes=plotAxes, plotGrid=plotGrid, legendPos=false, DPI=DPI, plotSize=plotSize, title=title)
     save && _save_figure(plt,savePath)
 
     return plt
@@ -1492,13 +1575,15 @@ Plots outputs of a steady problem, over the arclength of the beams, at its last 
 - `beamGroups`: list of beams in each group for which arclengths are concatenated
 - `lw::Real`: linewidth
 - `colorScheme`: color scheme
+- `showLegend::Bool`: flag to show legend
 - `legendPos`: legend position
+- `title::String`: title applied to each output figure
 - `save::Bool`: flag to save figures
 - `DPI::Int`: pixel density
 - `saveFolder::String`: relative path (from the package's directory) of the folder where to save figures
 - `figureExtension::String`: figure extension
 """
-function plot_steady_outputs(problem::Problem; backend::Symbol=:gr, outputs::Vector{String}=["u","p","F","M","V","Ω","α","cn","cm","ct","cl","cd"], beamGroups=1:length(problem.model.beams), lw::Real=1, colorScheme=:rainbow, legendPos=:best, save::Bool=false, DPI::Int=300, saveFolder::String="/test/outputs/figures/", figureExtension::String=".pdf")
+function plot_steady_outputs(problem::Problem; backend::Symbol=:gr, outputs::Vector{String}=["u","p","F","M","V","Ω","α","cn","cm","ct","cl","cd"], beamGroups=1:length(problem.model.beams), lw::Real=1, colorScheme=:rainbow, showLegend::Bool=true, legendPos=:best, title::String="", save::Bool=false, DPI::Int=300, saveFolder::String="/test/outputs/figures/", figureExtension::String=".pdf")
 
     _check_steady_problem(problem)
     _check_options(backend,DPI,lw=lw)
@@ -1517,7 +1602,7 @@ function plot_steady_outputs(problem::Problem; backend::Symbol=:gr, outputs::Vec
     for ((name,c),file) in zip(requested, _figure_files(requested))
         q = _QUANTITIES[name]
         factor = q.factor(units)
-        plt = plot(xlabel=string("\$x_1\$ [",units.length,"]"), ylabel=_output_ylabel(q,c,units), legend=multipleGroups ? legendPos : false, dpi=DPI)
+        plt = plot(xlabel=string("\$x_1\$ [",units.length,"]"), ylabel=_output_ylabel(q,c,units), legend=(showLegend && multipleGroups) ? legendPos : false, dpi=DPI, title=title)
         hasData = false
         for (i,group) in enumerate(beamGroups)
             x = Float64[]
@@ -1558,11 +1643,12 @@ Plots outputs of a dynamic problem, over time
 - `showLegend::Bool`: flag to show legend
 - `legendPos`: legend position
 - `DPI::Int`: pixel density
+- `title::String`: title applied to each output figure
 - `save::Bool`: flag to save figures
 - `saveFolder::String`: relative path (from the package's directory) of the folder where to save figures
 - `figureExtension::String`: figure extension
 """
-function plot_time_outputs(problem::DynamicProblem; backend::Symbol=:gr, nodes::Vector{Tuple{Int,Int}}=Vector{Tuple{Int,Int}}(), elements::Vector{Int}=Vector{Int}(), nodalOutputs::Vector{String}=["u","p","F","M"], elementalOutputs::Vector{String}=["u","p","F","M","V","Ω","α","cn","cm","ct","cl","cd"], lw::Real=1, colorScheme=:rainbow, showLegend::Bool=true, legendPos=:best, DPI::Int=300, save::Bool=false, saveFolder::String="/test/outputs/figures/", figureExtension::String=".pdf")
+function plot_time_outputs(problem::DynamicProblem; backend::Symbol=:gr, nodes::Vector{Tuple{Int,Int}}=Vector{Tuple{Int,Int}}(), elements::Vector{Int}=Vector{Int}(), nodalOutputs::Vector{String}=["u","p","F","M"], elementalOutputs::Vector{String}=["u","p","F","M","V","Ω","α","cn","cm","ct","cl","cd"], lw::Real=1, colorScheme=:rainbow, showLegend::Bool=true, legendPos=:best, DPI::Int=300, title::String="", save::Bool=false, saveFolder::String="/test/outputs/figures/", figureExtension::String=".pdf")
 
     _check_options(backend,DPI,lw=lw)
     validNodal = _valid_outputs(_TIME_NODAL_OUTPUTS)
@@ -1593,7 +1679,7 @@ function plot_time_outputs(problem::DynamicProblem; backend::Symbol=:gr, nodes::
     for ((name,c),file) in zip(requested, _figure_files(requested))
         q = _QUANTITIES[name]
         factor = q.factor(units)
-        plt = plot(xlabel="\$t\$ [s]", ylabel=_output_ylabel(q,c,units), legend=showLegend ? legendPos : false, dpi=DPI)
+        plt = plot(xlabel="\$t\$ [s]", ylabel=_output_ylabel(q,c,units), legend=showLegend ? legendPos : false, dpi=DPI, title=title)
         hasData = false
         for (i,(label,e,n)) in enumerate(series)
             (name,c) in (n == 0 ? elementalPairs : nodalPairs) || continue
