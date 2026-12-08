@@ -10,3 +10,10 @@
 /dev/**/*.gif
 /dev/**/*.jld2
 .DS_Store
+/papers/**/*.aux
+/papers/**/*.blg
+/papers/**/*.fdb_latexmk
+/papers/**/*.fls
+/papers/**/*.log
+/papers/**/*.out
+/papers/**/*.synctex.gz
