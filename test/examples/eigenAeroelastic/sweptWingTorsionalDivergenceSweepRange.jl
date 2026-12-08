@@ -53,9 +53,9 @@ for (i,Λ) in enumerate(ΛRange)
     # Wing
     wing = create_Beam(name="wing",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=∞,GJ=GJ)],I=[inertia_matrix(ρA=ρA,e2=e2)],surface=surf,p0=transform_to_WM([-Λ,0,θ],from=:E321))
     # BCs
-    clamp = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+    clampBC = create_BC(name="clamp",beam=wing,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
     # Model
-    model = create_Model(name="wingModel",beams=[wing],BCs=[clamp],atmosphere=atmosphere)
+    model = create_Model(name="wingModel",beams=[wing],BCs=[clampBC],atmosphere=atmosphere)
     # Sweep airspeed
     for (j,U) in enumerate(URange)
         println("Solving for Λ = $(round(Int,rad2deg(Λ))) deg, U = $U m/s")

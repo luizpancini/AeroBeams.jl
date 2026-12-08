@@ -14,11 +14,11 @@ add_spring_to_beams!(beams=[beam,beam],spring=spring,nodesLocalIDs=[midElem+1,nE
 
 # BCs
 F₀ = 1
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 force = create_BC(name="force",beam=beam,node=nElem+1,conditions=Dict(:F1A=>F₀))
 
 # Model
-axialDoublyAttachedSpringCantilever = create_Model(name="axialDoublyAttachedSpringCantilever",beams=[beam],BCs=[clamp,force])
+axialDoublyAttachedSpringCantilever = create_Model(name="axialDoublyAttachedSpringCantilever",beams=[beam],BCs=[clampBC,force])
 
 # Create and solve problem
 problem = create_SteadyProblem(model=axialDoublyAttachedSpringCantilever,systemSolver=create_NewtonRaphson(displayStatus=true))

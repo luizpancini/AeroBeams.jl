@@ -6,10 +6,10 @@ nElem = 100
 beam = create_Beam(name="beam",length=L,nElements=nElem,S=[isotropic_stiffness_matrix(∞=1e12,EA=EA)],I=[inertia_matrix(ρA=ρA)])
 
 # BCs: clamped-free
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-beamAxialVibrationCF = create_Model(name="beamAxialVibrationCF",beams=[beam],BCs=[clamp])
+beamAxialVibrationCF = create_Model(name="beamAxialVibrationCF",beams=[beam],BCs=[clampBC])
 
 # System solver
 solver = create_LinearSolver()

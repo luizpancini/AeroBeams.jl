@@ -14,11 +14,11 @@ add_spring_to_beams!(beams=[beam,beam],spring=spring,nodesLocalIDs=[midElem+1,nE
 
 # BCs
 u₀ = 1/3
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 tipDisp = create_BC(name="tipDisp",beam=beam,node=nElem+1,conditions=Dict(:u1A=>u₀))
 
 # Model
-axialDoublyAttachedSpringCantilever2 = create_Model(name="axialDoublyAttachedSpringCantilever2",beams=[beam],BCs=[clamp,tipDisp])
+axialDoublyAttachedSpringCantilever2 = create_Model(name="axialDoublyAttachedSpringCantilever2",beams=[beam],BCs=[clampBC,tipDisp])
 
 # Create and solve problem
 problem = create_SteadyProblem(model=axialDoublyAttachedSpringCantilever2)

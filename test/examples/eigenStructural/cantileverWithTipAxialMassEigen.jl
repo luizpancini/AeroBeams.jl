@@ -13,13 +13,13 @@ pointMass = create_PointInertia(mass=μ*ρA*L,η=[L/nElem/2;0;0])
 add_point_inertia_to_beam!(beam=beam,elementID=nElem,pointInertia=pointMass)
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # System solver
 solver = create_LinearSolver()
 
 # Model
-cantileverWithTipAxialMassEigen = create_Model(name="cantileverWithTipAxialMassEigen",beams=[beam],BCs=[clamp])
+cantileverWithTipAxialMassEigen = create_Model(name="cantileverWithTipAxialMassEigen",beams=[beam],BCs=[clampBC])
 
 # Number of modes to track
 nModes = 4

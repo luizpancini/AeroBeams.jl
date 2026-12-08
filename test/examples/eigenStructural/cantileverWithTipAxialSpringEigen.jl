@@ -14,7 +14,7 @@ spring = create_Spring(ku=k)
 add_spring_to_beam!(beam=beam,nodeID=nElem+1,spring=spring)
 
 # BCs
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # System solver
 solver = create_LinearSolver()
@@ -27,7 +27,7 @@ eigenmethod = :krylovkit
 nev = 2nModes
 
 # Model
-cantileverWithTipAxialSpringEigen = create_Model(name="cantileverWithTipAxialSpringEigen",beams=[beam],BCs=[clamp])
+cantileverWithTipAxialSpringEigen = create_Model(name="cantileverWithTipAxialSpringEigen",beams=[beam],BCs=[clampBC])
 
 # Create and solve the problem
 problem = create_EigenProblem(model=cantileverWithTipAxialSpringEigen,systemSolver=solver,eigenmethod=eigenmethod,nev=nev)

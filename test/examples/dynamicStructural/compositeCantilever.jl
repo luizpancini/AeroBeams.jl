@@ -22,10 +22,10 @@ beam = create_Beam(name="beam",length=L,nElements=nElem,S=[stiffnessMatrix],I=[i
 F = 1e5
 ω = 20
 force = create_BC(name="force",beam=beam,node=nElem+1,conditions=Dict(:F3A=>t->F*sin(ω*t)))
-clamp = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC = create_BC(name="clamp",beam=beam,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-compositeCantilever = create_Model(name="compositeCantilever",beams=[beam],BCs=[clamp,force])
+compositeCantilever = create_Model(name="compositeCantilever",beams=[beam],BCs=[clampBC,force])
 
 # Time variables
 tf = 2.0

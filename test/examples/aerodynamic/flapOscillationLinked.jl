@@ -41,11 +41,11 @@ m = -1
 flapLink = create_FlapLink(masterBeam=wing1,slaveBeams=[wing2],δMultipliers=[m])
 
 # BCs
-clamp1 = create_BC(name="clamp1",beam=wing1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
-clamp2 = create_BC(name="clamp2",beam=wing2,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC1 = create_BC(name="clamp1",beam=wing1,node=1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
+clampBC2 = create_BC(name="clamp2",beam=wing2,node=nElem+1,conditions=Dict(:u1A=>0,:u2A=>0,:u3A=>0,:p1A=>0,:p2A=>0,:p3A=>0))
 
 # Model
-flapOscillationLinked = create_Model(name="flapOscillationLinked",beams=[wing1,wing2],BCs=[clamp1,clamp2],flapLinks=[flapLink],atmosphere=atmosphere,v_A=[0;U;0])
+flapOscillationLinked = create_Model(name="flapOscillationLinked",beams=[wing1,wing2],BCs=[clampBC1,clampBC2],flapLinks=[flapLink],atmosphere=atmosphere,v_A=[0;U;0])
 
 # Time variables
 T = 2π/ω
