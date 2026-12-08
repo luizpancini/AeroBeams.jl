@@ -1,0 +1,856 @@
+\documentclass[journal]{new-aiaa}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage[capitalise]{cleveref}
+\usepackage{commath}
+\usepackage{float}
+\usepackage{gensymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{mathtools}
+\usepackage{multicol}
+\usepackage{multirow}
+\usepackage{longtable,tabularx}
+\usepackage{placeins}
+\usepackage{siunitx}
+\usepackage{subcaption}
+\usepackage{textcomp}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{colortbl}
+\usepackage{threeparttable}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+
+% Definitions and commands
+\setlength\LTleft{0pt} 
+\newcommand{\red}[1]{\textcolor{Red}{#1}}
+\newcommand{\eqdef}{=\vcentcolon}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\uvec}[1]{\bm{#1}}
+\newcommand{\delfrac}[2]{\frac{\partial#1}{\partial#2}}
+\newcommand{\delt}[2]{\frac{\partial^2#1}{\partial#2^2}}
+\def\tens#1{\bm{#1}}
+\def\til#1{\widetilde{#1}}
+\def\lb{\left[}
+\def\rb{\right]}
+\def\lp{\left(}
+\def\rp{\right)}
+\def\T{\mathsf{T}}
+\def\A{\mathcal{A}}
+\def\bp{b^+}
+\def\wt{w^{\triangle}}
+\def\B*{\mathcal{B}^*}
+\def\Ws{W^{\square}}
+\def\Nx{\mathcal{N}^x}
+\def\Ithree{\tens{I}_3}
+\def\zthree{\tens{0}_3}
+\def\xo{x_1}
+\def\aone{\uvec{a}_1}
+\def\aonetil{\til{a}_1}
+\def\dotout{^{\boldsymbol{\cdot}}}
+\def\R{\tens{R}}
+\def\Rz{\R_0}
+\def\RN{\tens{R}_{N}}
+\def\u{\vect{u}}
+\def\uT{\u^\T}
+\def\udot{\dot{\u}}
+\def\uprimeT{\u^{\prime^\T}}
+\def\uhat{\widehat{\u}}
+\def\vb{\vect{v}}
+\def\om{\vect{\omega}}
+\def\omtil{\til{\omega}}
+\def\gam{\vect{\gamma}}
+\def\gamp{\gam^{+}}
+\def\gamptil{\til{\gamma}^{+}}
+\def\gampdot{\dot{\gam}^{+}}
+\def\kap{\vect{\kappa}}
+\def\kappdot{\dot{\kap}^{+}}
+\def\kapp{\kap^{+}}
+\def\V{\vect{V}}
+\def\Vs{\V^{*}}
+\def\Vtils{\til{V}^{*}}
+\def\Om{\vect{\Omega}}
+\def\Oms{\Om^{*}}
+\def\P{\vect{P}}
+\def\Ps{\P^*}
+\def\Hv{\vect{H}}
+\def\Hvs{\Hv^*}
+\def\Q{\tens{Q}}
+\def\HinvT{\Q^{-\T}}
+\def\p{\vect{p}}
+\def\pdot{\dot{\p}}
+\def\phat{\widehat{\p}}
+\def\F{\vect{F}}
+\def\Fhat{\widehat{\F}}
+\def\Fs{\F^*}
+\def\M{\vect{M}}
+\def\Mhat{\widehat{\M}}
+\def\Ms{\M^*}
+\def\f{\vect{f}}
+\def\m{\vect{m}}
+\def\delF{\vect{\delta F}}
+\def\delFT{\delF^\T}
+\def\delFpT{\delF^{\prime^\T}}
+\def\delM{\vect{\delta M}}
+\def\delMT{\delM^\T}
+\def\delMpT{\delM^{\prime^\T}}
+\def\delP{\vect{\delta P}}
+\def\delPT{\delP^\T}
+\def\delH{\vect{\delta H}}
+\def\delHT{\delH^\T}
+\def\delpsi{\vect{\delta\psi}}
+\def\delpsiT{\delpsi^\T}
+\def\delpsipT{\delpsi^{\prime^\T}}
+\def\zv{\vect{0}}
+\def\Deltal{\Delta \ell_e}
+\def\dlotwo{\frac{\Deltal}{2}}
+\def\intt{\int_{t_1}^{t_2}}
+\def\intl{\int_{0}^{\ell}}
+\def\d{\textnormal{d}}
+\def\RRz{\lp\R\;\Rz\rp}
+\def\vbe{\vect{v}_{e}}
+\def\ombe{\vect{\omega}_{e}}
+\def\omtilbe{\til{\omega}_{e}}
+\def\ue{\u_e}
+\def\udote{\udot_e}
+\def\pe{\p_e}
+\def\pdote{\pdot_e}
+\def\Vse{\Vs_e}
+\def\Vtilse{\til{V}^*_{e}}
+\def\Omse{\Oms_e}
+\def\gampe{\gamp_e}
+\def\kappe{\kapp_e}
+\def\gamptile{\til{\gamma}^{+}_e}
+\def\Fse{\Fs_e}
+\def\Mse{\Ms_e}
+\def\Pse{\Ps_e}
+\def\Hse{\Hvs_e}
+\def\Qe{\Q_e}
+\def\HinvTe{\Q^{-\T}_e}
+\def\fe{\f_e}
+\def\me{\m_e}
+\def\Re{\R_{e}}
+\def\Rze{\R_{0_e}}
+\def\Stiff{\mathcal{\tens{S}}^*}
+\def\Stiffe{\Stiff_e}
+\def\Flex{\mathcal{\tens{C}}^*}
+\def\Flexe{\Flex_e}
+\def\Inertia{\mathcal{\tens{I}}^*}
+\def\Inertiae{\Inertia_e}
+\def\Damp{\mathcal{\tens{\mu}}^*}
+\def\Fseps{\F^*_{\varepsilon}}
+\def\Mseps{\M^*_{\varepsilon}}
+\def\Fsepsdot{\dot{\F}^*_{\varepsilon}}
+\def\Msepsdot{\dot{\M}^*_{\varepsilon}}
+\def\deltaWe{\overline{\delta\mathcal{W}}_{\text{ext}}}
+\def\deltaWd{\overline{\delta\mathcal{W}}_{\text{d}}}
+\def\deltaA{\overline{\delta\mathcal{A}}}
+\def\Sys{\mathcal{\vect{G}}}
+\def\X{\vect{X}}
+\def\Xdot{\dot{\X}}
+\def\Fu{\mathtt{\vect{F}}_{u_e}}
+\def\Fupi{\mathtt{\vect{F}}_{u_i}^\rightarrow}
+\def\Fumj{\mathtt{\vect{F}}_{u_j}^\leftarrow}
+\def\Fumk{\mathtt{\vect{F}}_{u_k}^\leftarrow}
+\def\Fump{\Fu^{\leftrightarrows}}
+\def\Fp{\mathtt{\vect{F}}_{p_e}}
+\def\Fppi{\mathtt{\vect{F}}_{p_i}^\rightarrow}
+\def\Fpmj{\mathtt{\vect{F}}_{p_j}^\leftarrow}
+\def\Fpmk{\mathtt{\vect{F}}_{p_k}^\leftarrow}
+\def\Fpmp{\Fp^{\leftrightarrows}}
+\def\FF{\mathtt{\vect{F}}_{F_e}}
+\def\FFpi{\mathtt{\vect{F}}_{F_i}^\rightarrow}
+\def\FFmj{\mathtt{\vect{F}}_{F_j}^\leftarrow}
+\def\FFmk{\mathtt{\vect{F}}_{F_k}^\leftarrow}
+\def\FFmp{\FF^{\leftrightarrows}}
+\def\FM{\mathtt{\vect{F}}_{M_e}}
+\def\FMpi{\mathtt{\vect{F}}_{M_i}^\rightarrow}
+\def\FMmj{\mathtt{\vect{F}}_{M_j}^\leftarrow}
+\def\FMmk{\mathtt{\vect{F}}_{M_k}^\leftarrow}
+\def\FMmp{\FM^{\leftrightarrows}}
+\def\FV{\mathtt{\vect{F}}_{V_e}}
+\def\FO{\mathtt{\vect{F}}_{\Omega_e}}
+
+% Title page
+\title{Low-order modeling strategies for the straight and swept Pazy wings. Part II: aeroelastic modeling and analyses}
+
+\author{Luiz G. P. dos Santos\footnote{Postdoctoral Researcher, Department of Mechanical Engineering, luizpancini@usp.br}}
+\author{João P. T. P. dos Santos\footnote{PhD Candidate, Department of Mechanical Engineering, joaoptpsantos@usp.br}}
+\author{Flávio D. Marques\footnote{Associate Professor, Department of Mechanical Engineering, fmarques@sc.usp.br}}
+\affil{São Carlos School of Engineering, University of São Paulo,  São Carlos, São Paulo, 13566590, Brazil}
+\author{Guilherme R. Begnini\footnote{Associate Professor, Department of Mechanical Engineering, @ufba.br}}
+\affil{Federal University of Bahia, Salvador, Bahia, 40210630, Brazil}
+
+\begin{document}
+
+\maketitle
+
+% Abstract
+\begin{abstract}
+Here goes the abstract.
+\end{abstract}
+
+% Manuscript
+\section{Introduction}
+\label{sec:introduction}
+\lettrine{I}{n} recent years, \dots
+
+The Pazy wing represents a challenging case for aeroelastic modeling due to its high flexibility and complex aerodynamic interactions. In the present work, the modeling of the Pazy is carried out using the Julia package AeroBeams.jl.
+
+In contrast to previous beam modeling strategies of the Pazy, lead by Riso et al. \cite{riso2021correlations,riso2022low} and adopted by most of the community \cite{ritter2026large}, the wingtip rod is modeled not as an inertia attached to the main wing's tip, but as a separate beam connected to it. As will be shown in the following sections, this approach allows for a more accurate representation of the post-flutter dynamics of the system, which is influenced by the flexibility of the wingtip rod itself. The so-called inertial modeling of the wingtip rod is also investigated in this work for comparison purposes.
+
+\section{Geometrically-exact beam theory and structural model}
+\label{sec:structural_model}
+
+\href{https://github.com/luizpancini/AeroBeams.jl}{AeroBeams} is a computational framework designed to model the aeroelastic behavior of very flexible beam assemblies. It does so through a finite element implementation of the mixed formulation of the geometrically-exact beam theory developed by Hodges \cite{hodges2006nonlinear}, with many modeling decisions inspired by Refs. \cite{hodges1996finite,yu2012gebt,wang2017geometrically}. In this section, the formulation of the structural model is described.
+
+The equations of motion for a beam are obtained through Hamilton's principle, which is written as
+\begin{equation}
+    \intt\intl \left\{\delta\lp\mathcal{K}-\mathcal{U}\rp+\deltaWd+\deltaWe\right\} \d \xo\;\d t = \deltaA \ \ ,
+    \label{eq:hamilton}
+\end{equation}
+in which $t$ is time and $\xo$ is the intrinsic coordinate along the beam's reference axis, $t_1$ and $t_2$ represent initial and final time instances, $l$ is the length of the beam, $\delta$ is the variation operator, $\mathcal{K}$ and $\mathcal{U}$ are the beam's kinetic and strain energies per unit of length, respectively, $\deltaWd$ and $\deltaWe$ are the virtual work of the internal dissipative forces associated with structural damping and of external forces per unit of length, respectively, and $\deltaA$ is the virtual action applied at the beam's ends, at the ends of the time interval.
+
+Three reference frames are involved in the beam kinematics, as shown in \cref{fig:reference_frames} for an exemplary wing-beam: the body-attached basis $\A$ (axes $\vect{a}_i$) has its origin at the beam root (which is also the origin of the beam's reference axis), an undeformed beam basis $\bp=\bp(\xo)$ is attached to each point of the beam's reference axis in its undeformed configuration in such a way that $\vect{b}_1$ is tangent to the reference axis and $\vect{b}_2$ and $\vect{b}_3$ are oriented according to a cross-section, and the deformed beam basis $\B*=\B*(\xo)$ follows the beam's deformation given the local displacement $\u$ and rotation with associated rotation tensor $\R$.
+
+\begin{figure}[htb!]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/Pazy_reference_frames.pdf}
+    \caption{Reference frames of the geometrically-exact beam theory.}
+    \label{fig:reference_frames}
+\end{figure}
+
+Once the expressions for each term in \cref{eq:hamilton} are obtained, the kinematical relationships are adjoined to the statement of the principle as Lagrange multipliers. An integration by parts with respect to time is performed, leading to
+\begin{align}
+    \intl &\Biggl\{\Biggr. \delta\uprimeT\lb\RRz\Fs\rb + \delta\uT\lb\lp\R\;\Rz\Ps\rp\dotout+\omtil\RRz\Ps-\f\rb + \delpsipT\lb\RRz\Ms\rb +
+    \nonumber \\	&+\delpsiT\lb\lp\R\;\Rz\Hvs\rp\dotout+\omtil\RRz\Hvs+\RRz\lp\Vtils\Ps-\lp\aonetil+\gamptil\rp\Fs\rp-\m\rb + \nonumber \\
+    &-\delFpT\u -\delFT\lb\RRz\lp\aone+\gamp\rp-\Rz\aone\rb - \delMpT\p -\delMT\lb\HinvT\Rz\kapp\rb +
+    \nonumber \\
+    &+\delPT\lb\RRz\Vs-\vb-\omtil\u-\udot\rb + \delHT\lb\RRz\Oms-\om-\Q\,\pdot\rb
+    \Biggl.\Biggr\}\;\d \xo \nonumber \\
+    &=\lp \delta\uT\Fhat+\delpsiT\Mhat-\delFT\uhat-\delMT\phat \rp\Big|_{0}^{l} \ \ ,
+    \label{eq:hamilton_lagrange}
+\end{align}
+in which $\Fs$, $\Ms$, $\Vs$, $\Oms$, $\Ps$ and $\Hvs$ 
+denote the sectional internal force, internal moment, linear velocity, angular velocity, linear momentum and angular momentum, all measured in the deformed beam basis. $\gamp$ and $\kapp$ are the force and moment strain vectors, $\vb$ and $\om$ are the vectors of linear and angular velocity of the body-attached basis, $\f$ and $\m$ are the vectors of externally applied force and moment per unit length, $\vect{u}$ is the vector of displacements and $\p$ is the vector of the rotation parameters (for which the Wiener-Milenkovi{\'c} parametrization is used \cite{wang2017geometrically}), $\R$ and $\Q$ are the rotation tensor and tangent tensor associated to $\p$, $\Rz$ is the rotation tensor from basis $\A$ to basis $\bp$, $\delta\u$ and $\delpsi$ are the vectors of virtual translation and virtual rotation. $\delF$, $\delM$, $\delP$ and $\delH$ are vectors of the variation of the corresponding variables, $\aone=\{1,0,0\}^\T$ is a unit vector, and the notations $\tilde{\lp\cdot\rp}$, $\lp\cdot\rp^\prime$, $\dot{\lp\cdot\rp}$ and $\hat{\lp\cdot\rp}$ respectively denote the vector product operator, derivative with respect to the beam arclength coordinate, derivative with respect to time, and discrete values of the boundary conditions. Note that tensorial quantities resolved in basis $\A$ are denoted without any superscript, those in the undeformed and deformed beam bases, $\bp$ and $\B*$, are denoted with $(\cdot)^+$ and $(\cdot)^*$, respectively. \Cref{eq:hamilton_lagrange} is a mixed variational statement for the geometrically-exact equations of dynamic equilibrium of Timoshenko beams and kinematical relationships, under the assumption of small strains \cite{hodges2006nonlinear}. 
+
+Generalized force-strain and momentum-velocity (i.e., constitutive) relations are needed to close the formulation. The generalized force-strain relations proposed for a linear material are
+\begin{align}
+    \begin{Bmatrix}
+    \Fs \\ \Ms
+    \end{Bmatrix}
+    = \underbrace{\Stiff
+    \begin{Bmatrix}
+    \gamp \\ \kapp
+    \end{Bmatrix}}_{\text{elastic resultants}}
+    + \underbrace{\Damp\Stiff
+    \begin{Bmatrix}
+    \gampdot \\ \kappdot
+    \end{Bmatrix}}_{\text{dissipative resultants}}
+    = 
+	\begin{Bmatrix}
+    \Fseps \\ \Mseps
+    \end{Bmatrix}
+    + \Damp
+    \begin{Bmatrix}
+    \Fsepsdot \\ \Msepsdot
+    \end{Bmatrix} \ \ ,
+    \label{eq:constitutive_stiffness}
+\end{align}
+in which the $6 \times 6$ matrix $\Stiff=\Stiff(\xo)$ is the beam's sectional stiffness matrix, $\Damp=\Damp(\xo)$ is the Kelvin-Voigt (stiffness-proportional) damping coefficient matrix, and $\Fseps$ and $\Mseps$ are the elastic sectional force and moment resultants, respectively.
+The generalized momentum-velocity relationship is given by
+\begin{align}
+    \begin{Bmatrix}
+        \Ps \\ \Hvs
+    \end{Bmatrix}
+    = \Inertia
+    \begin{Bmatrix}
+        \Vs \\ \Oms
+    \end{Bmatrix} \ \ ,
+    \label{eq:constitutive_inertia}
+\end{align}
+in which $\Inertia=\Inertia(\xo)$ is the sectional inertia matrix.
+
+To develop the finite element model, \cref{eq:hamilton_lagrange} is discretized into two-noded elements, and shape functions of the lowest possible order are assumed for the variations ($\delta$), leading to equilibrium and compatibility equations in a generalized node $C$ connected to elements $i$, $j$, $k$, $\ldots$, given by
+\begin{equation}
+    \begin{aligned}
+        &\Fupi + \Fumj + \Fumk + \ldots - \Fhat_C = \zv \ \ ,
+        \\
+        &\Fppi + \Fpmj + \Fpmk + \ldots - \Mhat_C = \zv \ \ ,
+        \\
+        &\FFpi + \uhat_C = \zv \;,\; \FFmj - \uhat_C = \zv \;,\; \FFmk - \uhat_C = \zv \;,\; \ldots \ \ ,
+        \\
+        &\FMpi + \phat_C = \zv \;,\; \FMmj - \phat_C = \zv \;,\; \FMmk - \phat_C = \zv \;,\; \ldots \ \ ,
+        \\
+        &\FV = \zv \ \ ,
+        \\
+        &\FO = \zv \ \ ,
+        \label{eq:F_connection_node}
+    \end{aligned}
+\end{equation}
+in which the hatted and subscripted $\hat{\lp\cdot\rp}_C$ quantities denote prescribed nodal values at node $C$, and
+\begin{equation}
+    \begin{aligned}
+        \Fump =& \mp\Re\Rze\Fse - \fe^\leftrightarrows + \dlotwo\lb\lp\Re\Rze\Pse\rp\dotout+\omtilbe\Re\Rze\Pse\rb \ \ ,
+        \\
+        \Fpmp =& \mp\Re\Rze\Mse - \me^\leftrightarrows + \dlotwo \lb \lp\Re\Rze\Hse\rp\dotout+\omtilbe\Re\Rze\Hse + \Re\Rze\lp\Vtilse\Pse-\lp\aonetil+\gamptile\rp\Fse\rp \rb \ \ ,
+        \\
+        \FFmp =& \pm\ue - \dlotwo\lb\Re\Rze\lp\aone+\gampe\rp-\Rze\aone\rb \ \ , 
+        \\
+        \FMmp =& \pm\pe - \dlotwo\lb\HinvTe\Rze\kappe\rb \ \ ,
+        \\
+        \FV =& \, \Deltal\lp\Re\Rze\Vse-\vbe-\omtilbe\ue-\udote\rp \ \ , 
+        \\
+        \FO =& \, \Deltal\lb\lp\Re\Rze\rp\Omse-\ombe-\Qe\pdote\rb \ \ ,
+        \label{eq:finite_element}
+    \end{aligned}
+\end{equation}
+are the elemental contributions to the dynamic equilibrium and compatibility equations,where the subscript $\lp\cdot\rp_{e}$ denotes quantities at the center of the element, the superscripts $\lp\cdot\rp^\leftarrow$ and $\lp\cdot\rp^\rightarrow$ designate nodal quantities at the first and second nodes of an element, and $\Deltal$ is the length of an element. Any distributed (including gravitational) loads contribute to the external load vectors $\fe^\leftrightarrows$ and $\me^\leftrightarrows$, and matrices $\Stiff$, $\Inertia$ and $\Damp$ are likewise discretized as constant over each element. Moreover, due to the fact that the simplest shape functions were assumed (of which the highest degree is equal to one), the integration may be performed analytically, in such a way that Eqs.~\eqref{eq:F_connection_node} yield a nonlinear algebraic system that may be written as
+\begin{align}
+    \Sys\lp\X,\Xdot\rp = \zv \ \ ,
+    \label{eq:system}
+\end{align}
+in which $\X$ is the vector of elemental and nodal unknowns, referred to as the array of states. The system of \cref{eq:system} allows several types of analyses, such as steady, dynamic, and stability (eigenvalue problem) about a deformed state. For all of these, a Newton-Raphson nonlinear system solver is used.
+
+Note that this methodology also enables the modeling of simple rigid joints, like hinges, in a straightforward fashion. For instance, if elements $i$ and $j$ can freely rotate in all directions around node $C$, as if connected through a ball joint, then the moment equilibrium equations at that hinged node will have to be satisfied separately for those elements because there is no transfer of moment through the joint, that is,
+\begin{align}
+    \Fppi - \Mhat_C = \zv \;\; \textnormal{and} \;\; \Fpmj - \Mhat_C = \zv \ \ ,
+    \label{eq:F_hinge}
+\end{align}
+and the associated compatibility equations in \cref{eq:F_connection_node}, $\FMpi + \phat_C = \zv$ and $\FMmj - \phat_C = \zv$, are discarded, since there is no restriction on the orientation of the surrounding elements with respect to the joint.
+
+\subsection{Aerodynamic model: unsteady vortex-lattice method}
+\label{sec:uvlm}
+
+The UVLM \cite{katz2001low} is a 3D unsteady method used to calculate unsteady aerodynamic loads on lifting surfaces subject to the incompressible flow of an inviscid fluid. This potential-flow approach discretizes each lifting surface and its corresponding wake into panels and vortex-ring elements, assigning a collocation point to each panel and a circulation to each ring. By applying a time-marching scheme, new wake panels and vortex rings are shed from the lifting-surface trailing edge at each time step. For aeroelastic analyses, the spatial coordinates of these panels and vortex rings are updated at each step to account for structural deflections. While linearized formulations of the UVLM in state-space form are available in the literature \cite{maraniello2019state,hente2024analytical} and have been extensively employed in fixed-wing aeroelastic stability analyses \cite{goizueta2022flutter}, this study uses a nonlinear time-domain formulation, assuming a free-wake model, for the rectangular and swept wings, in which the bound circulation is solved on the deformed wing and the wake evolves with the flow.
+
+The core of the UVLM involves solving for the unknown bound circulations \(\boldsymbol{\Gamma}\) by enforcing the non-penetration boundary condition at each vortex-ring collocation point. This results in the following algebraic system:
+%
+\begin{equation}
+    \boldsymbol{\Gamma}=\mathbf{AIC}^{-1}\mathbf{RHS} \ \ .
+    \label{eq:UVLM_system}
+\end{equation}
+%
+The quantity \(\mathbf{AIC}\) in \cref{eq:UVLM_system} is the aerodynamic influence coefficient matrix, where each entry is derived from the Biot-Savart law. The \(\mathbf{RHS}\) term is the right-hand side vector, which accounts for the normal velocity components due to rigid-body motion, structural deformation, gust perturbations, and the shed wake. Once \(\boldsymbol{\Gamma}\) is determined by solving \cref{eq:UVLM_system}, the wake is convected downstream with the local flow velocity. The aerodynamic loads, calculated using Joukowski's theorem and the unsteady Bernoulli equation, are transferred to the geometrically exact beam model as nodal forces and moments. The mapping procedure assumes rigid chordwise sections, following \cite{delcarre2021aeroelasticity}. The aerodynamic and structural meshes are discretized independently in the spanwise direction. The beam nodal translations and rotations define the deformed chordwise sections, whose coordinates are interpolated linearly onto the aerodynamic mesh. The aeroelastic equation of motion is integrated in time using an implicit trapezoidal rule. Temporal coupling uses an implicit, iterative partitioned approach. At each time step, the wing's bound circulations are determined by solving \cref{eq:UVLM_system}. The resulting aerodynamic loads are then transferred to the structural solver, which updates the structural response. The aerodynamic mesh is updated based on the structural displacements, and inner iterations between the aerodynamic and structural solvers are performed until convergence. The aerodynamic loads are checked on the converged structural geometry before the time step is accepted. The wake is then advanced once. A new row is shed with the converged trailing-edge circulation, and the existing wake is convected downstream with the local flow velocity.
+
+\subsection{Aerodynamic model: UVLM-corrected thin-airfoil theory with dynamic stall}
+\label{sec:uvlm_corrected_tat}
+
+For every element in the assembly of beams, an aerodynamic surface may be attached, and the developed loads are thereafter distributed to the element's nodes. The airloads in AeroBeams are calculated in the reference frame of the local, deformed aerodynamic surface, being composed of normal and tangential forces, and a pitching moment about the beam's reference axis.
+
+\subsubsection{Attached-flow unsteady aerodynamics}
+\label{sec:attached_flow}
+
+The attached-flow unsteady aerodynamic loads are computed through the indicial method in state space form described by \cite{leishman2006principles}. The airfoil section attached to a beam element is oriented with respect to the beam by the sweep angle $\Lambda$ (positive aft). The rotation tensor from the undeformed beam basis $\bp$ to the undeformed aerodynamic basis $\wt$, resolved in the former, is then
+\begin{align}
+    \tens{R}_w^{+} = \begin{bmatrix}\cos\Lambda & -\sin\Lambda & 0\\ \sin\Lambda & \cos\Lambda & 0\\ 0 & 0 & 1\end{bmatrix} \ \ .
+    \label{eq:Rw}
+\end{align}
+
+Since the aerodynamic basis deforms with the beam basis, the components of a vector $\vect{v}^{*}$ resolved in the deformed beam basis $\B*$ are related to those resolved in the deformed aerodynamic basis $\Ws$, denoted $\vect{v}^{\square}$, by $\vect{v}^{\square}=\lp\tens{R}_w^{+}\rp^\T\vect{v}^{*}$. The relative wind velocity vector seen by the section at the beam reference axis is the negative of the beam's inertial sectional velocity $\vect{V}^{*}$, so that, resolved in the deformed aerodynamic basis,
+\begin{align}
+    \vect{U}^{\square} = \lb U_s,U_t,U_n\rb^\T = -\lp\tens{R}_w^{+}\rp^\T\vect{V}^{*} \ \ ,
+    \label{eq:Usq}
+\end{align}
+that is, the spanwise, tangential and normal components of the relative wind are
+\begin{align}
+    U_s = -\lp V^{*}_1\cos\Lambda+V^{*}_2\sin\Lambda\rp \ \ ,
+    \quad
+    U_t = V^{*}_1\sin\Lambda-V^{*}_2\cos\Lambda \ \ ,
+    \quad
+    U_n = -V^{*}_3 \ \ .
+    \label{eq:Ut_Un}
+\end{align}
+Likewise, the sectional pitching angular velocity is the spanwise component of the angular velocity resolved in the aerodynamic basis, that is, since $\vect{\Omega}^{\square}=\lp\tens{R}_w^{+}\rp^\T\vect{\Omega}^{*}$, then
+\begin{align}
+    \Omega^{\square}_1 = \Omega^{*}_1\cos\Lambda+\Omega^{*}_2\sin\Lambda \ \ .
+    \label{eq:Omega1}
+\end{align}
+The rates $\dot{U}_t$, $\dot{U}_n$ and $\dot{\Omega}^{\square}_1$ are the time derivatives of these components, resolved in the (moving) aerodynamic basis, obtained from \cref{eq:Ut_Un,eq:Omega1} with $V^{*}$ and $\Omega^{*}$ replaced by $\dot{V}^{*}$ and $\dot{\Omega}^{*}$. They are not the components of the inertial acceleration of the relative wind, but those required by thin-airfoil theory. In accordance with strip theory, the spanwise component $U_s$ does not enter the aerodynamic loads. The in-plane airspeed and the steady angle of attack are therefore
+\begin{align}
+    U = \sqrt{U_t^2+U_n^2} \ \ ,
+    \quad
+    \alpha = \tan^{-1}\lp-\frac{U_n}{U_t}\rp \ \ ,
+    \label{eq:U_alpha}
+\end{align}
+and the Mach number is $\mathrm{Ma}=U/a$, where $a$ is the speed of sound, with Prandtl-Glauert compressibility factor $\beta_p=\sqrt{1-\mathrm{Ma}^2}$ for $\mathrm{Ma}<1$, and $\beta_p=1$ otherwise. For a chord-normalized position of the reference axis at $\overline{s}$, the normal relative wind speed at the chord-normalized position $\overline{x}$ is
+\begin{align}
+    U_{n\overline{x}} = U_n - \Omega^{\square}_1 c\lp \overline{s}-\overline{x}\rp \ \ ,
+    \label{eq:Un_x}
+\end{align}
+which is evaluated at the midchord, $\overline{x}=1/2$, and at the three-quarter chord, $\overline{x}=3/4$. Its time derivative is $\dot{U}_{n\overline{x}}=\dot{U}_n-\dot{\Omega}^{\square}_1 c\lp \overline{s}-\overline{x}\rp$.
+
+The flow induced by the unsteady wake is used to calculate the effective angle of attack of a lifting section attached to the beam element as
+\begin{align}
+    \alpha_e = \tan^{-1}\lb-\frac{U_{n3/4}-\sum_{i=1}^{2}\chi_i/c_{n_{\alpha}}}{U_t}\rb \ \ ,
+    \label{eq:alpha}
+\end{align}
+where $c_{n_{\alpha}}$ is the normal force coefficient proportionality constant with respect to the angle of attack, so that $\sum_{i=1}^{2}\chi_i/c_{n_{\alpha}}$ is the wake-induced normal velocity component. The aerodynamic states $\chi_i$ are defined by the state equations,
+\begin{align}
+    \dot{\chi}_i &= -\frac{2b_i\beta_p^2U}{c}\chi_i + \kappa A_i\lp c_{n_{\alpha}}\dot{U}_{n3/4}+\dot{c}_{n_{\alpha}}U_{n3/4}\rp \ \ ,
+    \label{eq:chi_state_eqs}
+\end{align}
+in which $A_i$ and $b_i$ for $i=1,2$ are the indicial parameters of Wagner's function approximation \cite{leishman2006principles}, $A_1=0.165$, $A_2=0.335$, $b_1=0.0455$ and $b_2=0.3$, so that $\sum_{i=1}^{2}A_i=1/2$, and $\kappa$ is the finite-wing lag factor defined in \cref{eq:kappa}. The rate of the normal force coefficient slope is
+\begin{align}
+    \dot{c}_{n_{\alpha}} = \begin{cases}
+        c_{n_{\alpha}}\,\mathrm{Ma}^2\dot{U}/\lp U\beta_p^2\rp & \mathrm{Ma}<1 \\
+        0 & \mathrm{Ma}\geq 1
+    \end{cases} \ \ ,
+    \label{eq:cnalpha_rate}
+\end{align}
+where $\dot{U}=\lp U_t\dot{U}_t+U_n\dot{U}_n\rp/U$. This expression assumes that $c_{n_{\alpha}}$ scales with $1/\beta_p$ in its Mach dependence, and it is taken as zero if the airfoil parameters are not updated with the Mach number.
+
+The circulatory components of the aerodynamic load coefficients induced by the pitch-plunge motion of the aerodynamic surface are therefore described by thin-airfoil theory (without small angles approximations), whereas the induced drag is added in an ad hoc manner, such that
+\begin{align}
+    c_n^C &= c_{n_{\alpha}}\sin{\alpha_e}\cos{\alpha_e} \ \ ,
+    \label{eq:cnC}
+    \\
+    c_m^C &= c_n^C\lp\overline{s}-x_{ac}\rp \ \ ,
+    \label{eq:cmC}
+    \\
+    c_t^C &= \eta\, c_n^C\tan\lp\alpha_e+\frac{c\,\Omega^{\square}_1}{4U}\rp \ \ ,
+    \label{eq:ctC}
+    \\
+    c_t^{LI} &= -\frac{{c_n^C}^2}{\pi \mathrm{AR}\cos{\alpha}} \ \ ,
+    \label{eq:ctLI}
+\end{align}
+in which $x_{ac}$ is the chord-normalized position of the aerodynamic center, $\mathrm{AR}$ is the aspect ratio of the surface, and $\eta$ is the tangential force recovery factor, accounting for viscous drag \cite{leishman2006principles}. The sin and cos terms in \cref{eq:cnC}, and the tan term in \cref{eq:ctC}, arise due to the assumption of arbitrarily large angles of attack, and are in conformity with equation 41 of \cite{peters2007state}. Under the small angles approximation, $\sin{\alpha_e}\cos{\alpha_e}$ is replaced by $\alpha_e$, $\cos{\alpha}$ by one, and the tangent by its argument. The non-circulatory components are the inertial loads and the parasite drag,
+\begin{align}
+    c_n^{NC} &= c_n^I \ \ ,
+    \label{eq:cnNC}
+    \\
+    c_m^{NC} &= c_{m_0} + c_m^I \ \ ,
+    \label{eq:cmNC}
+    \\
+    c_t^{NC} &= -\frac{c_{d_0}}{\cos{\alpha}} \ \ ,
+    \label{eq:ctNC}
+\end{align}
+in which $c_{m_0}$ is the zero-lift pitching moment coefficient and $c_{d_0}$ is the parasite drag coefficient. The parameters $c_{n_{\alpha}}$, $x_{ac}$, $\eta$, $c_{d_0}$ and $c_{m_0}$ are interpolated from the airfoil database as functions of the Mach number, which for the Pazy wing, at sea level, is proportional to its Reynolds number.
+
+The inertial airload coefficients under incompressible flow conditions given by thin-airfoil theory \cite{leishman2006principles}, which are used by default, are
+\begin{align}
+    c_n^I &= \frac{\pi c \dot{U}_{n1/2}}{2U^2} \ \ ,
+    \label{eq:cnI}
+    \\
+    c_m^I &= -\frac{\pi c}{4U^2}\lb\lp1-2\overline{s}\rp\dot{U}_{n1/2} + \frac{c\dot{\Omega}^{\square}_1}{16} + \frac{U\Omega^{\square}_1}{2}\rb \ \ ,
+    \label{eq:cmI}
+\end{align}
+in which $\dot{U}_{n1/2}$ is the normal relative wind acceleration at the midchord, defined above.
+
+The spanwise reduction of the circulatory loads due to three-dimensional effects is described by the tip loss factor $\varpi\lp U_{\mathrm{ref}},\zeta\rp\in(0,1]$, where $\zeta\in[0,1]$ is the local coordinate of the element and $U_{\mathrm{ref}}$ is the reference airspeed, which is either the instantaneous or the initial airspeed, depending on the tip loss options. Its value at the midpoint of the element is $\varpi_m=\varpi\lp U_{\mathrm{ref}},1/2\rp$, and the circulatory components are scaled by it, so that the total airload coefficients are
+\begin{align}
+    c_n &= \varpi_m c_n^C + c_n^{NC} \ \ ,
+    \label{eq:cn_total}
+    \\
+    c_m &= \varpi_m c_m^C + c_m^{NC} \ \ ,
+    \label{eq:cm_total}
+    \\
+    c_t &= \varpi_m c_t^C + \varpi_m^2 c_t^{LI} + c_t^{NC} \ \ ,
+    \label{eq:ct_total}
+\end{align}
+where the lift-induced component is quadratic in the circulatory loads. Elements without tip correction have $\varpi=1$.
+
+To keep the initial circulatory load of the two-dimensional wing, the amplitudes of the circulatory indicial function are scaled by the finite-wing lag factor
+\begin{align}
+    \kappa = \max\lp 2-\frac{1}{\varpi_m},0\rp \ \ ,
+    \label{eq:kappa}
+\end{align}
+which yields $\varpi_m\lp1-\kappa\sum_{i=1}^{2}A_i\rp=1-\sum_{i=1}^{2}A_i=1/2$, while the steady circulatory load remains scaled by $\varpi_m$. When the finite-wing lag correction is disabled, $\kappa=1$.
+
+Finally, the sectional loads per unit span of the element, for an air density $\rho$, are
+\begin{align}
+    \ell_n(\zeta) &= \frac{\rho U^2 c}{2\cos\Lambda}\lb\varpi(U_{\mathrm{ref}},\zeta)\cos^2\Lambda\,c_n^C+c_n^{NC}\rb \ \ ,
+    \label{eq:ln_span}
+    \\
+    \ell_t(\zeta) &= \frac{\rho U^2 c}{2\cos\Lambda}\lb\varpi(U_{\mathrm{ref}},\zeta)\cos^2\Lambda\,c_t^C+\varpi(U_{\mathrm{ref}},\zeta)^2\cos^2\Lambda\,c_t^{LI}+c_t^{NC}\rb \ \ ,
+    \label{eq:lt_span}
+    \\
+    m(\zeta) &= \frac{\rho U^2 c^2}{2\cos^2\Lambda}\lb\varpi(U_{\mathrm{ref}},\zeta)\cos^2\Lambda\,c_m^C+c_m^{NC}\rb \ \ ,
+    \label{eq:m_span}
+\end{align}
+where $\ell_n$ and $\ell_t$ are the normal and tangential forces, and $m$ is the pitching moment about the spanwise axis of the aerodynamic basis (the beam reference axis, for $\Lambda=0$), all per unit span. The aerodynamic moment applied to the beam is the component of $m$ along the beam axis, $m\cos\Lambda$.
+
+Specific to the Pazy wing, which features a NACA0018 airfoil, the experimental data of \cite{timmer2008two} was used to construct Reynolds-dependent aerodynamic parameters. This approach introduces viscous effects into the aerodynamic model, which can be relevant at the low Reynolds ($Re$) numbers encountered by the Pazy. Particularly important differences with respect to the inviscid theory, which assumes a flat-plate behavior, are the changes in the normal force coefficient slope and the aerodynamic center offset from the quarter-chord. As shown in the \cref{tab:NACA0018Pazy_attached_parameters}, these effects can be relatively large, and can be attributed to the influence of the laminar separation bubble.
+
+\begin{table}[htb!]
+    \centering
+    \caption{Attached-flow parameters of the NACA0018 airfoil, at sea level conditions \cite{ISA}.}
+    \label{tab:NACA0018Pazy_attached_parameters}
+    \begin{tabular}{l ccccc}
+        \toprule
+        $Re$ [$\times10^6$] & 0.15 & 0.30 & 0.50 & 0.70 & 1.00 \\
+        \midrule
+        $\mathrm{Ma}$ & 0.065 & 0.130 & 0.217 & 0.304 & 0.434 \\
+        $U$ [m/s] & 22.2 & 44.3 & 73.9 & 103.4 & 147.8 \\
+        \midrule
+        $\eta$ & 0.938 & 0.934 & 0.955 & 0.958 & 0.921 \\
+        $c_{d_0}$ & 0.01542 & 0.01173 & 0.00942 & 0.00882 & 0.00766 \\
+        $c_{m_0}$ & 0.000 & 0.000 & 0.000 & 0.000 & 0.000 \\
+        $c_{n_{\alpha}}/2\pi$ & 1.077 & 0.987 & 0.898 & 0.895 & 0.883 \\
+        $x_{ac}$ & 0.226 & 0.224 & 0.221 & 0.219 & 0.214 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsubsection{Dynamic stall extension}
+\label{sec:dynamic_stall}
+
+Dynamic stall is accounted for using a modified version of the Beddoes-Leishman model, introducing additional aerodynamic states to capture the nonlinear behavior of the airloads. The model was presented by \cite{dossantos2021improvements,dossantos2023reduced}, and its parameters were calibrated with data from \cite{green2017dynamic}, available at flow conditions of $Re \approx 1.0 \times 10^6$ and $Ma\approx 0.06 - 0.15$.
+
+\section{Pazy wing models}
+\label{sec:models}
+
+\subsection{Physical configurations}
+\label{sec:physical_configurations}
+
+\Cref{fig:Pazy_models_S0_S10_S20} shows the Pazy wings considered in this work: the original straight wing \cite{avin2022experimental} (S0), and the swept-back versions with 10 (S10) and 20 (S20) degrees of sweep \cite{revivo2026flutter,revivo2026flutterpost}. All of them are built with an aluminum spar, a 3-D printed Nylon chassis (ribs, leading- and trailing-edge stringers, and wingtip rod), and a thin polyester skin that gives the wing its aerodynamic contour. They feature a wingtip rod, whose characteristics will be shown to influence the overall wing dynamics under some circumstances. In the S0, the rod carries calibration masses, whereas in the swept wings it carries the flutter protection system (FPS), depicted in \cref{fig:Pazy_models_FPS}: weights are attached to one end of the rod through a mechanical fuse (a breaking beam) designed to break and release the weights upon high (fluttering) accelerations, thus increasing the flutter speed and arresting the oscillations \cite{revivo2026flutterpost}. The FPS can be mounted on the leading-edge (LE) or trailing-edge (TE) end of the wingtip rod of the swept wings, defining the S10LE, S10TE, S20LE, and S20TE configurations. The S20LE features no breaking beam, and its weights are rigidly attached to the rod. Alternatively, weights could be attached directly to the rod without a mechanical fuse, as shown in \cref{fig:Pazy_models_fixed_weights}.
+
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/Pazy_models.png}
+        \caption{S0, S10 and S20, from right to left.}
+        \label{fig:Pazy_models_S0_S10_S20}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth, trim={0cm 20cm 0cm 12cm}, clip]{figures/FPS system.png}
+        \caption{Components of the flutter protection system (FPS).}
+        \label{fig:Pazy_models_FPS}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S20_20g_configuration.png}
+        \caption{Weights fixed directly to the rod.}
+        \label{fig:Pazy_models_fixed_weights}
+    \end{subfigure}
+    \caption{Pazy wing configurations. Courtesy of Technion.}
+    \label{fig:Pazy_models}
+\end{figure}
+
+\section{Steady aeroelastic response}
+
+% S0
+
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[b]{0.7\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S0BeamRodPitchRange_tipOOP.pdf}
+        \caption{Tip OOP displacement.}
+        \label{fig:S0BeamRodPitchRange_tipOOP}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S0BeamRodPitchRange_rootF3.pdf}
+        \caption{Root normal force.}
+        \label{fig:S0BeamRodPitchRange_rootF3}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S0BeamRodPitchRange_tipTwist.pdf}
+        \caption{Tip twist.}
+        \label{fig:S0BeamRodPitchRange_tipTwist}
+    \end{subfigure}
+    \caption{S0 beam-rod model: steady response over the pitch range.}
+    \label{fig:S0BeamRodPitchRange}
+\end{figure}
+
+% S10 and S20
+
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodSteadyPitchRange_tipOOP.pdf}
+        \caption{S10, tip OOP displacement.}
+        \label{fig:S10BeamRodSteadyPitchRange_tipOOP}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S20BeamRodSteadyPitchRange_tipOOP.pdf}
+        \caption{S20, tip OOP displacement.}
+        \label{fig:S20BeamRodSteadyPitchRange_tipOOP}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodSteadyPitchRange_eps.pdf}
+        \caption{S10, strains at spar TE (approximately 40\% span).}
+        \label{fig:S10BeamRodSteadyPitchRange_eps}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S20BeamRodSteadyPitchRange_eps.pdf}
+        \caption{S20, strains at spar TE (approximately 40\% span).}
+        \label{fig:S20BeamRodSteadyPitchRange_eps}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodSteadyPitchRange_tipAoA.pdf}
+        \caption{S10, tip angle of attack.}
+        \label{fig:S10BeamRodSteadyPitchRange_tipAoA}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S20BeamRodSteadyPitchRange_tipAoA.pdf}
+        \caption{S20, tip angle of attack.}
+        \label{fig:S20BeamRodSteadyPitchRange_tipAoA}
+    \end{subfigure}
+    \caption{Steady response of the S10 and S20 beam-rod models over the airspeed for the pitch range.}
+    \label{fig:S10_S20BeamRodSteadyPitchRange}
+\end{figure}
+
+\clearpage
+
+\section{Flutter boundaries}
+
+% S0
+
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=0.7\linewidth]{figures/S0BeamRodFlutterPitchRange_Vgf.pdf}
+        \caption{V-g-f over root pitch angle.}
+        \label{fig:S0BeamRodFlutterPitchRange_Vgf}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S0BeamRodFlutterBoundariesPitch.pdf}
+        \caption{Hump flutter boundary -- pitch angle effect.}
+        \label{fig:S0BeamRodFlutterBoundariesPitch}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S0BeamRodFlutterBoundariesDisp.pdf}
+        \caption{Hump flutter boundary -- displacement effect.}
+        \label{fig:S0BeamRodFlutterBoundariesDisp}
+    \end{subfigure}%
+    \caption{S0 beam-rod model: flutter boundary.}
+    \label{fig:S0_BeamRod_flutter}
+\end{figure}
+
+% Swept wings
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodFlutterPitchRange_freq_TE.pdf}
+        \caption{S10TE.}
+        \label{fig:S10BeamRodFlutterPitchRange_freq_TE}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S20BeamRodFlutterPitchRange_freq_TE.pdf}
+        \caption{S20TE.}
+        \label{fig:S20BeamRodFlutterPitchRange_freq_TE}
+    \end{subfigure}
+    \caption{Aeroelastic frequencies of swept wings in TE configuration.}
+    \label{fig:S20_BeamRod_flutter}
+\end{figure}
+
+% S10
+
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=0.7\linewidth]{figures/S10BeamRodFlutterOnsetPitchRange_Uf_omegaf_vs_aoa.pdf}
+        \caption{Flutter speeds and frequencies of LE and TE configurations.}
+        \label{fig:S10BeamRodFlutterOnsetPitchRange_Uf_omegaf_vs_aoa}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodFlutterBoundariesPitch.pdf}
+        \caption{Hump (LE) flutter boundary -- pitch angle effect.}
+        \label{fig:S10BeamRodFlutterBoundariesPitch}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodFlutterBoundariesDisp.pdf}
+        \caption{Hump (LE) flutter boundary -- displacement effect.}
+        \label{fig:S10BeamRodFlutterBoundariesDisp}
+    \end{subfigure}
+    \caption{S10 beam-rod model: flutter boundaries.}
+    \label{fig:S10BeamRodFlutter}
+\end{figure}
+
+% S20
+
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[b]{\textwidth}
+        \centering
+        \includegraphics[width=0.7\linewidth]{figures/S20BeamRodFlutterOnsetPitchRange_Uf_omegaf_vs_aoa.pdf}
+        \caption{Flutter speeds and frequencies of LE and TE configurations.}
+        \label{fig:S20BeamRodFlutterOnsetPitchRange_Uf_omegaf_vs_aoa}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S20BeamRodFlutterBoundariesPitch.pdf}
+        \caption{Hump (LE) flutter boundary -- pitch angle effect.}
+        \label{fig:S20BeamRodFlutterBoundariesPitch}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S20BeamRodFlutterBoundariesDisp.pdf}
+        \caption{Hump (LE) flutter boundary -- displacement effect.}
+        \label{fig:S20BeamRodFlutterBoundariesDisp}
+    \end{subfigure}
+    \caption{S20 beam-rod model: flutter boundaries.}
+    \label{fig:S20BeamRodFlutter}
+\end{figure}
+
+\clearpage
+
+\section{Limit-cycle oscillations}
+\label{sec:limit_cycle_oscillations}
+
+% S10 inertia rod
+
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10InertiaRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTE.pdf}
+        \caption{TE strain time history at 60\% span.}
+        \label{fig:S10InertiaRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTE}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.495\textwidth}%
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10InertiaRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTESpectrogram.pdf}
+        \caption{TE strain spectrogram at 60\% span.}
+        \label{fig:S10InertiaRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTESpectrogram}
+    \end{subfigure}%
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/ID5209_g10EpsTESpectrogram_exp.pdf}
+        \caption{Experimental TE strain spectrogram at 60\% span.}
+        \label{fig:ID5209_g10EpsTESpectrogram_exp}
+    \end{subfigure}
+    \caption{S10 inertia-rod matching airspeed sweep (ID 5209, VLM-def, indicial).}
+    \label{fig:S10_inertia_rod_matching_g10}
+\end{figure}
+
+% S10 beam rod
+
+\begin{figure}[htb!]
+    \centering
+    \begin{subfigure}[b]{0.7\textwidth}%
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_U.pdf}
+        \caption{Airspeed profile.}
+        \label{fig:S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_U}
+    \end{subfigure}%
+    \\[1em]
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_tipOOP.pdf}
+        \caption{Tip out-of-plane displacement.}
+        \label{fig:S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_tipOOP}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.495\textwidth}%
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_tipAoA.pdf}
+        \caption{Tip angle of attack.}
+        \label{fig:S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_tipAoA}
+    \end{subfigure}%
+    \\[1em]
+    \begin{subfigure}[b]{0.495\textwidth}%
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTE.pdf}
+        \caption{TE strain at 60\% span.}
+        \label{fig:S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTE}
+    \end{subfigure}%
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_rootEpsTE.pdf}
+        \caption{Near-root TE strain.}
+        \label{fig:S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_rootEpsTE}
+    \end{subfigure}
+    \caption{S10 beam-rod LCO (ID 5209, VLM-def, indicial).}
+    \label{fig:S10_beamrod_ID5209_LCO}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \begin{subfigure}[b]{0.7\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTEPSD.pdf}
+        \caption{TE strain PSD at 60\% span.}
+        \label{fig:S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTEPSD}
+    \end{subfigure}
+    \\[1em]
+    \begin{subfigure}[b]{0.495\textwidth}%
+        \centering
+        \includegraphics[width=\linewidth]{figures/S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTESpectrogram.pdf}
+        \caption{TE strain spectrogram at 60\% span.}
+        \label{fig:S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_g10EpsTESpectrogram}
+    \end{subfigure}%
+    \begin{subfigure}[b]{0.495\textwidth}%
+        \centering
+        \includegraphics[width=\linewidth]{figures/ID5209_g10EpsTESpectrogram_exp.pdf}
+        \caption{TE strain spectrogram at 60\% span (exp.).}
+        \label{fig:ID5209_g10EpsTESpectrogram_exp2}
+    \end{subfigure}
+    \caption{S10 beam-rod spectrogram (ID 5209, VLM-def, indicial).}
+    \label{fig:S10_beamrod_ID5209_spectrogram}
+\end{figure}
+
+% S0
+
+\begin{figure}
+    \centering
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing0.0_μRod0.0_SGPSD.pdf}
+        \caption{$\mu_{W} = 0$, $\mu_{R} = 0$.}
+        \label{fig:S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing0.0_μRod0.0_SGPSD}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing5.0e-6_μRod0.0_SGPSD.pdf}
+        \caption{$\mu_{W} = 5\times 10^{-6}$, $\mu_{R} = 0$.}
+        \label{fig:S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing5.0e-6_μRod0.0_SGPSD}
+    \end{subfigure}
+    \begin{subfigure}[b]{0.495\textwidth}%
+        \centering
+        \includegraphics[width=\linewidth]{figures/S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing5.0e-6_μRod1.0e-5_SGPSD.pdf}
+        \caption{$\mu_{W} = 5\times 10^{-6}$, $\mu_{R} = 1\times 10^{-5}$.}
+        \label{fig:S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing5.0e-6_μRod1.0e-5_SGPSD}
+    \end{subfigure}%
+    \begin{subfigure}[b]{0.495\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing5.0e-6_μRod5.0e-5_SGPSD.pdf}
+        \caption{$\mu_{W} = 5\times 10^{-6}$, $\mu_{R} = 5\times 10^{-5}$.}
+        \label{fig:S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing5.0e-6_μRod5.0e-5_SGPSD}
+    \end{subfigure}
+    \caption{S0, 1/6-span LE strain spectrograms (AoA = 5\textdegree, U = 45 m/s).}
+    \label{fig:S0_AoA5_U45_spectrogram}
+\end{figure}
+
+\section{Conclusion}
+
+
+\section*{Acknowledgments}
+The authors acknowledge the support of the S\~ao Paulo Research Foundation (FAPESP), grants $\#$2025/17343-5 and $\#$2022/13836-9 and the Brazilian National Council for Scientific and Technological Development – CNPq, Brazil, grant $\#$306824/2019-1.
+
+\bibliography{references}
+
+\end{document}

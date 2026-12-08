@@ -1,0 +1,144 @@
+\begin{thebibliography}{22}
+\newcommand{\enquote}[1]{``#1''}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{\discretionary{}{}{}https://doi.org/#1}\else
+  \providecommand{\doi}[1]{\discretionary{}{}{}\urlstyle{rm}\url{https://doi.org/#1}}\fi
+
+\bibitem[{Riso and Cesnik(2021)}]{riso2021correlations}
+Riso, C., and Cesnik, C. E.~S., \enquote{Correlations between {UM/NAST}
+  nonlinear aeroelastic simulations and the pre-{P}azy wing experiment,}
+  \emph{AIAA Scitech 2021 Forum}, AIAA, 2021, p. 1712.
+\newblock \doi{10.2514/6.2021-1712}.
+
+\bibitem[{Riso and Cesnik(2022)}]{riso2022low}
+Riso, C., and Cesnik, C. E.~S., \enquote{Low-Order Geometrically Nonlinear
+  Aeroelastic Modeling and Analysis of the {P}azy Wing Experiment,} \emph{AIAA
+  Scitech 2022 Forum}, {San Diego, USA \& Virtual}, AIAA, 2022, p. 2313.
+\newblock \doi{10.2514/6.2022-2313}.
+
+\bibitem[{Ritter et~al.(2026)Ritter, Hilger, Ribeiro, {\"O}ng{\"u}t, Righi,
+  Raveh, {dos Santos}, Drachinsky, Riso, Cesnik, Stanford, Chwalowski, Kovvali,
+  D\"ussler, Cheng, Palacios, {dos Santos}, Marques, Begnini, Verri, Lima, {de
+  Melo}, and Bussamra}]{ritter2026large}
+Ritter, M., Hilger, J., Ribeiro, A., {\"O}ng{\"u}t, A.~E., Righi, M., Raveh,
+  D.~E., {dos Santos}, L. G.~P., Drachinsky, A., Riso, C., Cesnik, C. E.~S.,
+  Stanford, B., Chwalowski, P., Kovvali, R.~K., D\"ussler, S., Cheng, K.~C.,
+  Palacios, R., {dos Santos}, J.~P., Marques, F.~D., Begnini, G. R.~R., Verri,
+  A.~A., Lima, J.~J., {de Melo}, F.~B., and Bussamra, F.~L., \enquote{{L}arge
+  {D}eflection {W}orking {G}roup Analyses for the {T}hird {A}eroelastic
+  {P}rediction {W}orkshop,} \emph{Journal of Aircraft}, Vol.~0, No.~0, 2026,
+  pp. 1--17.
+\newblock \doi{10.2514/1.C038508}.
+
+\bibitem[{Hodges(2006)}]{hodges2006nonlinear}
+Hodges, D.~H., \emph{Nonlinear composite beam theory}, American Institute of
+  Aeronautics and Astronautics, 2006.
+
+\bibitem[{Hodges et~al.(1996)Hodges, Shang, and Cesnik}]{hodges1996finite}
+Hodges, D.~H., Shang, X., and Cesnik, C. E.~S., \enquote{Finite element
+  solution of nonlinear intrinsic equations for curved composite beams,}
+  \emph{Journal of the American Helicopter Society}, Vol.~41, No.~4, 1996, pp.
+  313--321.
+\newblock \doi{10.2514/6.1995-1174}.
+
+\bibitem[{Yu and Blair(2012)}]{yu2012gebt}
+Yu, W., and Blair, M., \enquote{{GEBT}: A general-purpose nonlinear analysis
+  tool for composite beams,} \emph{Composite Structures}, Vol.~94, No.~9, 2012,
+  pp. 2677--2689.
+\newblock \doi{10.1016/j.compstruct.2012.04.007}.
+
+\bibitem[{Wang and Yu(2017)}]{wang2017geometrically}
+Wang, Q., and Yu, W., \enquote{Geometrically nonlinear analysis of composite
+  beams using {W}iener-{M}ilenkovi{\'c} parameters,} \emph{Journal of Renewable
+  and Sustainable Energy}, Vol.~9, No.~3, 2017, p. 033306.
+\newblock \doi{10.1063/1.4985091}.
+
+\bibitem[{Katz and Plotkin(2001)}]{katz2001low}
+Katz, J., and Plotkin, A., \emph{Low-speed aerodynamics}, Vol.~13, Cambridge
+  University Press, 2001.
+
+\bibitem[{Maraniello and Palacios(2019)}]{maraniello2019state}
+Maraniello, S., and Palacios, R., \enquote{State-space realizations and
+  internal balancing in potential-flow aerodynamics with arbitrary kinematics,}
+  \emph{AIAA Journal}, Vol.~57, No.~6, 2019, pp. 2308--2321.
+\newblock \doi{10.2514/1.J058153}.
+
+\bibitem[{Hente et~al.(2024)Hente, Roccia, Rolfes, and
+  Gebhardt}]{hente2024analytical}
+Hente, C., Roccia, B.~A., Rolfes, R., and Gebhardt, C.~G., \enquote{Analytical
+  Linearization of Aerodynamic Loads in Unsteady Vortex-Lattice Method for
+  Nonlinear Aeroelastic Applications,} \emph{AIAA Journal}, Vol.~62, No.~10,
+  2024, pp. 3857--3880.
+\newblock \doi{10.2514/1.J063693}.
+
+\bibitem[{Goizueta et~al.(2022)Goizueta, Wynn, Palacios, Drachinsky, and
+  Raveh}]{goizueta2022flutter}
+Goizueta, N., Wynn, A., Palacios, R., Drachinsky, A., and Raveh, D.~E.,
+  \enquote{Flutter Predictions for Very Flexible Wing Wind Tunnel Test,}
+  \emph{Journal of Aircraft}, Vol.~59, No.~4, 2022, pp. 1082--1097.
+\newblock \doi{10.2514/1.C036710}.
+
+\bibitem[{{del Carre}(2021)}]{delcarre2021aeroelasticity}
+{del Carre}, A., \enquote{Aeroelasticity of very flexible aircraft at low
+  altitudes,} Ph.D. thesis, Imperial College London, 2021.
+
+\bibitem[{Leishman(2006)}]{leishman2006principles}
+Leishman, G.~J., \emph{Principles of Helicopter Aerodynamics}, Cambridge
+  University Press, 2006.
+
+\bibitem[{Peters et~al.(2007)Peters, Hsieh, and Torrero}]{peters2007state}
+Peters, D.~A., Hsieh, M.~A., and Torrero, A., \enquote{A State-Space Airloads
+  Theory for Flexible Airfoils,} \emph{Journal of the American Helicopter
+  Society}, Vol.~52, No.~4, 2007, pp. 329--342.
+\newblock \doi{10.4050/JAHS.52.329}.
+
+\bibitem[{Timmer(2008)}]{timmer2008two}
+Timmer, W.~A., \enquote{Two-dimensional low-{R}eynolds number wind tunnel
+  results for airfoil {NACA} 0018,} \emph{Wind Engineering}, Vol.~32, No.~6,
+  2008, pp. 525--537.
+\newblock \doi{10.1260/030952408787548848}.
+
+\bibitem[{{International Organization for Standardization}(1975)}]{ISA}
+{International Organization for Standardization}, \emph{{Standard Atmosphere}},
+  ISO 2533:1975, ISO, Geneva, Switzerland, 1975.
+
+\bibitem[{{dos Santos} and Marques(2021)}]{dossantos2021improvements}
+{dos Santos}, L. G.~P., and Marques, F.~D., \enquote{Improvements on the
+  {B}eddoes--{L}eishman dynamic stall model for low speed applications,}
+  \emph{Journal of Fluids and Structures}, Vol. 106, 2021, p. 103375.
+\newblock \doi{10.1016/j.jfluidstructs.2021.103375}.
+
+\bibitem[{{dos Santos} and Marques(2023)}]{dossantos2023reduced}
+{dos Santos}, L. G.~P., and Marques, F.~D., \enquote{Reduced-order modelling of
+  dynamic stall airloads for wind turbine airfoil,} \emph{{AIAA} {Scitech} 2023
+  Forum}, National Harbor, MD, U.S.A. \& Online, AIAA, 2023, p. 1151.
+\newblock \doi{10.2514/6.2023-1151}.
+
+\bibitem[{Green and Giuni(2017)}]{green2017dynamic}
+Green, R.~B., and Giuni, M., \enquote{Dynamic stall database R and D
+  1570-AM-01: Final Report,} Data collection, University of Glasgow, 2017.
+\newblock \doi{10.5525/gla.researchdata.464}.
+
+\bibitem[{Avin et~al.(2022)Avin, Raveh, Drachinsky, Ben-{S}hmuel, and
+  Tur}]{avin2022experimental}
+Avin, O., Raveh, D.~E., Drachinsky, A., Ben-{S}hmuel, Y., and Tur, M.,
+  \enquote{Experimental Aeroelastic Benchmark of a Very Flexible Wing,}
+  \emph{AIAA Journal}, Vol.~60, No.~3, 2022, pp. 1745--1768.
+\newblock \doi{10.2514/1.J060621}.
+
+\bibitem[{Revivo and Raveh(2026{\natexlab{a}})}]{revivo2026flutter}
+Revivo, B.~C., and Raveh, D.~E., \enquote{Flutter of very flexible swept pazy
+  wings,} \emph{AIAA Journal}, Vol.~64, No.~6, 2026{\natexlab{a}}, pp.
+  3302--3315.
+\newblock \doi{10.2514/1.J065741}.
+
+\bibitem[{Revivo and Raveh(2026{\natexlab{b}})}]{revivo2026flutterpost}
+Revivo, B., and Raveh, D.~E., \enquote{Flutter, Post-Flutter, and Limit-Cycle
+  Oscillations of Very Flexible Swept Wings,} \emph{AIAA Journal}, Vol.~64,
+  No.~6, 2026{\natexlab{b}}, pp. 3329--3340.
+\newblock \doi{10.2514/1.J066240}.
+
+\end{thebibliography}
