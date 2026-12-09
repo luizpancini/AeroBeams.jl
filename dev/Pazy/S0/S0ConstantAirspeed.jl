@@ -7,7 +7,7 @@ using AeroBeams, Random
 Unom = 45
 
 # Time variables [s]
-tf = 60
+tf = 30
 Δt = 1e-4
 trackingFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
 
@@ -23,7 +23,7 @@ U = t -> Unom + noise[clamp(round(Int, t/Δt) + 1, 1, length(noise))]
 integrationMethod = GeneralizedAlpha(ρ∞=0.8)
 
 # Mesh: :nominal or :refined
-mesh = :refined
+mesh = :nominal
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
 beamWingtipRod = true
@@ -32,8 +32,8 @@ beamWingtipRod = true
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 5e-6
-μRod = 5e-5
+μWing = 0e-6
+μRod = 0e-5
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -56,10 +56,13 @@ systemSolver = aeroSolver isa DynamicStallSolver ?
                create_NewtonRaphson(absTol=1e-7,displayStatus=false,parallel=true) :
                create_NLsolver(method=:newton,linesearch=false,displayStatus=false,parallel=true)
 
-# Strain gauge coordinates (the spar cs is 60 x 2.25 mm)
-SGelem = 3          # element number where the strain gauge is located (see Fig. 12 of https://doi.org/10.2514/1.J060621: FBG^1_3 is @ 127 mm spanwise, but wing root is at 32 mm -> actual spanwise position is 127 - 32 = 95 mm which is at the midpoint of element 3)
-x2SG = 50e-3/2      # chordwise position: close to LE
-x3SG = 2.25e-3/2    # height: on top
+# Strain gauge coordinates on the cross-section (the spar cs is 60 x 2.25 mm)
+x2SG_LE = 50e-3/2    # x2-position: on LE
+x2SG_TE = -50e-3/2   # x2-position: on TE
+x3SG = 2.25e-3/2     # x3-position: on top
+
+# Strain gauge used in the comparisons, and the element whose midpoint (where strains are computed) is closest to it: g7 (element 4, 24.3% of the semispan) for the :nominal mesh, g2 (element 3, 8.7%) for the :refined mesh
+SGelem,SGpos = mesh == :refined ? (3,"Near root") : (4,"1/4-span")
 
 # Name of the wingtip rod model, for the outputs
 rodModel = beamWingtipRod ? "BeamRod" : "InertiaRod"
@@ -80,7 +83,8 @@ flutterProblem = Array{EigenProblem}(undef,length(URange))
 eigensols = Array{EigenSolution}(undef,length(URange))
 tipOOP_f = Array{Float64}(undef,length(URange))
 tipAoA_f = Array{Float64}(undef,length(URange))
-epsSG_f = Array{Float64}(undef,length(URange))
+epsSGLE_f = Array{Float64}(undef,length(URange))
+epsSGTE_f = Array{Float64}(undef,length(URange))
 
 # Sweep airspeed
 for (j,U) in enumerate(URange)
@@ -100,7 +104,8 @@ for (j,U) in enumerate(URange)
     ϵ11SG_f = states[end][SGelem].midpoint.γ[1]
     κ2SG_f = states[end][SGelem].midpoint.κ[2]
     κ3SG_f = states[end][SGelem].midpoint.κ[3]
-    epsSG_f[j] = (ϵ11SG_f .- κ2SG_f*x3SG .- κ3SG_f*x2SG)
+    epsSGLE_f[j] = (ϵ11SG_f .- κ2SG_f*x3SG .- κ3SG_f*x2SG_LE)
+    epsSGTE_f[j] = (ϵ11SG_f .- κ2SG_f*x3SG .- κ3SG_f*x2SG_TE)
 end
 
 # Apply mode tracking
@@ -110,21 +115,26 @@ freqs,damps,_ = mode_tracking(eigensols)
 freqsOsc,dampsOsc,_ = filter_tracked_modes(freqs,damps; fmin=Hz2rads(1), fmax=Hz2rads(50), maxTracks=nModes, dropOutsideBounds=true)
 
 # Flutter onset and offset speeds, frequencies and kinematics
-flutterOnsetSpeeds,flutterOnsetFreqs,_,flutterOnsetTipOOPs,flutterOnsetTipAoAs,flutterOnsetQuarterEpss,flutterOffsetSpeeds,flutterOffsetFreqs = find_flutter(URange,freqsOsc,dampsOsc,tipOOP_f,tipAoA_f,epsSG_f)
+flutterOnsetSpeeds,flutterOnsetFreqs,_,flutterOnsetTipOOPs,flutterOnsetTipAoAs,flutterOnsetEpsLE,flutterOnsetEpsTE,flutterOffsetSpeeds,flutterOffsetFreqs,_,flutterOffsetTipOOPs,flutterOffsetTipAoAs,flutterOffsetEpsLE,flutterOffsetEpsTE = find_flutter(URangeFlutter,freqsOsc,dampsOsc,tipOOP_f,tipAoA_f,epsSGLE_f,epsSGTE_f)
 if !isempty(flutterOnsetSpeeds)
     flutterOnsetSpeed = flutterOnsetSpeeds[1]
     flutterOnsetFreq = flutterOnsetFreqs[1]
     flutterOnsetTipOOP = flutterOnsetTipOOPs[1]
     flutterOnsetTipAoA = flutterOnsetTipAoAs[1]
-    flutterOnsetQuarterEps = flutterOnsetQuarterEpss[1]
-    println("Flutter onset speed = $(round(flutterOnsetSpeed,digits=1)) m/s, frequency = $(round(rads2Hz(flutterOnsetFreq),digits=1)) Hz, tip OOP = $(round(flutterOnsetTipOOP/L*100,digits=1))% semispan, tip AoA = $(round(rad2deg(flutterOnsetTipAoA),digits=1)) deg, 1/6-span strains = $(round(Int,flutterOnsetQuarterEps*1e6)) microns")
+    flutterOnsetEpsLE = flutterOnsetEpsLE[1]
+    flutterOnsetEpsTE = flutterOnsetEpsTE[1]
+    println("Flutter onset speed = $(round(flutterOnsetSpeed,digits=1)) m/s, frequency = $(round(rads2Hz(flutterOnsetFreq),digits=1)) Hz, tip OOP = $(round(flutterOnsetTipOOP/L*100,digits=1))% semispan, tip AoA = $(round(rad2deg(flutterOnsetTipAoA),digits=1)) deg, $(SGpos) LE strains = $(round(Int,flutterOnsetEpsLE*1e6)) microns, TE strains = $(round(Int,flutterOnsetEpsTE*1e6)) microns")
 else
     println("Flutter not found")
 end
 if !isempty(flutterOffsetSpeeds)
     flutterOffsetSpeed = flutterOffsetSpeeds[1]
     flutterOffsetFreq = flutterOffsetFreqs[1]
-    println("Flutter offset speed = $(round(flutterOffsetSpeed,digits=1)) m/s, frequency = $(round(rads2Hz(flutterOffsetFreq),digits=1)) Hz")
+    flutterOffsetTipOOP = flutterOffsetTipOOPs[1]
+    flutterOffsetTipAoA = flutterOffsetTipAoAs[1]
+    flutterOffsetEpsLE = flutterOffsetEpsLE[1]
+    flutterOffsetEpsTE = flutterOffsetEpsTE[1]
+    println("Flutter offset speed = $(round(flutterOffsetSpeed,digits=1)) m/s, frequency = $(round(rads2Hz(flutterOffsetFreq),digits=1)) Hz, tip OOP = $(round(flutterOffsetTipOOP/L*100,digits=1))% semispan, tip AoA = $(round(rad2deg(flutterOffsetTipAoA),digits=1)) deg, $(SGpos) LE strains = $(round(Int,flutterOffsetEpsLE*1e6)) microns, TE strains = $(round(Int,flutterOffsetEpsTE*1e6)) microns")
 end
 
 # Check if nominal airspeed lies within the expected flutter range (between onset and offset speeds)
@@ -181,7 +191,8 @@ tipOOP = -[states[i][nElem].nodal.u2[1] for i in eachindex(t)]
 ϵ11SG = [states[i][SGelem].midpoint.γ[1] for i in eachindex(t)]
 κ2SG = [states[i][SGelem].midpoint.κ[2] for i in eachindex(t)]
 κ3SG = [states[i][SGelem].midpoint.κ[3] for i in eachindex(t)]
-eps_SG = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG
+eps_SGLE = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE
+eps_SGTE = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE
 
 ## Plots
 # Animation
@@ -228,14 +239,15 @@ plot!(t, rad2deg.(tipAoA), lw=lw, c=colors[1], label=false)
 display(plt_tipAOA)
 saveFigs && savefig(string(absPath,"/S0$(rodModel)ConstantAirspeed_",idString,"_tipAoA.pdf"))
 
-# Strains at the selected spanwise location (approximately 1/6-span)
-plt_eps = plot(xlabel="Time [s]", ylabel="1/6-span strains (\$\\mu\\epsilon\$)", xlims=[0,tf], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-plot!(t, eps_SG*1e6, lw=lw, c=colors[1], label=false)
+# Strains at the selected spanwise location
+plt_eps = plot(xlabel="Time [s]", ylabel="LE strains (\$\\mu\\epsilon\$)", xlims=[0,tf], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+plot!(t, eps_SGLE*1e6, lw=lw, c=colors[1], label="LE")
+plot!(t, eps_SGTE*1e6, lw=lw, c=colors[2], label="TE")
 display(plt_eps)
 saveFigs && savefig(string(absPath,"/S0$(rodModel)ConstantAirspeed_",idString,"_eps.pdf"))
 
-# Strains spectrogram over time
-f_eps, t_eps, S_eps = spectrogram(t, eps_SG*1e6; window=fftWindow, overlap=fftOverlap)
+# LE strains spectrogram over time
+f_eps, t_eps, S_eps = spectrogram(t, eps_SGLE*1e6; window=fftWindow, overlap=fftOverlap)
 plt_eps_spectrum = heatmap(t_eps, f_eps, S_eps; ylims=[0,100], title="Strains spectrogram", xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 if !isnan(flutterOnsetFreq)
     for k in 1:3
@@ -245,18 +257,18 @@ end
 display(plt_eps_spectrum)
 saveFigs && savefig(string(absPath,"/S0$(rodModel)ConstantAirspeed_",idString,"_SGspectrogram.pdf"))
 
-# Strains PSD (Welch estimate) for the chosen time interval
+# LE strains PSD (Welch estimate) for the chosen time interval
 @assert 0 <= tPSDStart < tPSDEnd <= tf "Invalid PSD time interval"
 iPSD = findall(ti -> tPSDStart <= ti <= tPSDEnd, t)
 @assert length(iPSD) >= psdWindow "PSD time interval is too short for the chosen psdWindow"
-epsPSD = eps_SG[iPSD]*1e6 .- sum(eps_SG[iPSD]*1e6)/length(iPSD)
+epsPSD = eps_SGLE[iPSD]*1e6 .- sum(eps_SGLE[iPSD]*1e6)/length(iPSD)
 f_psd, _, S_psd = spectrogram(t[iPSD], epsPSD; window=psdWindow, overlap=fftOverlap, average=true, db=true)
 psd_eps = vec(S_psd)
 fMask = 0 .< f_psd .<= 100
 iDominant = argmax(psd_eps[fMask])
 fDominant = f_psd[fMask][iDominant]
 println("Dominant root strain frequency in [$(tPSDStart), $(tPSDEnd)] s: $(round(fDominant,digits=1)) Hz")
-plt_eps_PSD = plot(xlabel="Frequency [Hz]", ylabel="Strains PSD [dB]", xlims=[0,100], title="Strains PSD ($(tPSDStart)-$(tPSDEnd) s)", tickfont=font(ts), guidefont=font(fs))
+plt_eps_PSD = plot(xlabel="Frequency [Hz]", ylabel="LE strains PSD [dB]", xlims=[0,100], title="LE strains PSD ($(tPSDStart)-$(tPSDEnd) s)", tickfont=font(ts), guidefont=font(fs))
 plot!(f_psd[fMask], psd_eps[fMask], lw=lw, c=colors[2], label=false)
 scatter!([fDominant], [psd_eps[fMask][iDominant]], marker=:circle, ms=6, msw=1, mc=:white, msc=:red, label="Dominant")
 if !isnan(flutterOnsetFreq)

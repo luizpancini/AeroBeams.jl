@@ -1,23 +1,26 @@
 using AeroBeams
 
+# Airspeed sweep direction
+steps = :up # :up or :down
+
 # Root pitch angle [rad]
 θ = deg2rad(5)
 
 # Time integration method for the dynamic solver
-integrationMethod = GeneralizedAlpha(ρ∞=0.9)
+integrationMethod = GeneralizedAlpha(ρ∞=0.8)
 
 # Mesh
 mesh = :nominal
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = false
+beamWingtipRod = true
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 5e-6
-μRod = 5e-5
+μWing = 0e-6
+μRod = 0e-5
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -35,16 +38,21 @@ nModes = 3
 eigenmethod = :krylovkit
 nev = 50
 
-# Strain gauge coordinates (the spar cs is 60 x 2.25 mm)
-SGelem = 3          # element number where the strain gauge is located (see Fig. 12 of https://doi.org/10.2514/1.J060621: FBG^1_3 is @ 127 mm spanwise, but wing root is at 32 mm -> actual spanwise position is 127 - 32 = 95 mm which is at the midpoint of element 3)
-x2SG = 50e-3/2      # chordwise position: close to LE
-x3SG = 2.25e-3/2    # height: on top
+# Strain gauge coordinates on the cross-section (the spar cs is 60 x 2.25 mm)
+x2SG_LE = 50e-3/2    # x2-position: on LE
+x2SG_TE = -50e-3/2   # x2-position: on TE
+x3SG = 2.25e-3/2     # x3-position: on top
+
+# Strain gauge used in the comparisons, and the element whose midpoint (where strains are computed) is closest to it: g7 (element 4, 24.3% of the semispan) for the :nominal mesh, g2 (element 3, 8.7%) for the :refined mesh
+SGelem,SGpos = mesh == :refined ? (3,"Near root") : (4,"1/4-span")
 
 # Name of the wingtip rod model, for the outputs
 rodModel = beamWingtipRod ? "BeamRod" : "InertiaRod"
 
 # Case ID
-idString = string("Theta", round(rad2deg(θ),digits=1), "_", aeroSolver.name)
+idString = steps == :up ? 
+           string("Theta", round(rad2deg(θ),digits=1), "_", aeroSolver.name, "_upsteps") : 
+           string("Theta", round(rad2deg(θ),digits=1), "_", aeroSolver.name, "_downsteps")
 
 # Set paths
 relPath = "/dev/Pazy/S0/outputs/S0AirspeedSteps"
@@ -57,7 +65,8 @@ flutterProblem = Array{EigenProblem}(undef,length(URangeFlutter))
 eigensols = Array{EigenSolution}(undef,length(URangeFlutter))
 tipOOP_f = Array{Float64}(undef,length(URangeFlutter))
 tipAoA_f = Array{Float64}(undef,length(URangeFlutter))
-epsSG_f = Array{Float64}(undef,length(URangeFlutter))
+epsSGLE_f = Array{Float64}(undef,length(URangeFlutter))
+epsSGTE_f = Array{Float64}(undef,length(URangeFlutter))
 
 # Sweep airspeed
 for (j,U) in enumerate(URangeFlutter)
@@ -77,7 +86,8 @@ for (j,U) in enumerate(URangeFlutter)
     ϵ11SG_f = states[end][SGelem].midpoint.γ[1]
     κ2SG_f = states[end][SGelem].midpoint.κ[2]
     κ3SG_f = states[end][SGelem].midpoint.κ[3]
-    epsSG_f[j] = (ϵ11SG_f .- κ2SG_f*x3SG .- κ3SG_f*x2SG)
+    epsSGLE_f[j] = (ϵ11SG_f .- κ2SG_f*x3SG .- κ3SG_f*x2SG_LE)
+    epsSGTE_f[j] = (ϵ11SG_f .- κ2SG_f*x3SG .- κ3SG_f*x2SG_TE)
 end
 
 # Apply mode tracking
@@ -87,14 +97,15 @@ freqs,damps,_ = mode_tracking(eigensols)
 freqsOsc,dampsOsc,_ = filter_tracked_modes(freqs,damps; fmin=Hz2rads(3.75), fmax=Hz2rads(50), maxTracks=nModes, dropOutsideBounds=true)
 
 # Flutter onset and offset speeds, frequencies and kinematics
-flutterOnsetSpeeds,flutterOnsetFreqs,_,flutterOnsetTipOOPs,flutterOnsetTipAoAs,flutterOnsetEpss,flutterOffsetSpeeds,flutterOffsetFreqs,_,flutterOffsetTipOOPs,flutterOffsetTipAoAs,flutterOffsetEpss = find_flutter(URange,freqsOsc,dampsOsc,tipOOP_f,tipAoA_f,epsSG_f)
+flutterOnsetSpeeds,flutterOnsetFreqs,_,flutterOnsetTipOOPs,flutterOnsetTipAoAs,flutterOnsetEpsLE,flutterOnsetEpsTE,flutterOffsetSpeeds,flutterOffsetFreqs,_,flutterOffsetTipOOPs,flutterOffsetTipAoAs,flutterOffsetEpsLE,flutterOffsetEpsTE = find_flutter(URangeFlutter,freqsOsc,dampsOsc,tipOOP_f,tipAoA_f,epsSGLE_f,epsSGTE_f)
 if !isempty(flutterOnsetSpeeds)
     flutterOnsetSpeed = flutterOnsetSpeeds[1]
     flutterOnsetFreq = flutterOnsetFreqs[1]
     flutterOnsetTipOOP = flutterOnsetTipOOPs[1]
     flutterOnsetTipAoA = flutterOnsetTipAoAs[1]
-    flutterOnsetEps = flutterOnsetEpss[1]
-    println("Flutter onset speed = $(round(flutterOnsetSpeed,digits=1)) m/s, frequency = $(round(rads2Hz(flutterOnsetFreq),digits=1)) Hz, tip OOP = $(round(flutterOnsetTipOOP/L*100,digits=1))% semispan, tip AoA = $(round(rad2deg(flutterOnsetTipAoA),digits=1)) deg, 1/6-span strains = $(round(Int,flutterOnsetEps*1e6)) microns")
+    flutterOnsetEpsLE = flutterOnsetEpsLE[1]
+    flutterOnsetEpsTE = flutterOnsetEpsTE[1]
+    println("Flutter onset speed = $(round(flutterOnsetSpeed,digits=1)) m/s, frequency = $(round(rads2Hz(flutterOnsetFreq),digits=1)) Hz, tip OOP = $(round(flutterOnsetTipOOP/L*100,digits=1))% semispan, tip AoA = $(round(rad2deg(flutterOnsetTipAoA),digits=1)) deg, $(SGpos) LE strains = $(round(Int,flutterOnsetEpsLE*1e6)) microns, TE strains = $(round(Int,flutterOnsetEpsTE*1e6)) microns")
 else
     println("Flutter not found")
 end
@@ -103,8 +114,9 @@ if !isempty(flutterOffsetSpeeds)
     flutterOffsetFreq = flutterOffsetFreqs[1]
     flutterOffsetTipOOP = flutterOffsetTipOOPs[1]
     flutterOffsetTipAoA = flutterOffsetTipAoAs[1]
-    flutterOffsetEps = flutterOffsetEpss[1]
-    println("Flutter offset speed = $(round(flutterOffsetSpeed,digits=1)) m/s, frequency = $(round(rads2Hz(flutterOffsetFreq),digits=1)) Hz, tip OOP = $(round(flutterOffsetTipOOP/L*100,digits=1))% semispan, tip AoA = $(round(rad2deg(flutterOffsetTipAoA),digits=1)) deg, 1/6-span strains = $(round(Int,flutterOffsetEps*1e6)) microns")
+    flutterOffsetEpsLE = flutterOffsetEpsLE[1]
+    flutterOffsetEpsTE = flutterOffsetEpsTE[1]
+    println("Flutter offset speed = $(round(flutterOffsetSpeed,digits=1)) m/s, frequency = $(round(rads2Hz(flutterOffsetFreq),digits=1)) Hz, tip OOP = $(round(flutterOffsetTipOOP/L*100,digits=1))% semispan, tip AoA = $(round(rad2deg(flutterOffsetTipAoA),digits=1)) deg, $(SGpos) LE strains = $(round(Int,flutterOffsetEpsLE*1e6)) microns, TE strains = $(round(Int,flutterOffsetEpsTE*1e6)) microns")
 end
 
 # Plots
@@ -130,14 +142,16 @@ savefig(plt_Vgf,string(absPath,"/S0$(rodModel)AirspeedSteps_",idString,"_Vgf.pdf
 
 # Airspeed range for dynamic problems [m/s]
 ΔU = 0.25
-URangeDyn = collect(floor((flutterOnsetSpeed-ΔU)/ΔU)*ΔU:ΔU:ceil((flutterOffsetSpeed+ΔU)/ΔU)*ΔU)
+URangeDyn = steps == :up ?
+ collect(floor((flutterOnsetSpeed-ΔU)/ΔU)*ΔU:ΔU:ceil((flutterOffsetSpeed+ΔU)/ΔU)*ΔU) :
+ collect(ceil((flutterOffsetSpeed+ΔU)/ΔU)*ΔU:-ΔU:floor((flutterOnsetSpeed-ΔU)/ΔU)*ΔU)
 
 # Airspeed profile variables
 N = length(URangeDyn)
-τ₀Range = 1*ones(N-1)  # Steady lower value time
-τ₁Range = 1*ones(N-1)  # Linear transition time
-τ₂Range = 2*ones(N-1)  # Steady upper value time
-τ₂Range[findfirst(x->x>=flutterOnsetSpeed, URangeDyn)+1] = 10
+τ₀Range = 0.5*ones(N-1)  # Steady lower value time
+τ₁Range = 0.5*ones(N-1)  # Linear transition time
+τ₂Range = 3*ones(N-1)  # Steady upper value time
+τ₂Range[findfirst(x->x>=flutterOnsetSpeed, URangeDyn)] = 10
 τ₂Range[min(findfirst(x->x>=flutterOffsetSpeed, URangeDyn)+1,N-1)] = 10
 
 # Time variables
@@ -146,8 +160,8 @@ trackingFrequency = clamp(round(Int,5e-4/Δt), 1, 5)
 
 # System solver options
 systemSolver = aeroSolver isa DynamicStallSolver ?
-               create_NewtonRaphson(absTol=1e-7,displayStatus=false) :
-               create_NLsolver(method=:newton,linesearch=false,displayStatus=false)
+               create_NewtonRaphson(absTol=1e-7,displayStatus=false,parallel=true) :
+               create_NLsolver(method=:newton,linesearch=false,displayStatus=false,parallel=true)
 
 # --- Solve initial steady problem ---
 println("Solving initial steady problem")
@@ -160,12 +174,13 @@ solve!(steadyProblem)
 println("Solving dynamic problems")
 
 # Initialize outputs
-dynamicProblem = Array{DynamicProblem}(undef,N-1)
+dynamicProblem = nothing
 Uvec = Array{Vector{Float64}}(undef,N-1)
 t = Array{Vector{Float64}}(undef,N-1)
 tipOOP = Array{Vector{Float64}}(undef,N-1)
 tipAoA = Array{Vector{Float64}}(undef,N-1)
-epsSG = Array{Vector{Float64}}(undef,N-1)
+epsSGLE = Array{Vector{Float64}}(undef,N-1)
+epsSGTE = Array{Vector{Float64}}(undef,N-1)
 timespan = Array{Float64}(undef,N-1)
 initialTime = Array{Float64}(undef,N-1)
 finalTime = Array{Float64}(undef,N-1)
@@ -175,7 +190,7 @@ for (j,U) in enumerate(URangeDyn[1:end-1])
     # Display progress
     println("Solving for U = $U -> $(URangeDyn[j+1]) m/s")
     # Set initial solution
-    x0 = j == 1 ? steadyProblem.systemArrays.x : dynamicProblem[j-1].systemArrays.x
+    x0 = j == 1 ? steadyProblem.systemArrays.x : dynamicProblem.systemArrays.x
     # Span, initial and final times of simulation
     timespan[j] = τ₀Range[j] + τ₁Range[j] + τ₂Range[j]
     initialTime[j] = j == 1 ? 0.0 : finalTime[j-1]
@@ -184,13 +199,11 @@ for (j,U) in enumerate(URangeDyn[1:end-1])
     airspeed = t -> ifelse(t<=initialTime[j]+τ₀Range[j], U, ifelse(t>=initialTime[j]+τ₀Range[j]+τ₁Range[j], URangeDyn[j+1], U + (URangeDyn[j+1]-U)*(t-τ₀Range[j]-initialTime[j])/τ₁Range[j]))
     # Model
     dynModel = first(create_Pazy(aeroSolver=aeroSolver,mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,pitchAngle=θ,airspeed=airspeed,tipLossFunctionIsAirspeedDependent=true,μWing=μWing,μRod=μRod))
-    # Reference dynamic problem
-    refDynamicProblem = j==1 ? nothing : dynamicProblem[j-1]
     # Create and solve dynamic problem
-    dynamicProblem[j] = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,initialTime=initialTime[j],finalTime=finalTime[j],Δt=Δt,systemSolver=systemSolver,x0=x0,refDynamicProblem=refDynamicProblem,trackingFrequency=trackingFrequency)
-    solve!(dynamicProblem[j])
+    global dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,initialTime=initialTime[j],finalTime=finalTime[j],Δt=Δt,systemSolver=systemSolver,x0=x0,refDynamicProblem=j==1 ? nothing : dynamicProblem,trackingFrequency=trackingFrequency)
+    solve!(dynamicProblem)
     # Unpack numerical solution
-    sol = dynamicProblem[j].solutionHistory
+    sol = dynamicProblem.solutionHistory
     # Skip the initial sample of continuation segments to avoid duplicated time points
     idx = j == 1 ? eachindex(sol.t) : 2:length(sol.t)
     t[j] = sol.t[idx]
@@ -200,18 +213,17 @@ for (j,U) in enumerate(URangeDyn[1:end-1])
     ϵ11SG = [sol.states[i][SGelem].midpoint.γ[1] for i in idx]
     κ2SG = [sol.states[i][SGelem].midpoint.κ[2] for i in idx]
     κ3SG = [sol.states[i][SGelem].midpoint.κ[3] for i in idx]
-    epsSG[j] = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG)
+    epsSGLE[j] = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE)
+    epsSGTE[j] = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE)
 end
 
-# Concatenate dynamic problems outputs
+# Concatenate outputs of dynamic problems
 tAll = vcat(t...)
 UAll = vcat(Uvec...)
 tipAoAAll = vcat(tipAoA...)
 tipOOPAll = vcat(tipOOP...)
-epsSGAll = vcat(epsSG...)
-
-# Set case ID for dynamic plots
-idString = URangeDyn[end] > URangeDyn[1] ? string(tipMassConfig, "_Theta", round(rad2deg(θ),digits=1), "_", aeroSolver.name, "_upsteps") : string(tipMassConfig, "_Theta", round(rad2deg(θ),digits=1), "_", aeroSolver.name, "_downsteps")
+epsSGLEAll = vcat(epsSGLE...)
+epsSGTEAll = vcat(epsSGTE...)
 
 ## Plots
 # Plot configurations
@@ -222,37 +234,33 @@ ts = 10
 fs = 16
 lfs = 8
 lw = 2
-ms = 6
+ms = 4
 msw = 1
 α = 0.5
+windowFFT = 2^11
 if interactivePlots
     plotlyjs()
 else
     gr()
 end
 
+# Flutter onset and offset indices
+jFOn = findfirst(x -> x >= flutterOnsetSpeed, UAll)
+jFOff = findfirst(x -> x >= flutterOffsetSpeed, UAll)
+
 # Airspeed
-if solveFlutter
-    jF = findfirst(x -> x >= flutterOnsetSpeed, UAll)
-end
 plt_U = plot(xlabel="Time [s]", ylabel="Airspeed [m/s]", xlims=extrema(tAll), ylims=extrema(UAll), tickfont=font(ts), guidefont=font(fs))
 plot!(tAll, UAll, lw=lw, c=:black, label=false)
-if solveFlutter && !isnothing(jF)
-    scatter!([tAll[jF]], [UAll[jF]], marker=:circle, ms=ms, msw=msw, mc=:white, msc=:red, label=false)
-    plot!([tAll[jF], tAll[jF]], [URangeDyn[1], UAll[jF]], ls=:dash, c=:red, lw=lw, label=false)
-    plot!([0, tAll[jF]], [UAll[jF], UAll[jF]], ls=:dash, c=:red, lw=lw, label=false)
-end
+scatter!([tAll[jFOn]], [UAll[jFOn]], marker=:circle, ms=ms, msw=msw, mc=:white, msc=:red, label=false)
+scatter!([tAll[jFOff]], [UAll[jFOff]], marker=:circle, ms=ms, msw=msw, mc=:white, msc=:blue, label=false)
 display(plt_U)
 savefig(string(absPath,"/S0$(rodModel)AirspeedSteps_",idString,"_U.pdf"))
 
 # Tip OOP displacement
 plt_tipOOP = plot(xlabel="Time [s]", ylabel="Tip OOP disp. [% semispan]", xlims=extrema(tAll), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
 plot!(tAll, tipOOPAll/L*100, lw=lw, c=colors[1], label=false)
-if solveFlutter && !isnothing(jF)
-    scatter!([tAll[jF]], [tipOOPAll[jF]]/L*100, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:red, label=false)
-    plot!([tAll[jF], tAll[jF]], [tipOOPAll[1], tipOOPAll[jF]]/L*100, ls=:dash, c=:black, lw=lw, label=false)
-    plot!([0, tAll[jF]], [tipOOPAll[jF], tipOOPAll[jF]]/L*100, ls=:dash, c=:black, lw=lw, label=false)
-end
+scatter!([tAll[jFOn]], [tipOOPAll[jFOn]]/L*100, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:red, label=false)
+scatter!([tAll[jFOff]], [tipOOPAll[jFOff]]/L*100, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:blue, label=false)
 if showAirspeedInPlots && !interactivePlots
     plt_tipOOP_twin = twinx(plt_tipOOP)
     plot!(plt_tipOOP_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=extrema(tAll), ylims=extrema(UAll))
@@ -264,11 +272,8 @@ savefig(string(absPath,"/S0$(rodModel)AirspeedSteps_",idString,"_tipOOP.pdf"))
 # Tip AoA
 plt_tipAOA = plot(xlabel="Time [s]", ylabel="Tip angle of attack [deg]", xlims=extrema(tAll), tickfont=font(ts), guidefont=font(fs))
 plot!(tAll, rad2deg.(tipAoAAll), lw=lw, c=colors[1], label=false)
-if solveFlutter && !isnothing(jF)
-    scatter!([tAll[jF]], rad2deg.([tipAoAAll[jF]]), marker=:circle, ms=ms, msw=msw, mc=:white, msc=:red, label=false)
-    plot!([tAll[jF], tAll[jF]], rad2deg.([tipAoAAll[1], tipAoAAll[jF]]), ls=:dash, c=:black, lw=lw, label=false)
-    plot!([0, tAll[jF]], rad2deg.([tipAoAAll[jF], tipAoAAll[jF]]), ls=:dash, c=:black, lw=lw, label=false)
-end
+scatter!([tAll[jFOn]], rad2deg.([tipAoAAll[jFOn]]), marker=:circle, ms=ms, msw=msw, mc=:white, msc=:red, label=false)
+scatter!([tAll[jFOff]], rad2deg.([tipAoAAll[jFOff]]), marker=:circle, ms=ms, msw=msw, mc=:white, msc=:blue, label=false)
 if showAirspeedInPlots && !interactivePlots
     plt_tipAOA_twin = twinx(plt_tipAOA)
     plot!(plt_tipAOA_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=extrema(tAll), ylims=extrema(UAll))
@@ -277,9 +282,10 @@ end
 display(plt_tipAOA)
 savefig(string(absPath,"/S0$(rodModel)AirspeedSteps_",idString,"_tipAoA.pdf"))
 
-# 1/6-span strains
-plt_eps = plot(xlabel="Time [s]", ylabel="1/6-span strains (\$\\mu\\epsilon\$)", xlims=extrema(tAll), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-plot!(tAll, epsSGAll*1e6, lw=lw, c=colors[1], alpha=α, label=false)
+# Strains at the selected gauge
+plt_eps = plot(xlabel="Time [s]", ylabel="$(SGpos) strains (\$\\mu\\epsilon\$)", xlims=extrema(tAll), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+plot!(tAll, epsSGLEAll*1e6, lw=lw, c=colors[1], alpha=α, label="LE")
+plot!(tAll, epsSGTEAll*1e6, lw=lw, c=colors[2], alpha=α, label="TE")
 if showAirspeedInPlots && !interactivePlots
     plt_eps_twin = twinx(plt_eps)
     plot!(plt_eps_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=extrema(tAll), ylims=extrema(UAll))
@@ -288,19 +294,19 @@ end
 display(plt_eps)
 savefig(string(absPath,"/S0$(rodModel)AirspeedSteps_",idString,"_eps.pdf"))
 
-# 1/6-span strains spectrogram
+# LE strains spectrogram
 tBegin = 0
 jBegin = findfirst(x-> x>=tBegin, tAll)
 tCropped = tAll[jBegin:end] .- tAll[jBegin]
-epsSGCropped = epsSGAll[jBegin:end]
-f_eps, t_eps, S_eps = AeroBeams.spectrogram(tCropped, epsSGCropped*1e6, window=2^11)
+epsSGCropped = epsSGLEAll[jBegin:end]
+f_eps, t_eps, S_eps = AeroBeams.spectrogram(tCropped, epsSGCropped*1e6, window=windowFFT)
 U_eps = UAll[searchsortedfirst.(Ref(tAll), t_eps)]
-plt_eps_spectrum = heatmap(U_eps, f_eps, S_eps; ylims=[0,100], title="1/6-span strains spectrogram", xlabel="Airspeed [m/s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+plt_eps_spectrum = heatmap(U_eps, f_eps, S_eps; ylims=[0,100], title="$(SGpos) LE strains spectrogram", xlabel="Airspeed [m/s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 plot!([flutterOnsetSpeed, flutterOnsetSpeed], [0, 100], ls=:dash, c=:black, lw=lw, label=false)
 plot!([UAll[1], U_eps[end]], rads2Hz.([flutterOnsetFreq, flutterOnsetFreq]), ls=:dash, c=:black, lw=lw, label=false)
 plot!([UAll[1], U_eps[end]], 2*rads2Hz.([flutterOnsetFreq, flutterOnsetFreq]), ls=:dash, c=:black, lw=lw, label=false)
 plot!([UAll[1], U_eps[end]], 3*rads2Hz.([flutterOnsetFreq, flutterOnsetFreq]), ls=:dash, c=:black, lw=lw, label=false)
 display(plt_eps_spectrum)
-savefig(string(absPath,"/S0$(rodModel)AirspeedSteps_",idString,"_epsSpectrogram.pdf"))
+savefig(string(absPath,"/S0$(rodModel)AirspeedSteps_",idString,"_epsLESpectrogram.pdf"))
 
 println("Finished S0AirspeedSteps.jl")

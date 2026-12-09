@@ -1,7 +1,7 @@
 using AeroBeams, LinearInterpolations, JLD2
 
 # Test (available: ID1008_v1, ID1008_v2, ID1009; reference data in test/referenceData/PazyS0)
-testName = "ID1008_v2"
+testName = "ID1009"
 
 # Part of the test to be run: :full (speed-up, AoA change and speed-down), :up (speed-up only) or :down (speed-down only)
 runPart = :full
@@ -119,8 +119,14 @@ flutterOnIdx = findall(isfinite, data["flutter_t_on"])
 flutterOnset_t_exp = data["flutter_t_on"][flutterOnIdx]
 flutterOnset_U_exp = data["flutter_V"][flutterOnIdx]
 flutterOffIdx = findall(isfinite, data["flutter_t_offset"])
-flutterOffset_t_exp = data["flutter_t_offset"][flutterOffIdx]
-flutterOffset_U_exp = data["flutter_V_offset"][flutterOffIdx]
+if length(flutterOffIdx) == 1
+    push!(flutterOffIdx, length(t_exp))
+    flutterOffset_t_exp = [data["flutter_t_offset"][flutterOffIdx[1]], t_exp[end]]
+    flutterOffset_U_exp = [data["flutter_V_offset"][flutterOffIdx[1]], Uprofile(t_exp[end])]
+else
+    flutterOffset_t_exp = data["flutter_t_offset"][flutterOffIdx]
+    flutterOffset_U_exp = data["flutter_V_offset"][flutterOffIdx]
+end
 
 # Display configuration
 println("Test $testName, $runPart: AoAs = $(round.(segmentAoAs,digits=2)) deg, runtime from $(round(runWindow[1],digits=1)) to $(round(runWindow[2],digits=1)) s, airspeed ranging from $(round(minimum(U_exp),digits=1)) to $(round(maximum(U_exp),digits=1)) m/s")
@@ -209,12 +215,24 @@ SGEpsTE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE)
 rootAoA = [segmentAoAs[findlast(initialTimes .<= ti)] for ti in t]
 
 # Flutter onset and offset times
-flutterOnsetTimes = [
-    t[findfirst(Uprofile.(t) .>= flutterOnsetSpeeds[1])], 
-    t[findfirst((t .> finalTimes[1]) .& (Uprofile.(t) .<= flutterOffsetSpeeds[2]))]] 
-flutterOffsetTimes = [
-    t[findfirst(Uprofile.(t) .>= flutterOffsetSpeeds[1])], 
-    t[findfirst((t .> finalTimes[1]) .& (Uprofile.(t) .<= flutterOnsetSpeeds[2]))]] 
+flutterOnsetTimes = length(segmentAoAs) == 1 ? 
+    [
+        t[findfirst(Uprofile.(t) .>= flutterOnsetSpeeds[1])], 
+        t[findfirst((t .> tUpEnd) .& (Uprofile.(t) .<= flutterOffsetSpeeds[1]))]
+    ] : 
+    [
+        t[findfirst(Uprofile.(t) .>= flutterOnsetSpeeds[1])], 
+        t[findfirst((t .> finalTimes[1]) .& (Uprofile.(t) .<= flutterOffsetSpeeds[1]))]
+    ]
+flutterOffsetTimes = length(segmentAoAs) == 1 ? 
+    [
+        t[findfirst(Uprofile.(t) .>= flutterOffsetSpeeds[1])], 
+        t[findfirst((t .> tUpEnd) .& (Uprofile.(t) .<= flutterOnsetSpeeds[1]))]
+    ] : 
+    [
+        t[findfirst(Uprofile.(t) .>= flutterOffsetSpeeds[1])], 
+        t[findfirst((t .> finalTimes[1]) .& (Uprofile.(t) .<= flutterOnsetSpeeds[2]))]
+    ]
 
 ## Plots
 # Set paths
@@ -326,7 +344,7 @@ savePlots && savefig(string(absPath,"/S0$(rodModel)MatchingAirspeedSweep_",idStr
 
 # Selected strain gauge LE strains
 plt_SGEpsLE = plot(xlabel="Time [s]", ylabel="$SGpos LE strains (\$\\mu\\varepsilon\$)", title=title, xlims=runWindow, tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-plot!(t, SGEpsLE*1e6, lw=lw, c=colors[1], alpha=α, label="AeroBeams")
+plot!(t, SGEpsLE*1e6, lw=lw, c=colors[1], alpha=αLin, label="AeroBeams")
 plot!(t_exp, gauge_eps_LE_exp, lw=lw, ls=lsExp, c=colors[2], alpha=αLin, label="Exp.")
 vspan!([flutterOnset_t_exp[1], flutterOffset_t_exp[1]], color=colors[2], alpha=αShade, label=false)
 vspan!([flutterOnset_t_exp[2], flutterOffset_t_exp[2]], color=colors[2], alpha=αShade, label=false)
