@@ -1,23 +1,27 @@
 using AeroBeams
 
-# Calibration of the wingtip rod of the Pazy wing with 10 degrees of sweep modeled as a beam (create_Pazy with beamWingtipRod=true) with the natural frequencies and mode shapes of the Nastran models with the flexible tip rod (SOL 103, clamped at the root, in vacuo) of the LE and TE configurations. The calibrated parameters are:
+# Convergence study of the calibration of the wingtip rod of the Pazy wing with 10 degrees of sweep modeled as a beam (create_Pazy with beamWingtipRod=true) with respect to its number of elements (`nElementsWingtipRod`), with the natural frequencies and mode shapes of the Nastran models with the flexible tip rod (SOL 103, clamped at the root, in vacuo) of the LE and TE configurations. The calibrated parameters are:
 # - the limits of the effectively rigid parts of the rod, glued to the wing along the chord, for the bending in the plane of the wing and out of it (`tied` in `wingtip_rod_Pazy`): the effective clamps of the cantilevers of the rod beyond the chord
 # - the factors of the springs around the hinge of the breaking beam (`hinge.springFactors`), in bending in the plane of the wing and out of it, for each configuration, which multiply the stiffness EI/L of the breaking beam. The one in torsion is not calibrated: the FPS weights have no inertia about the axis of the rod, so the modes do not depend on it
-# The modes of the beam model are paired with those of Nastran by their shapes (modal assurance criterion, as in S10Modal.jl), and the parameters minimize the relative errors of the frequencies of the rod modes and of the wing modes affected by the rod, with a weak prior at the starting values (Levenberg-Marquardt with finite difference Jacobian). The results are the values in `wingtip_rod_Pazy`
+# The modes of the beam model are paired with those of Nastran by their shapes (modal assurance criterion, as in S10Modal.jl), and the parameters minimize the relative errors of the frequencies of the rod modes and of the wing modes affected by the rod, with a weak prior at the starting values (Levenberg-Marquardt with finite difference Jacobian). The calibration is repeated for each number of elements of the rod, and the results are plotted against it
 
-# Tip mass configurations, meshes and sweep angle [rad]
+# Tip mass configurations, mesh and sweep angle [rad]
 configs = [:LE, :TE]
-meshes = [:refined]
+mesh = :refined
 Λ = deg2rad(10)
 
-# Number of elements of the wingtip rod beam (without the extension to the FPS weights), number of modes of the beam model to pair, and eigensolver
-nElementsWingtipRod = 16
+# Numbers of elements of the wingtip rod beam in the convergence study (without the extension to the FPS weights): from the minimum for this rod (see `create_wingtip_rod_beams_Pazy`) up to 25. Number of modes of the beam model to pair, and eigensolver
+nElementsWingtipRodRange = 6:25
 nModes = 20
 nev = 2*nModes
 
 # Nastran modes in the calibration for each configuration (the first torsion mode of the wing, the modes of the rod in the plane of the wing, in which the FPS weights move against it, and the modes of the wing and of the rod in out-of-plane bending and torsion that are affected by them) and their weights (the first mode of the rod in the plane is the one that matters most to the flutter)
 calibratedModes = vcat(1:15)
 weights = Dict((:LE,3) => 5, (:LE,4) => 5, (:TE,3) => 5, (:TE,4) => 5)
+
+# Nastran modes of the convergence study of each configuration: the first torsion mode (T1) and the rod modes in the plane of the wing (R1 and R2), as paired with the beam modes in S10Modal.jl (refined mesh), and their labels in the plots
+plotModes = Dict(:LE => [3,4,12], :TE => [3,4,12])
+plotLabels = [string(config," ",name," (mode ",mode,")") for config in configs for (name,mode) in zip(["T1","R1","R2"],plotModes[config])]
 
 # Starting values (the limits of the rigid parts are x-coordinates of the Nastran frame, in mm, x = 106.4 to 173.37 for both planes; the springs are the nominal ones, with factors of 1, whose logarithms are used), their bounds, and the standard deviations of the weak prior and of the errors of the frequencies [mm, log of the factors, %]
 parameterNames = ["inPlane start [mm]", "inPlane end [mm]", "outOfPlane start [mm]", "outOfPlane end [mm]", "ln kIP LE", "ln kOOP LE", "ln kIP TE", "ln kOOP TE"]
@@ -73,8 +77,8 @@ function rod_data(config,p)
 end
 
 # Modes of the beam model of the configuration and mesh with the rod `rod`, paired with those of Nastran: frequency [Hz] and MAC of the beam mode paired with each Nastran mode (NaN and zero when it is not paired)
-function paired_modes(config,mesh,rod)
-    model,nElemWing,_ = create_Pazy(aeroSolver=QuasiSteady(),sweepAngle=Λ,tipMassConfig=config,mesh=mesh,beamWingtipRod=true,nElementsWingtipRod=nElementsWingtipRod,wingtipRodData=rod,gravityVector=zeros(3))
+function paired_modes(config,mesh,rod,nRod)
+    model,nElemWing,_ = create_Pazy(aeroSolver=QuasiSteady(),sweepAngle=Λ,tipMassConfig=config,mesh=mesh,beamWingtipRod=true,nElementsWingtipRod=nRod,wingtipRodData=rod,gravityVector=zeros(3))
     problem = create_EigenProblem(model=model,eigenmethod=:krylovkit,nev=nev)
     solve!(problem)
     modeShapes = sort(filter(m -> m.frequency > 0, problem.eigensolution.modeShapes), by=m -> m.frequency)[1:nModes]
@@ -113,11 +117,11 @@ function paired_modes(config,mesh,rod)
     return freqs,macs
 end
 
-# Residuals of the calibration for the parameters `p`: weighted relative errors [%] of the frequencies of the calibrated modes, divided by their standard deviation, and the weak prior
-function residuals(p)
+# Residuals of the calibration for the parameters `p` and the number of elements `nRod` of the rod: weighted relative errors [%] of the frequencies of the calibrated modes, divided by their standard deviation, and the weak prior
+function residuals(p,nRod)
     r = Float64[]
-    for config in configs, mesh in meshes
-        freqs,_ = paired_modes(config,mesh,rod_data(config,p))
+    for config in configs
+        freqs,_ = paired_modes(config,mesh,rod_data(config,p),nRod)
         for mode in calibratedModes
             error = isnan(freqs[mode]) ? 20.0 : 100*log(freqs[mode]/modalFreqsNastran[config][mode])
             push!(r, get(weights,(config,mode),1.0) * error / frequencyStd)
@@ -127,21 +131,21 @@ function residuals(p)
 end
 
 # Levenberg-Marquardt, with the finite difference Jacobian and the parameters within their bounds
-function levenberg_marquardt(p; maxIterations=30, steps=[0.2,0.2,0.2,0.2,0.01,0.01,0.01,0.01])
+function levenberg_marquardt(p,nRod; maxIterations=30, steps=[0.2,0.2,0.2,0.2,0.01,0.01,0.01,0.01])
     λ = 1.0
-    r = residuals(p)
+    r = residuals(p,nRod)
     cost = sum(abs2,r)
-    println("Start: cost = ", round(cost,digits=2))
+    println("nElementsWingtipRod = ", nRod, ": start, cost = ", round(cost,digits=2))
     for iteration in 1:maxIterations
         previousCost = cost
-        J = hcat([(residuals(p + steps[j]*(1:length(p) .== j)) - r) / steps[j] for j in eachindex(p)]...)
+        J = hcat([(residuals(p + steps[j]*(1:length(p) .== j),nRod) - r) / steps[j] for j in eachindex(p)]...)
         H = J'*J
         g = J'*r
         improved = false
         for _ in 1:8
             δ = -(H + λ*Diagonal([H[i,i] + 1e-8 for i in axes(H,1)])) \ g
             pNew = clamp.(p + δ, lowerBounds, upperBounds)
-            rNew = residuals(pNew)
+            rNew = residuals(pNew,nRod)
             if sum(abs2,rNew) < cost
                 p, r, cost = pNew, rNew, sum(abs2,rNew)
                 λ = max(λ/3, 1e-6)
@@ -150,35 +154,90 @@ function levenberg_marquardt(p; maxIterations=30, steps=[0.2,0.2,0.2,0.2,0.01,0.
             end
             λ *= 4
         end
-        println("Iteration ", iteration, ": cost = ", round(cost,digits=3), ", parameters = ", round.(p,digits=2))
+        println("nElementsWingtipRod = ", nRod, ", iteration ", iteration, ": cost = ", round(cost,digits=3), ", parameters = ", round.(p,digits=2))
         (improved && previousCost - cost > 1e-5*previousCost) || break
     end
-    return p
+    return p, cost
 end
 
-# Calibrate
-pOpt = levenberg_marquardt(copy(p0))
+# Calibration for each number of elements of the rod, from the starting values, and frequencies of the modes of the study with the calibrated parameters
+nRodCases = length(nElementsWingtipRodRange)
+pOpts = zeros(nRodCases,length(p0))
+costs = zeros(nRodCases)
+freqsCalibrated = fill(NaN,nRodCases,length(configs),nNastranModes)
+for (k,nRod) in enumerate(nElementsWingtipRodRange)
+    pOpts[k,:], costs[k] = levenberg_marquardt(copy(p0), nRod)
+    for (c,config) in enumerate(configs)
+        freqsCalibrated[k,c,:], _ = paired_modes(config, mesh, rod_data(config,pOpts[k,:]), nRod)
+    end
+end
 
-# Frequencies of the paired modes with the calibrated parameters, compared with those of Nastran
-results = [(config, mesh, paired_modes(config,mesh,rod_data(config,pOpt))...) for config in configs for mesh in meshes]
-data = vcat([hcat(fill(string(config," ",mesh),nNastranModes), 1:nNastranModes, freqs, modalFreqsNastran[config], 100 .* (freqs ./ modalFreqsNastran[config] .- 1), macs) for (config,mesh,freqs,macs) in results]...)
+# Differences [%] between the frequencies of AeroBeams and Nastran of T1 and of the rod modes of each configuration (in the order of `plotLabels`)
+differences = hcat([100 .* (freqsCalibrated[:,c,plotModes[config]] ./ modalFreqsNastran[config][plotModes[config]]' .- 1) for (c,config) in enumerate(configs)]...)
+
+# Spring factors (exponentials of the calibrated logarithms): in bending in the plane of the wing and out of it, for the LE and TE configurations
+springFactors = exp.(pOpts[:,5:8])
+
+# Table of the calibrated parameters, the spring factors and the cost for each number of elements of the rod
+data = hcat(collect(nElementsWingtipRodRange), pOpts[:,1:4], springFactors, costs)
 table = pretty_table(
     String,
     data;
-    column_labels = ["Configuration and mesh", "Nastran mode", "AeroBeams [Hz]", "Nastran [Hz]", "Δ Nastran [%]", "MAC"],
-    title         = "Modal Frequency Comparison with the Calibrated Wingtip Rod",
-    subtitle      = "Modes used in the calibration: " * join(["$config $(calibratedModes)" for config in configs], ", "),
+    column_labels = ["Elements of the rod", "IP start [mm]", "IP end [mm]", "OOP start [mm]", "OOP end [mm]", "LE IP factor", "LE OOP factor", "TE IP factor", "TE OOP factor", "Cost"],
+    title         = "Convergence of the Calibration of the Wingtip Rod with the Number of Elements",
+    subtitle      = "Calibrated parameters of the LE and TE configurations",
     formatters    = [
-        (v, i, j) -> (j in (3, 4) && v isa Number) ? round(v, digits=2) : v,
-        (v, i, j) -> (j == 5 && v isa Number) ? string(round(v, digits=2), " %") : v,
-        (v, i, j) -> (j == 6 && v isa Number) ? round(v, digits=3) : v,
+        (v, i, j) -> (j == 1 && v isa Number) ? Int(v) : v,
+        (v, i, j) -> (j > 1 && v isa Number) ? round(v, digits=2) : v,
     ],
 )
 print(table)
 
-# Calibrated data, in the format of `wingtip_rod_Pazy` (the limits are x-coordinates of the Nastran frame [m])
-println("tied = (inPlane = (", round(pOpt[1]/1000,digits=4), " - xSpar, ", round(pOpt[2]/1000,digits=4), " - xSpar), outOfPlane = (", round(pOpt[3]/1000,digits=4), " - xSpar, ", round(pOpt[4]/1000,digits=4), " - xSpar))")
-println("LE springFactors = (torsion = 1.0, inPlane = ", round(exp(pOpt[5]),digits=2), ", outOfPlane = ", round(exp(pOpt[6]),digits=2), ")")
-println("TE springFactors = (torsion = 1.0, inPlane = ", round(exp(pOpt[7]),digits=2), ", outOfPlane = ", round(exp(pOpt[8]),digits=2), ")")
+# Table of the differences of the frequencies AeroBeams-Nastran for each number of elements of the rod
+data = hcat(collect(nElementsWingtipRodRange), differences)
+table = pretty_table(
+    String,
+    data;
+    column_labels = vcat("Elements of the rod", plotLabels),
+    title         = "Differences of the Frequencies AeroBeams-Nastran with the Number of Elements",
+    subtitle      = "First torsion mode (T1) and rod modes (R1 and R2) of each configuration, with the calibrated parameters",
+    formatters    = [
+        (v, i, j) -> (j == 1 && v isa Number) ? Int(v) : v,
+        (v, i, j) -> (j > 1 && v isa Number) ? round(v, digits=2) : v,
+    ],
+)
+print(table)
+
+## Plots
+# Set paths
+relPath = "/dev/Pazy/S10/outputs/S10RodCalibration"
+absPath = string(pwd(),relPath)
+mkpath(absPath)
+
+# Plot options
+parameterNamesLabels = ["IP start", "IP end", "OOP start", "OOP end"]
+springNamesLabels = ["LE IP", "LE OOP", "TE IP", "TE OOP"]
+ts = 10
+fs = 13
+lfs = 12
+lw = 2
+ms = 5
+msw = 0.5
+
+# Optimized limits of the rigid parts of the rod against the number of elements of the rod
+plt_parameters = plot(nElementsWingtipRodRange, pOpts[:,1:4] .- 1e3*(xSpar - xLERod), label=permutedims(parameterNamesLabels), tickfont=font(ts), guidefont=font(fs), marker=:circle, legend=:right, ylabel="Optimized parameters [mm]", legendfontsize=lfs, lw=lw, ms=ms, msw=msw)
+
+# Optimized spring factors of the hinge against the number of elements of the rod
+plt_springs = plot(nElementsWingtipRodRange, springFactors, label=permutedims(springNamesLabels), tickfont=font(ts), guidefont=font(fs), marker=:circle, legend=(0.87,0.97), ylabel="Spring factors [-]", legendfontsize=lfs, lw=lw, ms=ms, msw=msw)
+
+# Differences of the frequencies AeroBeams-Nastran of T1 and of the rod modes against the number of elements of the rod
+plt_frequencies = plot(nElementsWingtipRodRange, differences, label=permutedims(plotLabels), tickfont=font(ts), guidefont=font(fs), marker=:circle, legend=:topright, xlabel="Number of elements of the wingtip rod", ylabel="AeroBeams-Nastran [%]", legendfontsize=lfs, lw=lw, ms=ms, msw=msw, bottom_margin=3mm)
+plot!(plt_frequencies, nElementsWingtipRodRange, zeros(length(nElementsWingtipRodRange)), c=:gray, ls=:dash, label=false)
+
+# Plot as subfigures
+psize=(900,1000)
+plt = plot(plt_parameters, plt_springs, plt_frequencies, layout=(3,1), size=psize)
+display(plt)
+savefig(plt, string(absPath,"/S10RodCalibration.pdf"))
 
 println("Finished S10RodCalibration.jl")
