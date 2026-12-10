@@ -23,7 +23,7 @@ U = t -> Unom + noise[clamp(round(Int, t/Δt) + 1, 1, length(noise))]
 integrationMethod = GeneralizedAlpha(ρ∞=0.8)
 
 # Mesh: :nominal or :refined
-mesh = :nominal
+mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
 beamWingtipRod = true
@@ -115,7 +115,7 @@ freqs,damps,_ = mode_tracking(eigensols)
 freqsOsc,dampsOsc,_ = filter_tracked_modes(freqs,damps; fmin=Hz2rads(1), fmax=Hz2rads(50), maxTracks=nModes, dropOutsideBounds=true)
 
 # Flutter onset and offset speeds, frequencies and kinematics
-flutterOnsetSpeeds,flutterOnsetFreqs,_,flutterOnsetTipOOPs,flutterOnsetTipAoAs,flutterOnsetEpsLE,flutterOnsetEpsTE,flutterOffsetSpeeds,flutterOffsetFreqs,_,flutterOffsetTipOOPs,flutterOffsetTipAoAs,flutterOffsetEpsLE,flutterOffsetEpsTE = find_flutter(URangeFlutter,freqsOsc,dampsOsc,tipOOP_f,tipAoA_f,epsSGLE_f,epsSGTE_f)
+flutterOnsetSpeeds,flutterOnsetFreqs,_,flutterOnsetTipOOPs,flutterOnsetTipAoAs,flutterOnsetEpsLE,flutterOnsetEpsTE,flutterOffsetSpeeds,flutterOffsetFreqs,_,flutterOffsetTipOOPs,flutterOffsetTipAoAs,flutterOffsetEpsLE,flutterOffsetEpsTE = find_flutter(URange,freqsOsc,dampsOsc,tipOOP_f,tipAoA_f,epsSGLE_f,epsSGTE_f)
 if !isempty(flutterOnsetSpeeds)
     flutterOnsetSpeed = flutterOnsetSpeeds[1]
     flutterOnsetFreq = flutterOnsetFreqs[1]
@@ -181,6 +181,7 @@ solve!(steadyProblem)
 dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
 solve!(dynamicProblem)
 
+## --- Unpack dynamic problem solution ---
 # Unpack numerical solution
 sol = dynamicProblem.solutionHistory
 t = sol.t
@@ -210,7 +211,7 @@ lfs = 8
 lw = 2
 fftWindow = 2^13
 fftOverlap = 0.5
-psdWindow = 2^15
+psdWindow = 2^14
 if interactivePlots
     plotlyjs()
 else

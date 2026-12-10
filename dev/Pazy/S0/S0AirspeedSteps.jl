@@ -141,7 +141,7 @@ savefig(plt_Vgf,string(absPath,"/S0$(rodModel)AirspeedSteps_",idString,"_Vgf.pdf
 ## --- Dynamic problems setup ---
 
 # Airspeed range for dynamic problems [m/s]
-ΔU = 0.25
+ΔU = 1
 URangeDyn = steps == :up ?
  collect(floor((flutterOnsetSpeed-ΔU)/ΔU)*ΔU:ΔU:ceil((flutterOffsetSpeed+ΔU)/ΔU)*ΔU) :
  collect(ceil((flutterOffsetSpeed+ΔU)/ΔU)*ΔU:-ΔU:floor((flutterOnsetSpeed-ΔU)/ΔU)*ΔU)
@@ -150,9 +150,9 @@ URangeDyn = steps == :up ?
 N = length(URangeDyn)
 τ₀Range = 0.5*ones(N-1)  # Steady lower value time
 τ₁Range = 0.5*ones(N-1)  # Linear transition time
-τ₂Range = 3*ones(N-1)  # Steady upper value time
-τ₂Range[findfirst(x->x>=flutterOnsetSpeed, URangeDyn)] = 10
-τ₂Range[min(findfirst(x->x>=flutterOffsetSpeed, URangeDyn)+1,N-1)] = 10
+τ₂Range = 20*ones(N-1)  # Steady upper value time
+# τ₂Range[findfirst(x->x>=flutterOnsetSpeed, URangeDyn)] = 10
+# τ₂Range[min(findfirst(x->x>=flutterOffsetSpeed, URangeDyn)+1,N-1)] = 10
 
 # Time variables
 Δt = 1e-4

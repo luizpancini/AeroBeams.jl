@@ -7,7 +7,7 @@ testName = "ID1009"
 runPart = :full
 
 # Mesh: :nominal or :refined
-mesh = :nominal
+mesh = :refined
 
 # Time variables [s]
 Δt = 1e-4
