@@ -11,7 +11,7 @@ tipMassConfigHard = :TE
 θRange = unique([vcat(0:0.5:1)...,vcat(1:1:15)...])
 
 # Airspeed range [m/s]
-URange = vcat(30:1:120)
+URange = vcat(30:1:110)
 
 # Aerodynamic solver
 aeroSolver = Indicial()

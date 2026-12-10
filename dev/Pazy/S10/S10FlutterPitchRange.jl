@@ -23,7 +23,7 @@ nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
 μWing = 5e-6
-μRod = 1e-4
+μRod = 5e-5
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -72,7 +72,9 @@ for (c,config) in enumerate(tipMassConfigs)
         # Apply mode tracking
         freqs,damps,_ = mode_tracking(eigensols[c,i,:])
         # Get frequencies and dampings of oscillatory modes
-        freqsOsc[c,i],dampsOsc[c,i],_ = filter_tracked_modes(freqs,damps; fmin=Hz2rads(3.5), fmax=Hz2rads(45), maxTracks=nModes, dropOutsideBounds=true)
+        freqsOsc[c,i],dampsOsc[c,i],_ = filter_tracked_modes(freqs,damps; fmin=Hz2rads(1e-1), fmax=Hz2rads(50), maxTracks=nModes, dropOutsideBounds=true)
+        Uf,ωf,modef,_ = find_flutter(URange,freqsOsc[c,i],dampsOsc[c,i])
+        println("Flutter onset speed: $Uf, Flutter frequency: $ωf, Flutter mode: $modef")
     end
 end
 

@@ -11,7 +11,7 @@ tipMassConfigHard = :TE
 θRange = sort(unique([vcat(0:0.5:1)...,vcat(1:1:15)...,8.5]))
 
 # Airspeed range [m/s]
-URange = vcat(30:1:120)
+URange = vcat(30:1:110)
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -20,7 +20,7 @@ aeroSolver = Indicial()
 mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = false
+beamWingtipRod = true
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16

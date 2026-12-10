@@ -1,7 +1,7 @@
 using AeroBeams
 
 # Set comparison case
-case = 1
+case = 2
 
 # Airspeed range [m/s]
 URange = vcat(10:10:60)
@@ -33,15 +33,28 @@ relPath = "/dev/Pazy/General/outputs/tipLossComparisonVLM_Nastran"
 absPath = string(pwd(),relPath)
 mkpath(absPath)
 
+# Plot options
+ts = 10
+fs = 16
+lfs = 10
+lw = 2
+ms = 10
+ms2 = 4
+msw = 0
+
 # Plot normal force distribution at the specified condition
 colors = cgrad(:rainbow, length(URange), categorical=true)
-plt = plot(xlims=[0,1], ylims=[0,ylim], xlabel="Normalized span", ylabel="\$C_{n_\\alpha}\$ [1/rad]", title=string("\$\\Lambda=",round(Int,rad2deg(Λ)),"^\\circ\$",", \$\\alpha_r=",round(Int,rad2deg(θ)),"^\\circ\$"), yticks=0:1:ylim, tickfont=font(10), guidefont=font(16), legendfontsize=11, legend=:bottomleft)
-plot!([NaN], [NaN], c=:black, lw=2, label="AeroBeams - VLM")
+plt = plot(xlims=[0,1], ylims=[0,ylim], xlabel="Normalized span", ylabel="\$C_{n_\\alpha}\$ [1/rad]", title=string("\$\\Lambda=",round(Int,rad2deg(Λ)),"^\\circ\$",", \$\\theta=",round(Int,rad2deg(θ)),"^\\circ\$"), yticks=0:1:ylim, tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:bottomleft)
+plot!([NaN], [NaN], c=:black, lw=2, label="AeroBeams-UVLM (tan)")
+plot!([NaN], [NaN], c=:black, lw=2, ls=:dash, label="AeroBeams-UVLM (sec)")
 scatter!([NaN], [NaN], c=:black, ms=4, msw=0, label="Nastran (Technion)")
 for (i,U) in enumerate(URange)
-    W = tip_loss_function_Pazy(:VLM_tan,θ,U,Λ)
-    cnαVLMdef = 2π * W.(s)
-    plot!(s, cnαVLMdef, c=colors[i], lw=2, label="\$U=$U\$ m/s")
+    Wsec = tip_loss_function_Pazy(:VLM_sec,θ,U,Λ)
+    Wtan = tip_loss_function_Pazy(:VLM_tan,θ,U,Λ)
+    cnαVLMsec = 2π * Wsec.(s)
+    cnαVLMtan = 2π * Wtan.(s)
+    plot!(s, cnαVLMtan, c=colors[i], lw=lw, label="\$U=$U\$ m/s")
+    plot!(s, cnαVLMsec, c=colors[i], lw=lw, ls=:dash, label=false)
     ref = select_ref(cnalpha_nastran, [1=>Λref, 2=>5, 3=>U], 4:5)
     scatter!(ref[1,:], ref[2,:], c=colors[i], ms=4, msw=0, label=false)
 end
