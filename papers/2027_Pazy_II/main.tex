@@ -203,127 +203,39 @@ The Pazy wing represents a challenging case for aeroelastic modeling due to its 
 
 In contrast to previous beam modeling strategies of the Pazy, lead by Riso et al. \cite{riso2021correlations,riso2022low} and adopted by most of the community \cite{ritter2026large}, the wingtip rod is modeled not as an inertia attached to the main wing's tip, but as a separate beam connected to it. As will be shown in the following sections, this approach allows for a more accurate representation of the post-flutter dynamics of the system, which is influenced by the flexibility of the wingtip rod itself. The so-called inertial modeling of the wingtip rod is also investigated in this work for comparison purposes.
 
-\section{Geometrically-exact beam theory and structural model}
-\label{sec:structural_model}
+\section*{Nomenclature}
+\label{sec:nomenclature}
 
-\href{https://github.com/luizpancini/AeroBeams.jl}{AeroBeams} is a computational framework designed to model the aeroelastic behavior of very flexible beam assemblies. It does so through a finite element implementation of the mixed formulation of the geometrically-exact beam theory developed by Hodges \cite{hodges2006nonlinear}, with many modeling decisions inspired by Refs. \cite{hodges1996finite,yu2012gebt,wang2017geometrically}. In this section, the formulation of the structural model is described.
+\section{Aeroelastic model}
+\label{sec:aeroelastic_model}
 
-The equations of motion for a beam are obtained through Hamilton's principle, which is written as
-\begin{equation}
-    \intt\intl \left\{\delta\lp\mathcal{K}-\mathcal{U}\rp+\deltaWd+\deltaWe\right\} \d \xo\;\d t = \deltaA \ \ ,
-    \label{eq:hamilton}
-\end{equation}
-in which $t$ is time and $\xo$ is the intrinsic coordinate along the beam's reference axis, $t_1$ and $t_2$ represent initial and final time instances, $l$ is the length of the beam, $\delta$ is the variation operator, $\mathcal{K}$ and $\mathcal{U}$ are the beam's kinetic and strain energies per unit of length, respectively, $\deltaWd$ and $\deltaWe$ are the virtual work of the internal dissipative forces associated with structural damping and of external forces per unit of length, respectively, and $\deltaA$ is the virtual action applied at the beam's ends, at the ends of the time interval.
+Part I of this work focuses on the structural modeling of the Pazy wing configurations. The computational framework employed is
+\href{https://github.com/luizpancini/AeroBeams.jl}{AeroBeams}, a finite element implementation of the mixed formulation of geometrically-exact beam theory \cite{hodges2006nonlinear}.
 
-Three reference frames are involved in the beam kinematics, as shown in \cref{fig:reference_frames} for an exemplary wing-beam: the body-attached basis $\A$ (axes $\vect{a}_i$) has its origin at the beam root (which is also the origin of the beam's reference axis), an undeformed beam basis $\bp=\bp(\xo)$ is attached to each point of the beam's reference axis in its undeformed configuration in such a way that $\vect{b}_1$ is tangent to the reference axis and $\vect{b}_2$ and $\vect{b}_3$ are oriented according to a cross-section, and the deformed beam basis $\B*=\B*(\xo)$ follows the beam's deformation given the local displacement $\u$ and rotation with associated rotation tensor $\R$.
+To deal with the aeroelastic modeling, two more reference frames, beyond those already defined in Part I are necessary: the undeformed aerodynamic frame $\wt$ and the deformed aerodynamic frame $\Ws$. As shown in \cref{fig:reference_frames} for a swept wing, the body-attached basis $\A$ has its origin at the wing root (which is also the origin of the beam's reference axis). The airspeed of the model is set though the velocity of that frame, in the $\vect{a}_2$ direction. An undeformed beam basis $\bp=\bp(\xo)$ is attached to each point of the beam's reference axis in its undeformed configuration in such a way that $\vect{b}_1$ is tangent to the reference axis and $\vect{b}_2$ and $\vect{b}_3$ are oriented according to a cross-section. The rotation tensor from the undeformed beam basis $\bp$ to the undeformed aerodynamic basis $\wt$, resolved in the former, describes a rotation about axis $\vect{b}_3$ by the sweep angle $\Lambda$,
+\begin{align}
+    \tens{R}_w^{+} = \begin{bmatrix}\cos\Lambda & -\sin\Lambda & 0\\ \sin\Lambda & \cos\Lambda & 0\\ 0 & 0 & 1\end{bmatrix} \ \ .
+    \label{eq:Rw}
+\end{align}
 
 \begin{figure}[htb!]
     \centering
     \includegraphics[width=0.8\linewidth]{figures/Pazy_reference_frames.pdf}
-    \caption{Reference frames of the geometrically-exact beam theory.}
+    \caption{Reference frames of the geometrically-exact beam theory for aeroelastic modeling.}
     \label{fig:reference_frames}
 \end{figure}
 
-Once the expressions for each term in \cref{eq:hamilton} are obtained, the kinematical relationships are adjoined to the statement of the principle as Lagrange multipliers. An integration by parts with respect to time is performed, leading to
-\begin{align}
-    \intl &\Biggl\{\Biggr. \delta\uprimeT\lb\RRz\Fs\rb + \delta\uT\lb\lp\R\;\Rz\Ps\rp\dotout+\omtil\RRz\Ps-\f\rb + \delpsipT\lb\RRz\Ms\rb +
-    \nonumber \\	&+\delpsiT\lb\lp\R\;\Rz\Hvs\rp\dotout+\omtil\RRz\Hvs+\RRz\lp\Vtils\Ps-\lp\aonetil+\gamptil\rp\Fs\rp-\m\rb + \nonumber \\
-    &-\delFpT\u -\delFT\lb\RRz\lp\aone+\gamp\rp-\Rz\aone\rb - \delMpT\p -\delMT\lb\HinvT\Rz\kapp\rb +
-    \nonumber \\
-    &+\delPT\lb\RRz\Vs-\vb-\omtil\u-\udot\rb + \delHT\lb\RRz\Oms-\om-\Q\,\pdot\rb
-    \Biggl.\Biggr\}\;\d \xo \nonumber \\
-    &=\lp \delta\uT\Fhat+\delpsiT\Mhat-\delFT\uhat-\delMT\phat \rp\Big|_{0}^{l} \ \ ,
-    \label{eq:hamilton_lagrange}
-\end{align}
-in which $\Fs$, $\Ms$, $\Vs$, $\Oms$, $\Ps$ and $\Hvs$ 
-denote the sectional internal force, internal moment, linear velocity, angular velocity, linear momentum and angular momentum, all measured in the deformed beam basis. $\gamp$ and $\kapp$ are the force and moment strain vectors, $\vb$ and $\om$ are the vectors of linear and angular velocity of the body-attached basis, $\f$ and $\m$ are the vectors of externally applied force and moment per unit length, $\vect{u}$ is the vector of displacements and $\p$ is the vector of the rotation parameters (for which the Wiener-Milenkovi{\'c} parametrization is used \cite{wang2017geometrically}), $\R$ and $\Q$ are the rotation tensor and tangent tensor associated to $\p$, $\Rz$ is the rotation tensor from basis $\A$ to basis $\bp$, $\delta\u$ and $\delpsi$ are the vectors of virtual translation and virtual rotation. $\delF$, $\delM$, $\delP$ and $\delH$ are vectors of the variation of the corresponding variables, $\aone=\{1,0,0\}^\T$ is a unit vector, and the notations $\tilde{\lp\cdot\rp}$, $\lp\cdot\rp^\prime$, $\dot{\lp\cdot\rp}$ and $\hat{\lp\cdot\rp}$ respectively denote the vector product operator, derivative with respect to the beam arclength coordinate, derivative with respect to time, and discrete values of the boundary conditions. Note that tensorial quantities resolved in basis $\A$ are denoted without any superscript, those in the undeformed and deformed beam bases, $\bp$ and $\B*$, are denoted with $(\cdot)^+$ and $(\cdot)^*$, respectively. \Cref{eq:hamilton_lagrange} is a mixed variational statement for the geometrically-exact equations of dynamic equilibrium of Timoshenko beams and kinematical relationships, under the assumption of small strains \cite{hodges2006nonlinear}. 
-
-Generalized force-strain and momentum-velocity (i.e., constitutive) relations are needed to close the formulation. The generalized force-strain relations proposed for a linear material are
-\begin{align}
-    \begin{Bmatrix}
-    \Fs \\ \Ms
-    \end{Bmatrix}
-    = \underbrace{\Stiff
-    \begin{Bmatrix}
-    \gamp \\ \kapp
-    \end{Bmatrix}}_{\text{elastic resultants}}
-    + \underbrace{\Damp\Stiff
-    \begin{Bmatrix}
-    \gampdot \\ \kappdot
-    \end{Bmatrix}}_{\text{dissipative resultants}}
-    = 
-	\begin{Bmatrix}
-    \Fseps \\ \Mseps
-    \end{Bmatrix}
-    + \Damp
-    \begin{Bmatrix}
-    \Fsepsdot \\ \Msepsdot
-    \end{Bmatrix} \ \ ,
-    \label{eq:constitutive_stiffness}
-\end{align}
-in which the $6 \times 6$ matrix $\Stiff=\Stiff(\xo)$ is the beam's sectional stiffness matrix, $\Damp=\Damp(\xo)$ is the Kelvin-Voigt (stiffness-proportional) damping coefficient matrix, and $\Fseps$ and $\Mseps$ are the elastic sectional force and moment resultants, respectively.
-The generalized momentum-velocity relationship is given by
-\begin{align}
-    \begin{Bmatrix}
-        \Ps \\ \Hvs
-    \end{Bmatrix}
-    = \Inertia
-    \begin{Bmatrix}
-        \Vs \\ \Oms
-    \end{Bmatrix} \ \ ,
-    \label{eq:constitutive_inertia}
-\end{align}
-in which $\Inertia=\Inertia(\xo)$ is the sectional inertia matrix.
-
-To develop the finite element model, \cref{eq:hamilton_lagrange} is discretized into two-noded elements, and shape functions of the lowest possible order are assumed for the variations ($\delta$), leading to equilibrium and compatibility equations in a generalized node $C$ connected to elements $i$, $j$, $k$, $\ldots$, given by
+The deformed beam basis $\B*=\B*(\xo)$ follows the beam's deformation given the local displacement $\u$ and rotation with associated rotation tensor $\R$. Since the deformed aerodynamic basis $\Ws$ follows the deformation of the beam, the components of a vector $\vect{v}^{*}$, resolved in $\B*$ are related to those resolved in $\Ws$, by 
 \begin{equation}
-    \begin{aligned}
-        &\Fupi + \Fumj + \Fumk + \ldots - \Fhat_C = \zv \ \ ,
-        \\
-        &\Fppi + \Fpmj + \Fpmk + \ldots - \Mhat_C = \zv \ \ ,
-        \\
-        &\FFpi + \uhat_C = \zv \;,\; \FFmj - \uhat_C = \zv \;,\; \FFmk - \uhat_C = \zv \;,\; \ldots \ \ ,
-        \\
-        &\FMpi + \phat_C = \zv \;,\; \FMmj - \phat_C = \zv \;,\; \FMmk - \phat_C = \zv \;,\; \ldots \ \ ,
-        \\
-        &\FV = \zv \ \ ,
-        \\
-        &\FO = \zv \ \ ,
-        \label{eq:F_connection_node}
-    \end{aligned}
+    \vect{v}^{\square} = \lp\tens{R}_w^{+}\rp^\T\vect{v}^{*} \ \ .
+    \label{eq:vw_transform}
 \end{equation}
-in which the hatted and subscripted $\hat{\lp\cdot\rp}_C$ quantities denote prescribed nodal values at node $C$, and
-\begin{equation}
-    \begin{aligned}
-        \Fump =& \mp\Re\Rze\Fse - \fe^\leftrightarrows + \dlotwo\lb\lp\Re\Rze\Pse\rp\dotout+\omtilbe\Re\Rze\Pse\rb \ \ ,
-        \\
-        \Fpmp =& \mp\Re\Rze\Mse - \me^\leftrightarrows + \dlotwo \lb \lp\Re\Rze\Hse\rp\dotout+\omtilbe\Re\Rze\Hse + \Re\Rze\lp\Vtilse\Pse-\lp\aonetil+\gamptile\rp\Fse\rp \rb \ \ ,
-        \\
-        \FFmp =& \pm\ue - \dlotwo\lb\Re\Rze\lp\aone+\gampe\rp-\Rze\aone\rb \ \ , 
-        \\
-        \FMmp =& \pm\pe - \dlotwo\lb\HinvTe\Rze\kappe\rb \ \ ,
-        \\
-        \FV =& \, \Deltal\lp\Re\Rze\Vse-\vbe-\omtilbe\ue-\udote\rp \ \ , 
-        \\
-        \FO =& \, \Deltal\lb\lp\Re\Rze\rp\Omse-\ombe-\Qe\pdote\rb \ \ ,
-        \label{eq:finite_element}
-    \end{aligned}
-\end{equation}
-are the elemental contributions to the dynamic equilibrium and compatibility equations,where the subscript $\lp\cdot\rp_{e}$ denotes quantities at the center of the element, the superscripts $\lp\cdot\rp^\leftarrow$ and $\lp\cdot\rp^\rightarrow$ designate nodal quantities at the first and second nodes of an element, and $\Deltal$ is the length of an element. Any distributed (including gravitational) loads contribute to the external load vectors $\fe^\leftrightarrows$ and $\me^\leftrightarrows$, and matrices $\Stiff$, $\Inertia$ and $\Damp$ are likewise discretized as constant over each element. Moreover, due to the fact that the simplest shape functions were assumed (of which the highest degree is equal to one), the integration may be performed analytically, in such a way that Eqs.~\eqref{eq:F_connection_node} yield a nonlinear algebraic system that may be written as
-\begin{align}
-    \Sys\lp\X,\Xdot\rp = \zv \ \ ,
-    \label{eq:system}
-\end{align}
-in which $\X$ is the vector of elemental and nodal unknowns, referred to as the array of states. The system of \cref{eq:system} allows several types of analyses, such as steady, dynamic, and stability (eigenvalue problem) about a deformed state. For all of these, a Newton-Raphson nonlinear system solver is used.
 
-Note that this methodology also enables the modeling of simple rigid joints, like hinges, in a straightforward fashion. For instance, if elements $i$ and $j$ can freely rotate in all directions around node $C$, as if connected through a ball joint, then the moment equilibrium equations at that hinged node will have to be satisfied separately for those elements because there is no transfer of moment through the joint, that is,
-\begin{align}
-    \Fppi - \Mhat_C = \zv \;\; \textnormal{and} \;\; \Fpmj - \Mhat_C = \zv \ \ ,
-    \label{eq:F_hinge}
-\end{align}
-and the associated compatibility equations in \cref{eq:F_connection_node}, $\FMpi + \phat_C = \zv$ and $\FMmj - \phat_C = \zv$, are discarded, since there is no restriction on the orientation of the surrounding elements with respect to the joint.
+Following the convention of \cite{bauchau2011flexible}, tensorial quantities resolved in bases $\A$ are denoted without any superscript, while those resolved in $\bp$, $\wt$, $\B*$ and $\Ws$ carry the corresponding superscripts.
 
-\subsection{Aerodynamic model: unsteady vortex-lattice method}
+Next, the specific low-order aerodynamic models employed for the aeroelastic analysis are introduced. First, the full three-dimensional unsteady vortex-lattice method (UVLM) is presented in \cref{sec:uvlm}. The attached-flow unsteady aerodynamic model based on strip theory is presented in \cref{sec:attached_flow}. \Cref{sec:dynamic_stall} introduces the dynamic stall extension for that model, and in order to refine the strip-theory aerodynamic load distribution, a UVLM-corrected tip loss function is developed in \cref{sec:uvlm_corrected_strip}.
+
+\subsection{Unsteady vortex-lattice method}
 \label{sec:uvlm}
 
 The UVLM \cite{katz2001low} is a 3D unsteady method used to calculate unsteady aerodynamic loads on lifting surfaces subject to the incompressible flow of an inviscid fluid. This potential-flow approach discretizes each lifting surface and its corresponding wake into panels and vortex-ring elements, assigning a collocation point to each panel and a circulation to each ring. By applying a time-marching scheme, new wake panels and vortex rings are shed from the lifting-surface trailing edge at each time step. For aeroelastic analyses, the spatial coordinates of these panels and vortex rings are updated at each step to account for structural deflections. While linearized formulations of the UVLM in state-space form are available in the literature \cite{maraniello2019state,hente2024analytical} and have been extensively employed in fixed-wing aeroelastic stability analyses \cite{goizueta2022flutter}, this study uses a nonlinear time-domain formulation, assuming a free-wake model, for the rectangular and swept wings, in which the bound circulation is solved on the deformed wing and the wake evolves with the flow.
@@ -337,21 +249,10 @@ The core of the UVLM involves solving for the unknown bound circulations \(\bold
 %
 The quantity \(\mathbf{AIC}\) in \cref{eq:UVLM_system} is the aerodynamic influence coefficient matrix, where each entry is derived from the Biot-Savart law. The \(\mathbf{RHS}\) term is the right-hand side vector, which accounts for the normal velocity components due to rigid-body motion, structural deformation, gust perturbations, and the shed wake. Once \(\boldsymbol{\Gamma}\) is determined by solving \cref{eq:UVLM_system}, the wake is convected downstream with the local flow velocity. The aerodynamic loads, calculated using Joukowski's theorem and the unsteady Bernoulli equation, are transferred to the geometrically exact beam model as nodal forces and moments. The mapping procedure assumes rigid chordwise sections, following \cite{delcarre2021aeroelasticity}. The aerodynamic and structural meshes are discretized independently in the spanwise direction. The beam nodal translations and rotations define the deformed chordwise sections, whose coordinates are interpolated linearly onto the aerodynamic mesh. The aeroelastic equation of motion is integrated in time using an implicit trapezoidal rule. Temporal coupling uses an implicit, iterative partitioned approach. At each time step, the wing's bound circulations are determined by solving \cref{eq:UVLM_system}. The resulting aerodynamic loads are then transferred to the structural solver, which updates the structural response. The aerodynamic mesh is updated based on the structural displacements, and inner iterations between the aerodynamic and structural solvers are performed until convergence. The aerodynamic loads are checked on the converged structural geometry before the time step is accepted. The wake is then advanced once. A new row is shed with the converged trailing-edge circulation, and the existing wake is convected downstream with the local flow velocity.
 
-\subsection{Aerodynamic model: UVLM-corrected thin-airfoil theory with dynamic stall}
-\label{sec:uvlm_corrected_tat}
-
-For every element in the assembly of beams, an aerodynamic surface may be attached, and the developed loads are thereafter distributed to the element's nodes. The airloads in AeroBeams are calculated in the reference frame of the local, deformed aerodynamic surface, being composed of normal and tangential forces, and a pitching moment about the beam's reference axis.
-
-\subsubsection{Attached-flow unsteady aerodynamics}
+\subsection{Attached-flow unsteady aerodynamics}
 \label{sec:attached_flow}
 
-The attached-flow unsteady aerodynamic loads are computed through the indicial method in state space form described by \cite{leishman2006principles}. The airfoil section attached to a beam element is oriented with respect to the beam by the sweep angle $\Lambda$ (positive aft). The rotation tensor from the undeformed beam basis $\bp$ to the undeformed aerodynamic basis $\wt$, resolved in the former, is then
-\begin{align}
-    \tens{R}_w^{+} = \begin{bmatrix}\cos\Lambda & -\sin\Lambda & 0\\ \sin\Lambda & \cos\Lambda & 0\\ 0 & 0 & 1\end{bmatrix} \ \ .
-    \label{eq:Rw}
-\end{align}
-
-Since the aerodynamic basis deforms with the beam basis, the components of a vector $\vect{v}^{*}$ resolved in the deformed beam basis $\B*$ are related to those resolved in the deformed aerodynamic basis $\Ws$, denoted $\vect{v}^{\square}$, by $\vect{v}^{\square}=\lp\tens{R}_w^{+}\rp^\T\vect{v}^{*}$. The relative wind velocity vector seen by the section at the beam reference axis is the negative of the beam's inertial sectional velocity $\vect{V}^{*}$, so that, resolved in the deformed aerodynamic basis,
+The attached-flow unsteady aerodynamic loads are computed through the indicial method in state space form described by \cite{leishman2006principles}. The airfoil section attached to a beam element is oriented with respect to the beam by the sweep angle $\Lambda$ (positive aft). The relative wind velocity vector seen by the section at the beam reference axis is the negative of the beam's inertial sectional velocity $\vect{V}^{*}$, so that, resolved in the deformed aerodynamic basis,
 \begin{align}
     \vect{U}^{\square} = \lb U_s,U_t,U_n\rb^\T = -\lp\tens{R}_w^{+}\rp^\T\vect{V}^{*} \ \ ,
     \label{eq:Usq}
@@ -377,14 +278,14 @@ The rates $\dot{U}_t$, $\dot{U}_n$ and $\dot{\Omega}^{\square}_1$ are the time d
     \alpha = \tan^{-1}\lp-\frac{U_n}{U_t}\rp \ \ ,
     \label{eq:U_alpha}
 \end{align}
-and the Mach number is $\mathrm{Ma}=U/a$, where $a$ is the speed of sound, with Prandtl-Glauert compressibility factor $\beta_p=\sqrt{1-\mathrm{Ma}^2}$ for $\mathrm{Ma}<1$, and $\beta_p=1$ otherwise. For a chord-normalized position of the reference axis at $\overline{s}$, the normal relative wind speed at the chord-normalized position $\overline{x}$ is
+and the Mach number is $\mathrm{Ma}=U/a$, where $a$ is the speed of sound, with Prandtl-Glauert compressibility factor $\beta_p=\sqrt{1-\mathrm{Ma}^2}$ for $\mathrm{Ma}<1$. For a chord-normalized position of the reference axis at $\overline{s}$, the normal relative wind speed at the chord-normalized position $\overline{x}$ is
 \begin{align}
     U_{n\overline{x}} = U_n - \Omega^{\square}_1 c\lp \overline{s}-\overline{x}\rp \ \ ,
     \label{eq:Un_x}
 \end{align}
-which is evaluated at the midchord, $\overline{x}=1/2$, and at the three-quarter chord, $\overline{x}=3/4$. Its time derivative is $\dot{U}_{n\overline{x}}=\dot{U}_n-\dot{\Omega}^{\square}_1 c\lp \overline{s}-\overline{x}\rp$.
+which is evaluated at the midchord, $\overline{x}=1/2$, and at the three-quarter chord, $\overline{x}=3/4$, for the aerodynamic calculations. Its time derivative is $\dot{U}_{n\overline{x}}=\dot{U}_n-\dot{\Omega}^{\square}_1 c\lp \overline{s}-\overline{x}\rp$.
 
-The flow induced by the unsteady wake is used to calculate the effective angle of attack of a lifting section attached to the beam element as
+The flow induced by the unsteady wake is used to calculate the effective (unsteady) angle of attack of a lifting section attached to the beam element as
 \begin{align}
     \alpha_e = \tan^{-1}\lb-\frac{U_{n3/4}-\sum_{i=1}^{2}\chi_i/c_{n_{\alpha}}}{U_t}\rb \ \ ,
     \label{eq:alpha}
@@ -394,15 +295,12 @@ where $c_{n_{\alpha}}$ is the normal force coefficient proportionality constant 
     \dot{\chi}_i &= -\frac{2b_i\beta_p^2U}{c}\chi_i + \kappa A_i\lp c_{n_{\alpha}}\dot{U}_{n3/4}+\dot{c}_{n_{\alpha}}U_{n3/4}\rp \ \ ,
     \label{eq:chi_state_eqs}
 \end{align}
-in which $A_i$ and $b_i$ for $i=1,2$ are the indicial parameters of Wagner's function approximation \cite{leishman2006principles}, $A_1=0.165$, $A_2=0.335$, $b_1=0.0455$ and $b_2=0.3$, so that $\sum_{i=1}^{2}A_i=1/2$, and $\kappa$ is the finite-wing lag factor defined in \cref{eq:kappa}. The rate of the normal force coefficient slope is
-\begin{align}
-    \dot{c}_{n_{\alpha}} = \begin{cases}
-        c_{n_{\alpha}}\,\mathrm{Ma}^2\dot{U}/\lp U\beta_p^2\rp & \mathrm{Ma}<1 \\
-        0 & \mathrm{Ma}\geq 1
-    \end{cases} \ \ ,
+in which $A_i$ and $b_i$ for $i=1,2$ are the indicial parameters of Wagner's function approximation \cite{leishman2006principles}, $A_1=0.165$, $A_2=0.335$, $b_1=0.0455$ and $b_2=0.3$, so that $\sum_{i=1}^{2}A_i=1/2$, and $\kappa$ is the finite-wing lag factor defined in \cref{eq:kappa}. The rate of the normal force coefficient slope is derived by assuming it scales with $1/\beta_p$ in its Mach dependence, namely
+\begin{equation}
+    \dot{c}_{n_{\alpha}} = c_{n_{\alpha}}\frac{\mathrm{Ma}^2\dot{U}}{ U\beta_p^2} \ \ ,
     \label{eq:cnalpha_rate}
-\end{align}
-where $\dot{U}=\lp U_t\dot{U}_t+U_n\dot{U}_n\rp/U$. This expression assumes that $c_{n_{\alpha}}$ scales with $1/\beta_p$ in its Mach dependence, and it is taken as zero if the airfoil parameters are not updated with the Mach number.
+\end{equation}
+where $\dot{U}=\lp U_t\dot{U}_t+U_n\dot{U}_n\rp/U$.
 
 The circulatory components of the aerodynamic load coefficients induced by the pitch-plunge motion of the aerodynamic surface are therefore described by thin-airfoil theory (without small angles approximations), whereas the induced drag is added in an ad hoc manner, such that
 \begin{align}
@@ -418,7 +316,7 @@ The circulatory components of the aerodynamic load coefficients induced by the p
     c_t^{LI} &= -\frac{{c_n^C}^2}{\pi \mathrm{AR}\cos{\alpha}} \ \ ,
     \label{eq:ctLI}
 \end{align}
-in which $x_{ac}$ is the chord-normalized position of the aerodynamic center, $\mathrm{AR}$ is the aspect ratio of the surface, and $\eta$ is the tangential force recovery factor, accounting for viscous drag \cite{leishman2006principles}. The sin and cos terms in \cref{eq:cnC}, and the tan term in \cref{eq:ctC}, arise due to the assumption of arbitrarily large angles of attack, and are in conformity with equation 41 of \cite{peters2007state}. Under the small angles approximation, $\sin{\alpha_e}\cos{\alpha_e}$ is replaced by $\alpha_e$, $\cos{\alpha}$ by one, and the tangent by its argument. The non-circulatory components are the inertial loads and the parasite drag,
+in which $x_{ac}$ is the chord-normalized position of the aerodynamic center, $\mathrm{AR}$ is the aspect ratio of the surface, and $\eta$ is the tangential force recovery factor, accounting for viscous drag \cite{leishman2006principles}. The sin and cos terms in \cref{eq:cnC}, and the tan term in \cref{eq:ctC}, arise due to the assumption of arbitrarily large angles of attack, and are in conformity with equation 41 of \cite{peters2007state}.  The non-circulatory components of the normal, moment and tangential forces are composed of inertial and parasite contributions,
 \begin{align}
     c_n^{NC} &= c_n^I \ \ ,
     \label{eq:cnNC}
@@ -429,9 +327,9 @@ in which $x_{ac}$ is the chord-normalized position of the aerodynamic center, $\
     c_t^{NC} &= -\frac{c_{d_0}}{\cos{\alpha}} \ \ ,
     \label{eq:ctNC}
 \end{align}
-in which $c_{m_0}$ is the zero-lift pitching moment coefficient and $c_{d_0}$ is the parasite drag coefficient. The parameters $c_{n_{\alpha}}$, $x_{ac}$, $\eta$, $c_{d_0}$ and $c_{m_0}$ are interpolated from the airfoil database as functions of the Mach number, which for the Pazy wing, at sea level, is proportional to its Reynolds number.
+in which $c_{m_0}$ is the zero-lift pitching moment coefficient and $c_{d_0}$ is the parasite drag coefficient. The parameters $c_{n_{\alpha}}$, $x_{ac}$, $\eta$, $c_{d_0}$ and $c_{m_0}$ are interpolated from the airfoil database as functions of the $\mathrm{Ma}$, which for the Pazy wing, is proportional to its Reynolds number.
 
-The inertial airload coefficients under incompressible flow conditions given by thin-airfoil theory \cite{leishman2006principles}, which are used by default, are
+The inertial airload coefficients under incompressible flow conditions given by thin-airfoil theory \cite{leishman2006principles}, are
 \begin{align}
     c_n^I &= \frac{\pi c \dot{U}_{n1/2}}{2U^2} \ \ ,
     \label{eq:cnI}
@@ -439,9 +337,9 @@ The inertial airload coefficients under incompressible flow conditions given by 
     c_m^I &= -\frac{\pi c}{4U^2}\lb\lp1-2\overline{s}\rp\dot{U}_{n1/2} + \frac{c\dot{\Omega}^{\square}_1}{16} + \frac{U\Omega^{\square}_1}{2}\rb \ \ ,
     \label{eq:cmI}
 \end{align}
-in which $\dot{U}_{n1/2}$ is the normal relative wind acceleration at the midchord, defined above.
+in which $\dot{U}_{n1/2}$ is the normal relative wind acceleration at the midchord.
 
-The spanwise reduction of the circulatory loads due to three-dimensional effects is described by the tip loss factor $\varpi\lp U_{\mathrm{ref}},\zeta\rp\in(0,1]$, where $\zeta\in[0,1]$ is the local coordinate of the element and $U_{\mathrm{ref}}$ is the reference airspeed, which is either the instantaneous or the initial airspeed, depending on the tip loss options. Its value at the midpoint of the element is $\varpi_m=\varpi\lp U_{\mathrm{ref}},1/2\rp$, and the circulatory components are scaled by it, so that the total airload coefficients are
+The spanwise reduction of the circulatory loads due to three-dimensional effects is accounted for by the tip loss factor $\varpi\in(0,1]$ developed in \cref{sec:uvlm_corrected_strip}. In fact, the factor is $\varpi\lp U_{\mathrm{ref}},\zeta\rp$, where $\zeta\in[0,1]$ is the local coordinate of the element and $U_{\mathrm{ref}}$ is the reference airspeed, which is taken as the speed of basis $\A$. The value at the midpoint of the element is $\varpi_m=\varpi\lp U_{\mathrm{ref}},1/2\rp$, and the circulatory components are scaled by it, so that the total airload coefficients are
 \begin{align}
     c_n &= \varpi_m c_n^C + c_n^{NC} \ \ ,
     \label{eq:cn_total}
@@ -452,37 +350,37 @@ The spanwise reduction of the circulatory loads due to three-dimensional effects
     c_t &= \varpi_m c_t^C + \varpi_m^2 c_t^{LI} + c_t^{NC} \ \ ,
     \label{eq:ct_total}
 \end{align}
-where the lift-induced component is quadratic in the circulatory loads. Elements without tip correction have $\varpi=1$.
+where the lift-induced component is quadratic in the circulatory loads.
 
-To keep the initial circulatory load of the two-dimensional wing, the amplitudes of the circulatory indicial function are scaled by the finite-wing lag factor
+To keep the initial circulatory load of the two-dimensional wing, in accordance with Wagner's theory, the amplitudes of the circulatory indicial function in \cref{eq:chi_state_eqs} are scaled by the finite-wing lag factor
 \begin{align}
-    \kappa = \max\lp 2-\frac{1}{\varpi_m},0\rp \ \ ,
+    \kappa = \max\lp 2-\frac{1}{\varpi_m},\,\,0\rp \ \ ,
     \label{eq:kappa}
 \end{align}
-which yields $\varpi_m\lp1-\kappa\sum_{i=1}^{2}A_i\rp=1-\sum_{i=1}^{2}A_i=1/2$, while the steady circulatory load remains scaled by $\varpi_m$. When the finite-wing lag correction is disabled, $\kappa=1$.
+while the steady circulatory load remains scaled by $\varpi_m$.
 
-Finally, the sectional loads per unit span of the element, for an air density $\rho$, are
+Finally, the sectional loads per swept unit span of the element, for an air density $\rho$, are
 \begin{align}
-    \ell_n(\zeta) &= \frac{\rho U^2 c}{2\cos\Lambda}\lb\varpi(U_{\mathrm{ref}},\zeta)\cos^2\Lambda\,c_n^C+c_n^{NC}\rb \ \ ,
+    f_n(\zeta) &= \frac{\rho U^2 c}{2\cos\Lambda}\lb\varpi\cos^2\Lambda\,c_n^C+c_n^{NC}\rb \ \ ,
     \label{eq:ln_span}
     \\
-    \ell_t(\zeta) &= \frac{\rho U^2 c}{2\cos\Lambda}\lb\varpi(U_{\mathrm{ref}},\zeta)\cos^2\Lambda\,c_t^C+\varpi(U_{\mathrm{ref}},\zeta)^2\cos^2\Lambda\,c_t^{LI}+c_t^{NC}\rb \ \ ,
+    f_t(\zeta) &= \frac{\rho U^2 c}{2\cos\Lambda}\lb\varpi\cos^2\Lambda\,c_t^C+\varpi^2\cos^2\Lambda\,c_t^{LI}+c_t^{NC}\rb \ \ ,
     \label{eq:lt_span}
     \\
-    m(\zeta) &= \frac{\rho U^2 c^2}{2\cos^2\Lambda}\lb\varpi(U_{\mathrm{ref}},\zeta)\cos^2\Lambda\,c_m^C+c_m^{NC}\rb \ \ ,
+    m(\zeta) &= \frac{\rho U^2 c^2}{2\cos^2\Lambda}\lb\varpi\cos^2\Lambda\,c_m^C+c_m^{NC}\rb \ \ ,
     \label{eq:m_span}
 \end{align}
-where $\ell_n$ and $\ell_t$ are the normal and tangential forces, and $m$ is the pitching moment about the spanwise axis of the aerodynamic basis (the beam reference axis, for $\Lambda=0$), all per unit span. The aerodynamic moment applied to the beam is the component of $m$ along the beam axis, $m\cos\Lambda$.
+where $f_n$ and $f_t$ are the normal and tangential forces, and $m$ is the pitching moment about the spanwise axis of the aerodynamic basis, all per swept unit span. The aerodynamic moment applied to the beam is the component of $m$ along the beam axis, $m\cos\Lambda$.
 
-Specific to the Pazy wing, which features a NACA0018 airfoil, the experimental data of \cite{timmer2008two} was used to construct Reynolds-dependent aerodynamic parameters. This approach introduces viscous effects into the aerodynamic model, which can be relevant at the low Reynolds ($Re$) numbers encountered by the Pazy. Particularly important differences with respect to the inviscid theory, which assumes a flat-plate behavior, are the changes in the normal force coefficient slope and the aerodynamic center offset from the quarter-chord. As shown in the \cref{tab:NACA0018Pazy_attached_parameters}, these effects can be relatively large, and can be attributed to the influence of the laminar separation bubble.
+Specific to the Pazy wing, which features a NACA0018 airfoil, the experimental data of \cite{timmer2008two} was used to construct Reynolds-dependent aerodynamic parameters. This approach introduces viscous effects inherent to that airfoil section into the aerodynamic model, which can be relevant at the low Reynolds ($\mathrm{Re}$) numbers encountered by the Pazy. Particularly important differences with respect to the inviscid theory, which assumes a flat-plate behavior, are the changes in the normal force coefficient slope and the aerodynamic center offset from the quarter-chord. As shown in the \cref{tab:NACA0018Pazy_attached_parameters}, these effects can be relatively large, and can be attributed to the influence of the laminar separation bubble.
 
 \begin{table}[htb!]
     \centering
-    \caption{Attached-flow parameters of the NACA0018 airfoil, at sea level conditions \cite{ISA}.}
+    \caption{Attached-flow parameters of the NACA0018 airfoil, at sea level conditions (derived from data in \cite{timmer2008two}).}
     \label{tab:NACA0018Pazy_attached_parameters}
     \begin{tabular}{l ccccc}
         \toprule
-        $Re$ [$\times10^6$] & 0.15 & 0.30 & 0.50 & 0.70 & 1.00 \\
+        $\mathrm{Re}$ [$\times10^6$] & 0.15 & 0.30 & 0.50 & 0.70 & 1.00 \\
         \midrule
         $\mathrm{Ma}$ & 0.065 & 0.130 & 0.217 & 0.304 & 0.434 \\
         $U$ [m/s] & 22.2 & 44.3 & 73.9 & 103.4 & 147.8 \\
@@ -496,10 +394,36 @@ Specific to the Pazy wing, which features a NACA0018 airfoil, the experimental d
     \end{tabular}
 \end{table}
 
-\subsubsection{Dynamic stall extension}
+\subsection{Dynamic stall extension}
 \label{sec:dynamic_stall}
 
 Dynamic stall is accounted for using a modified version of the Beddoes-Leishman model, introducing additional aerodynamic states to capture the nonlinear behavior of the airloads. The model was presented by \cite{dossantos2021improvements,dossantos2023reduced}, and its parameters were calibrated with data from \cite{green2017dynamic}, available at flow conditions of $Re \approx 1.0 \times 10^6$ and $Ma\approx 0.06 - 0.15$.
+
+\subsection{Aeroelastic coupling: UVLM-corrected strip theory}
+\label{sec:uvlm_corrected_strip}
+
+For every element in the assembly of beams, an aerodynamic surface may be attached, and the airloads are computed at the element's center and then distributed to the its nodes, effectively comprising a strip theory approach to the aeroelastic coupling.
+
+Strip theory neglects the spanwise coupling of the flow: the downwash induced by the trailing vorticity, the loss of lift near the tip, and the effects of sweep and of the deformed shape on the load distribution are absent from the sectional loads. These effects are lumped into the tip loss function $\varpi$, which scales the circulatory loads in \cref{eq:cn_total,eq:ln_span}. As those loads are proportional to the normal-force slope, $\varpi$ is defined as the ratio of the sectional normal-force slope of the finite wing, $c_{n_\alpha}^{\mathrm{3D}}$, obtained with the UVLM of \cref{sec:uvlm}, to that of a flat-plate airfoil in two-dimensional flow,
+\begin{equation}
+    \varpi\lp\xi;\Lambda,\theta,U\rp = \frac{c_{n_\alpha}^{\mathrm{3D}}\lp\xi;\Lambda,\theta,U\rp}{2\pi} \ \ ,
+    \label{eq:varpi_def}
+\end{equation}
+where $\xi\in[0,1]$ is the finite element's normalized arclength of the reference axis, $\theta$ is the root pitch angle, and $U$ is the free-stream airspeed. Since the UVLM is incompressible, $\varpi$ is a purely geometric correction, which does not depend on the Mach number but on $U$ through the deformed shape. As $\varpi$ multiplies the normal-force slope $c_{n_\alpha}$ of the airfoil of the surface, which carries the Prandtl-Glauert factor $1/\beta_p$ and the viscous effects of the airfoil database, the product $\varpi\,c_{n_\alpha}$ is the finite-wing slope with compressibility (for the flat-plate, $c_{n_\alpha}^{\mathrm{3D}}/\beta_p$). The function depends on the sweep angle, root pitch angle and airspeed because the deformed shape of the wing, and with it the spanwise load distribution, changes with them.
+
+The function is generated from static aeroelastic solutions of the UVLM coupled to the same beam model of the wing used with strip theory for $\Lambda\in\{0^\circ,10^\circ,20^\circ\}$, $\theta\in\{0^\circ,1^\circ,3^\circ,5^\circ,7^\circ,8.5^\circ,10^\circ\}$ and $U\in\{0.01,10,20,\dots,100\}$ m/s, with $5$ chordwise and $15$ spanwise panels over the semispan (and a symmetry plane at the root). The sectional normal force coefficient $c_n$ at each of the $16$ spanwise stations (the nodes of the panels, including root and tip) is the force along the normal to the deformed section, divided by the dynamic pressure, the chord and the tributary width projected on the unswept direction, $\Delta\ell\cos\Lambda$. The local incidence $\alpha_\ell$ of a section is the angle between the free-stream and its deformed chord, which includes the deformation (twist and bending slope) and excludes the induced downwash. It is therefore the angle of attack $\alpha$ of strip theory in steady flow, \cref{eq:U_alpha}. Two definitions of the normal-force slope are considered, each one giving a different type of tip loss function:
+\begin{itemize}
+    \item \emph{Tangent slope at fixed shape}: the ratio of the change of $c_n$ to the change of $\alpha_\ell$ of the same section when the root angle is perturbed by $\pm\delta\theta$ ($\delta\theta=0.1^\circ$) with the deformed shape of the wing frozen at the equilibrium of $\theta$,
+    \begin{equation}
+        c_{n_\alpha}^{\mathrm{tan}} = \frac{c_n\lp\theta+\delta\theta\rp-c_n\lp\theta-\delta\theta\rp}{\alpha_\ell\lp\theta+\delta\theta\rp-\alpha_\ell\lp\theta-\delta\theta\rp} \ \ .
+        \label{eq:cnalpha_tan}
+    \end{equation}
+    \item \emph{Secant slope}: the ratio $c_{n_\alpha}^{\mathrm{sec}}=c_n/\alpha_\ell$ at the equilibrium of $\theta$, with no perturbation.
+\end{itemize}
+
+The fixed-shape tangent slope has the best theoretical foundation, as it is the partial derivative of the aerodynamic load with respect to the local incidence at a given deformed shape. In strip theory, the beam model resolves the structural response, and the aerodynamic model must provide only the aerodynamic part of the linearized dynamics of the aeroelastic equilibrium, which governs its stability and its response to small perturbations. That derivative, given by the fixed-shape tangent slope, is a property of the aerodynamics alone (planform, sweep, shape and airspeed). The secant slope, in contrast, is not a derivative: it assigns to the local incidence the whole load of the section, including the load induced by the other sections, which exists even at zero local incidence, and is ill-conditioned where $\alpha_\ell\to0$. Moreover, the latter may exceed unity in the mid-span, which is not a loss. For the swept wing ($\Lambda=20^\circ$, $\theta>0$), for instance, the value of $\varpi$ at $\xi=0.6$ lies between $0.76$ and $0.80$ across the airspeeds and root angles for the fixed-shape tangent slope, whereas it reaches $1.12$ for the secant slope. For the undeformed wing, the two types are equal. Therefore, the tangent slope method is the one used in this work, i.e., $c_{n_\alpha}^{\mathrm{3D}}$ in \cref{eq:varpi_def} assumes the interpolated value of $c_{n_\alpha}^{\mathrm{tan}}$: $\varpi$ is evaluated by linear interpolation of the tabled values over $\Lambda$, $\theta$ and $U$ (constant outside the limits of the data).
+
+A consequence of the proportionality of the strip theory loads to the local incidence is that the load offset of the deformed wing, $c_n-\varpi\,c_{n_\alpha}\alpha_\ell$, is not represented by the fixed-shape tangent slope, which may underestimate the static deflection given by the UVLM at the highest airspeeds and root angles, whereas the secant slope reproduces the UVLM loads at its equilibrium but misrepresents their derivative. The static deflection is also affected by the chordwise position of the center of pressure, which in the UVLM moves toward the leading edge near the tip, increasing the nose-up twist, but is fixed at the aerodynamic center of the airfoil in strip theory.
 
 \section{Pazy wing models}
 \label{sec:models}

@@ -2,7 +2,7 @@
 #   AF       airfoil: script (as in the script) | flat | pazy (NACA0018Pazy) | xac:<x> (constant x_ac, cnα=2π) | xacU:<U1>,<x1>;<U2>,<x2>;... (x_ac as a function of airspeed [m/s], cnα=2π) | timmerx (x_ac of Timmer's data, cnα=2π) | timmerfull (NACA0018Timmer) | timmerfull:<Δ> (NACA0018Timmer with Δ added to x_ac)
 #   FWL      1/0: finite-wing lag on/off (the default of Indicial() is on)
 #   WS       constant factor of the VLM tip loss function
-#   TLMODE   pkg (default: the :VLM_tan_fixed tip loss of the package, tangent lift slope since 2026-11-21) | sec (secant lift slope, tipLossSecantVLM.csv, the :VLM table before that date) | tan (tangent lift slope, tipLossTangentVLM.csv, same as the package) | swap (secant for the steady solution, tangent for the eigenproblem)
+#   TLMODE   pkg (default: the :VLM_tan tip loss of the package, tangent lift slope since 2026-11-21; since 2026-12-10 it is normalized by 2π instead of 2π/β, which the tables of this study below still are) | sec (secant lift slope, tipLossSecantVLM.csv, the :VLM table before that date) | tan (tangent lift slope, tipLossTangentVLM.csv, same as the package) | swap (secant for the steady solution, tangent for the eigenproblem)
 #   XS       1: shift of the aerodynamic center along the span from aeroCenterShiftVLM.csv, XSSCALE multiplies it (requires the prototype of aeroCenterShift.patch)
 #   WN       1: tip loss function scaled by the ratio of the lift slope of the Nastran model of Technion to that of the VLM (θ=5°; Λ=0 and 20°; U ≤ 60 m/s, held at higher airspeeds)
 #   TLTH0    1: tip loss function of the undeformed wing (θ=0) at any root pitch angle
@@ -83,7 +83,7 @@ function nastran_ratio()
             ok = .!isnan.(sN) .& .!isnan.(cN)
             sN, cN = sN[ok], cN[ok]
             p = sortperm(sN); sN, cN = sN[p], cN[p]
-            W = AeroBeams.tip_loss_function_Pazy(:VLM_tan_fixed, deg2rad(5), 10.0*j, deg2rad(Λd))
+            W = AeroBeams.tip_loss_function_Pazy(:VLM_tan, deg2rad(5), 10.0*j, deg2rad(Λd))
             push!(rows, cN ./ (2π .* W.(sN))); sN0 = sN
         end
         ratio[Λd] = (sN0, rows)

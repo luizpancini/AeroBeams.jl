@@ -16,7 +16,7 @@ s = 0:0.01:1
 WConst = s -> 1
 
 # VLM distribution
-W_VLM = tip_loss_function_Pazy(:VLM_tan_fixed,θ,U,Λ)
+W_VLM = tip_loss_function_Pazy(:VLM_tan,θ,U,Λ)
 
 # Load reference data (from AePW4 meetings)
 # Columns: sweep angle [deg], root pitch [deg], airspeed [m/s], normalized span, cnα [1/rad]

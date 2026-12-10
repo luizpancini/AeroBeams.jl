@@ -1,4 +1,4 @@
-\begin{thebibliography}{22}
+\begin{thebibliography}{19}
 \newcommand{\enquote}[1]{``#1''}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
@@ -37,24 +37,9 @@ Ritter, M., Hilger, J., Ribeiro, A., {\"O}ng{\"u}t, A.~E., Righi, M., Raveh,
 Hodges, D.~H., \emph{Nonlinear composite beam theory}, American Institute of
   Aeronautics and Astronautics, 2006.
 
-\bibitem[{Hodges et~al.(1996)Hodges, Shang, and Cesnik}]{hodges1996finite}
-Hodges, D.~H., Shang, X., and Cesnik, C. E.~S., \enquote{Finite element
-  solution of nonlinear intrinsic equations for curved composite beams,}
-  \emph{Journal of the American Helicopter Society}, Vol.~41, No.~4, 1996, pp.
-  313--321.
-\newblock \doi{10.2514/6.1995-1174}.
-
-\bibitem[{Yu and Blair(2012)}]{yu2012gebt}
-Yu, W., and Blair, M., \enquote{{GEBT}: A general-purpose nonlinear analysis
-  tool for composite beams,} \emph{Composite Structures}, Vol.~94, No.~9, 2012,
-  pp. 2677--2689.
-\newblock \doi{10.1016/j.compstruct.2012.04.007}.
-
-\bibitem[{Wang and Yu(2017)}]{wang2017geometrically}
-Wang, Q., and Yu, W., \enquote{Geometrically nonlinear analysis of composite
-  beams using {W}iener-{M}ilenkovi{\'c} parameters,} \emph{Journal of Renewable
-  and Sustainable Energy}, Vol.~9, No.~3, 2017, p. 033306.
-\newblock \doi{10.1063/1.4985091}.
+\bibitem[{Bauchau(2011)}]{bauchau2011flexible}
+Bauchau, O.~A., \emph{Flexible Multibody Dynamics}, Vol. 176, Springer, 2011.
+\newblock \doi{10.1007/978-94-007-0335-3}.
 
 \bibitem[{Katz and Plotkin(2001)}]{katz2001low}
 Katz, J., and Plotkin, A., \emph{Low-speed aerodynamics}, Vol.~13, Cambridge
@@ -100,10 +85,6 @@ Timmer, W.~A., \enquote{Two-dimensional low-{R}eynolds number wind tunnel
   results for airfoil {NACA} 0018,} \emph{Wind Engineering}, Vol.~32, No.~6,
   2008, pp. 525--537.
 \newblock \doi{10.1260/030952408787548848}.
-
-\bibitem[{{International Organization for Standardization}(1975)}]{ISA}
-{International Organization for Standardization}, \emph{{Standard Atmosphere}},
-  ISO 2533:1975, ISO, Geneva, Switzerland, 1975.
 
 \bibitem[{{dos Santos} and Marques(2021)}]{dossantos2021improvements}
 {dos Santos}, L. G.~P., and Marques, F.~D., \enquote{Improvements on the

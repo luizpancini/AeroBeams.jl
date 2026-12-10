@@ -12,7 +12,7 @@ Flutter of the undeformed Pazy wing (zero root pitch angle, no gravity) with the
 - Unsteady lift and moment of the sections of a wing of very high aspect ratio in plunge and pitch: within 1% (magnitude) and 1° (phase) of Theodorsen's solution (with Jones' approximation of the Wagner function) for `k` from 0.05 to 0.3.
 - Flutter speed of the straight wing at zero pitch angle, plain structure: 69.9 m/s (34.2 Hz, torsion branch) and 95 m/s (17 Hz, second bending branch) for 8 × 30 panels and a wake of 20 chords (5 × 15 panels: 70.6 m/s; 16 × 30: 69.2 m/s; wake of 2 chords: 67.7 m/s). The time-domain coupling of the UVLM of the fork `AeroBeams_UVLM.jl` with the same structure (10 × 20 panels, time step of 1/4 chord) has a neutral stability at 65.5 m/s and 34.6 Hz, Sharpy 64.5 m/s and ZAERO about 67 m/s.
 
-## Zero pitch angle flutter, UVLM and AeroBeams (flat plate, `"VLM_tan_fixed"` tip loss; onset in m/s, frequency in Hz)
+## Zero pitch angle flutter, UVLM and AeroBeams (flat plate, `"VLM_tan"` tip loss; onset in m/s, frequency in Hz)
 
 | Configuration | UVLM (modes of AeroBeams) | Experiment | Strip theory | Strip theory with `finiteWingLag` |
 |---|---|---|---|---|

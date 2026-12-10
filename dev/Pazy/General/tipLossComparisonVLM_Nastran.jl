@@ -39,7 +39,7 @@ plt = plot(xlims=[0,1], ylims=[0,ylim], xlabel="Normalized span", ylabel="\$C_{n
 plot!([NaN], [NaN], c=:black, lw=2, label="AeroBeams - VLM")
 scatter!([NaN], [NaN], c=:black, ms=4, msw=0, label="Nastran (Technion)")
 for (i,U) in enumerate(URange)
-    W = tip_loss_function_Pazy(:VLM_tan_fixed,θ,U,Λ)
+    W = tip_loss_function_Pazy(:VLM_tan,θ,U,Λ)
     cnαVLMdef = 2π * W.(s)
     plot!(s, cnαVLMdef, c=colors[i], lw=2, label="\$U=$U\$ m/s")
     ref = select_ref(cnalpha_nastran, [1=>Λref, 2=>5, 3=>U], 4:5)

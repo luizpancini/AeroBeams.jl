@@ -3,15 +3,8 @@ using AeroBeams
 # Directory of the static aeroelastic VLM solutions of the Pazy wing: one folder per root angle of attack (aoa<θ>deg, with "p" as decimal separator), each with the spanwise distributions (spanwise_cn_alpha.csv) for all the sweep angles and a range of airspeeds
 vlmDir = joinpath(pkgdir(AeroBeams), "test", "referenceData", "PazyVLM")
 
-# Speed of sound used for the compressibility factor [m/s] (that of the airfoil's lift slope in AeroBeams, at sea level)
-a = standard_atmosphere(0).a
-
-# Compressibility factor as a function of airspeed
-β_of(U) = sqrt(1-(U/a)^2)
-
-# Tip loss types, each one built from a lift slope of the VLM data. The tangent slopes are the change of normal force per change of local incidence of the sections when the root angle is perturbed, with the deformed shape of the wing fixed ("fixed_shape", the slope seen by the perturbations of the aeroelastic problem, as in flutter) or re-deformed at each perturbation ("equilibrium"), from cn_alpha_local_perturbation_per_rad of spanwise_cn_alpha_perturbations.csv. The secant slope is the change of normal force per local incidence at the static equilibrium (cn_alpha_local_per_rad of spanwise_cn_alpha.csv, cn/α_local), which for the swept wings at high airspeed is dominated by the load redistribution caused by the twist
-types = (:VLM_tan_fixed, :VLM_sec, :VLM_tan_equil)
-perturbationModes = Dict(:VLM_tan_fixed => "fixed_shape", :VLM_tan_equil => "equilibrium")
+# Tip loss types, each one built from a lift slope of the VLM data. The tangent slope (:VLM_tan) is the change of normal force per change of local incidence of the sections when the root angle is perturbed, with the deformed shape of the wing fixed (the slope seen by the perturbations of the aeroelastic problem, as in flutter), from cn_alpha_local_perturbation_per_rad of spanwise_cn_alpha_perturbations.csv. The secant slope (:VLM_sec) is the change of normal force per local incidence at the static equilibrium (cn_alpha_local_per_rad of spanwise_cn_alpha.csv, cn/α_local), which for the swept wings at high airspeed is dominated by the load redistribution caused by the twist
+types = (:VLM_tan, :VLM_sec)
 
 # Lift slope [1/rad] along the span, set to NaN where it is not valid: the local incidence does not change with the perturbation (ill-conditioned), or the slope is out of any plausible range. These entries are set further below
 function plausible_slope(slope,valid)
@@ -47,11 +40,9 @@ for aoaDir in filter(d -> occursin(r"^aoa[\dp]+deg$", d), readdir(vlmDir))
         isempty(eta) ? append!(eta, etaCase) : @assert etaCase ≈ eta "the span stations of $aoaDir (case $case) differ from the others"
         tipOOP[(Λ,θ,U)] = only(unique(column("tip_OOP_m")[rows]))
         slopes[:VLM_sec][(Λ,θ,U)] = plausible_slope(column("cn_alpha_local_per_rad")[rows], column("cn_alpha_local_valid")[rows])
-        for type in (:VLM_tan_fixed, :VLM_tan_equil)
-            pertRows = (pertColumn("case") .== case) .& (pertColumn("mode") .== perturbationModes[type])
-            @assert pertColumn("eta")[pertRows] ≈ etaCase "the span stations of the perturbations of $aoaDir (case $case) differ from those of the equilibrium"
-            slopes[type][(Λ,θ,U)] = plausible_slope(pertColumn("cn_alpha_local_perturbation_per_rad")[pertRows], pertColumn("valid")[pertRows])
-        end
+        pertRows = (pertColumn("case") .== case) .& (pertColumn("mode") .== "fixed_shape")
+        @assert pertColumn("eta")[pertRows] ≈ etaCase "the span stations of the perturbations of $aoaDir (case $case) differ from those of the equilibrium"
+        slopes[:VLM_tan][(Λ,θ,U)] = plausible_slope(pertColumn("cn_alpha_local_perturbation_per_rad")[pertRows], pertColumn("valid")[pertRows])
     end
 end
 ΛRange = sort(unique(vcat(getindex.(keys(tipOOP), 1), getindex.(invalid, 1))))
@@ -70,7 +61,7 @@ end
 @assert eta ≈ range(0, 1, length=length(eta)) "the span stations must be evenly spaced from the root to the tip"
 println("VLM data at Λ = $ΛRange deg, θ = $θRange deg, U = $URange m/s, and $(length(eta)) span stations")
 
-# Tip loss function of each condition of a tip loss type: its lift slope, completed over the grid of conditions as described below, normalized by that of the airfoil, 2π/β. No sweep factor is needed: the VLM coefficient is based on the chord of the AeroBeams model and on the spanwise width projected on the unswept direction (Δℓ cosΛ), which matches the sweep correction (cosΛ) of the loads of the strips of AeroBeams. Compare the static equilibria of AeroBeams and of the VLM (tip_OOP_m and tip_twist_deg in the data) to check it
+# Tip loss function of each condition of a tip loss type: its lift slope, completed over the grid of conditions as described below, normalized by that of the thin airfoil in incompressible flow, 2π. The VLM is incompressible, and AeroBeams multiplies the tip loss function by the lift slope of the airfoil, which already has the Prandtl-Glauert factor (cnα/β, see update_parameters!), so the product recovers the finite-wing lift slope with compressibility. No sweep factor is needed: the VLM coefficient is based on the chord of the AeroBeams model and on the spanwise width projected on the unswept direction (Δℓ cosΛ), which matches the sweep correction (cosΛ) of the loads of the strips of AeroBeams. Compare the static equilibria of AeroBeams and of the VLM (tip_OOP_m and tip_twist_deg in the data) to check it
 function tip_loss_conditions(type,slopes)
 
     # Conditions in which the VLM does not converge (the wing is far beyond the range of airspeeds and angles of the experiments): use the lift slope of the closest airspeed with data at the same sweep and root angle, as for the airspeeds outside of the range of the data
@@ -99,7 +90,7 @@ function tip_loss_conditions(type,slopes)
     # Ranges of the conditions, which must form a complete grid
     @assert all(haskey(slopes, (Λ,θ,U)) for Λ in ΛRange, θ in θRange, U in URange) "the VLM data does not cover all combinations of sweep angle, root angle of attack and airspeed"
 
-    return Dict((Λ,θ,U) => slopes[(Λ,θ,U)] / (2π/β_of(U)) for Λ in ΛRange, θ in θRange, U in URange)
+    return Dict((Λ,θ,U) => slopes[(Λ,θ,U)] / 2π for Λ in ΛRange, θ in θRange, U in URange)
 
 end
 
@@ -119,9 +110,9 @@ end
 Λg, θg, Ug = 20, 5, 60
 s = 0:0.01:1
 plts = map(types) do type
-    plt = plot(xlims=[0,1], ylims=[0,1.5], title=string(type), xlabel="Normalized span", ylabel="Normalized lift slope, \$c_{n_\\alpha}/(2\\pi/\\beta)\$")
+    plt = plot(xlims=[0,1], ylims=[0,1.5], title=string(type), xlabel="Normalized span", ylabel="Normalized lift slope, \$c_{n_\\alpha}/2\\pi\$")
     scatter!(eta, conditionsOf[type][(Float64(Λg),Float64(θg),Float64(Ug))], c=:black, label="VLM data: Λ=$(Λg)°, θ=$(θg)°, U=$Ug m/s")
     plot!(s, tip_loss_function_Pazy(type, deg2rad(θg), Ug, deg2rad(Λg)).(s), c=:black, label=false)
     plot!(s, tip_loss_function_Pazy(type, deg2rad(θq), Uq, deg2rad(Λq)).(s), c=:red, label="Interpolated: Λ=$(Λq)°, θ=$(θq)°, U=$Uq m/s")
 end
-display(plot(plts..., layout=(1,3), size=(1500,450)))
+display(plot(plts..., layout=(1,2), size=(1000,450)))
