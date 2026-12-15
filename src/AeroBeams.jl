@@ -8,6 +8,7 @@ using Measures
 using Parameters
 using Plots
 using PrettyTables
+using Printf
 using Random
 using SparseArrays
 using StaticArrays
