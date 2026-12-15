@@ -17,3 +17,6 @@
 /papers/**/*.log
 /papers/**/*.out
 /papers/**/*.synctex.gz
+/papers/**/*.toc
+/papers/**/*.nav
+/papers/**/*.snm
