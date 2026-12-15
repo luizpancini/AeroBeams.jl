@@ -1,7 +1,7 @@
 using AeroBeams
 
 # Set comparison case
-case = 2
+case = 1
 
 # Airspeed range [m/s]
 URange = vcat(10:10:60)
@@ -42,6 +42,10 @@ ms = 10
 ms2 = 4
 msw = 0
 
+# VLM data of the secant slope (cn/α_local, the load of the VLM equilibrium per local incidence, which the model reproduces by adding the induced incidence to the local incidence), at the grid conditions
+vlmData, vlmHeader = readdlm(joinpath(pkgdir(AeroBeams), "test", "referenceData", "PazyVLM", string("aoa",round(Int,rad2deg(θ)),"deg"), "spanwise_cn_alpha.csv"), ',', header=true)
+vlmColumn(name) = vlmData[:, findfirst(==(name), vec(vlmHeader))]
+
 # Plot normal force distribution at the specified condition
 colors = cgrad(:rainbow, length(URange), categorical=true)
 plt = plot(xlims=[0,1], ylims=[0,ylim], xlabel="Normalized span", ylabel="\$C_{n_\\alpha}\$ [1/rad]", title=string("\$\\Lambda=",round(Int,rad2deg(Λ)),"^\\circ\$",", \$\\theta=",round(Int,rad2deg(θ)),"^\\circ\$"), yticks=0:1:ylim, tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:bottomleft)
@@ -49,12 +53,11 @@ plot!([NaN], [NaN], c=:black, lw=2, label="AeroBeams-UVLM (tan)")
 plot!([NaN], [NaN], c=:black, lw=2, ls=:dash, label="AeroBeams-UVLM (sec)")
 scatter!([NaN], [NaN], c=:black, ms=4, msw=0, label="Nastran (Technion)")
 for (i,U) in enumerate(URange)
-    Wsec = tip_loss_function_Pazy(:VLM_sec,θ,U,Λ)
-    Wtan = tip_loss_function_Pazy(:VLM_tan,θ,U,Λ)
-    cnαVLMsec = 2π * Wsec.(s)
+    Wtan = tip_loss_function_Pazy(:VLM,θ,U,Λ)
     cnαVLMtan = 2π * Wtan.(s)
+    rows = (vlmColumn("sweep_deg") .≈ rad2deg(Λ)) .& (vlmColumn("U_m_s") .≈ U)
     plot!(s, cnαVLMtan, c=colors[i], lw=lw, label="\$U=$U\$ m/s")
-    plot!(s, cnαVLMsec, c=colors[i], lw=lw, ls=:dash, label=false)
+    plot!(vlmColumn("eta")[rows], vlmColumn("cn_alpha_local_per_rad")[rows], c=colors[i], lw=lw, ls=:dash, label=false)
     ref = select_ref(cnalpha_nastran, [1=>Λref, 2=>5, 3=>U], 4:5)
     scatter!(ref[1,:], ref[2,:], c=colors[i], ms=4, msw=0, label=false)
 end
