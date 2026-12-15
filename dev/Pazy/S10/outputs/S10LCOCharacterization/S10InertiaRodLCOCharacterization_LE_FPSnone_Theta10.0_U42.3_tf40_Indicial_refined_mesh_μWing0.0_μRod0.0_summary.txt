@@ -1,0 +1,228 @@
+Case: LE_FPSnone_Theta10.0_U42.3_tf40_Indicial_refined_mesh_μWing0.0_μRod0.0
+Aeroelastic modes at U = 42.3 m/s (wing energy fractions A, IP, OOP, T):
+  5.3 Hz (OOP1)                ζ = -0.1591   (0.08, 0.00, 0.92, 0.00)
+  29.1 Hz (OOP2)               ζ = -0.0703   (0.05, 0.08, 0.72, 0.15)
+  30.0 Hz (OOP2+T1)            ζ = +0.0138   (0.03, 0.18, 0.47, 0.32)
+  62.4 Hz (T1+IP1)             ζ = -0.0065   (0.00, 0.25, 0.03, 0.71)
+  83.8 Hz (OOP3)               ζ = -0.0109   (0.12, 0.00, 0.85, 0.03)
+OOP disp. of the tip element's midpoint: steady (U = Unom) = 25.07% semispan, LCO mean = 27.04%, LCO range = [11.09, 43.59]%
+Base frequencies: f1 = 28.431 Hz, f2 = 6.144 Hz, f1/f2 = 4.6277 (closest p/q with q ≤ 6: 23/5, |f1 - p/q f2| = 0.1700 Hz, frequency resolution = 0.0400 Hz)
+f1/f2 is not a low-order rational: the lines are combinations of two incommensurate frequencies (2-torus)
+Spectral lines (combined spectrum, level relative to the maximum, combination m*f1 + n*f2, residual): 166 lines, 116 not explained by the combinations
+     0.672 Hz   -17.3 dB  unexplained
+     1.304 Hz   -29.0 dB  unexplained
+     2.715 Hz   -24.8 dB  unexplained
+     3.331 Hz   -21.6 dB  unexplained
+     4.046 Hz   -22.9 dB  unexplained
+     5.337 Hz   -12.8 dB  3f1-13f2  m = 3, n = -13, residual = -0.088 Hz
+     6.145 Hz    -7.0 dB  f2        m = 0, n = +1, residual = +0.001 Hz
+     7.041 Hz   -17.0 dB  unexplained
+     7.579 Hz   -23.1 dB  unexplained
+     8.242 Hz   -29.4 dB  unexplained
+     8.760 Hz   -29.1 dB  unexplained
+     9.503 Hz   -33.7 dB  unexplained
+    11.421 Hz   -40.1 dB  unexplained
+    12.123 Hz   -34.7 dB  unexplained
+    12.638 Hz   -33.2 dB  unexplained
+    14.639 Hz   -40.2 dB  unexplained
+    15.103 Hz   -42.1 dB  unexplained
+    15.752 Hz   -40.4 dB  unexplained
+    16.247 Hz   -38.1 dB  f1-2f2    m = 1, n = -2, residual = +0.103 Hz
+    16.942 Hz   -36.5 dB  unexplained
+    18.071 Hz   -38.2 dB  unexplained
+    18.931 Hz   -34.2 dB  unexplained
+    20.043 Hz   -32.9 dB  2f1-6f2   m = 2, n = -6, residual = +0.043 Hz
+    20.649 Hz   -30.1 dB  unexplained
+    21.163 Hz   -28.8 dB  unexplained
+    21.681 Hz   -26.3 dB  4f1-15f2  m = 4, n = -15, residual = +0.113 Hz
+    22.308 Hz   -19.0 dB  f1-f2     m = 1, n = -1, residual = +0.021 Hz
+    22.973 Hz   -22.9 dB  unexplained
+    23.798 Hz   -28.8 dB  3f1-10f2  m = 3, n = -10, residual = -0.058 Hz
+    25.018 Hz   -21.9 dB  unexplained
+    25.750 Hz   -19.5 dB  unexplained
+    26.478 Hz   -19.6 dB  unexplained
+    27.719 Hz    -7.7 dB  4f1-14f2  m = 4, n = -14, residual = +0.007 Hz
+    28.443 Hz     0.0 dB  f1        m = 1, n = +0, residual = +0.012 Hz
+    29.632 Hz   -20.0 dB  unexplained
+    30.295 Hz   -24.2 dB  unexplained
+    31.054 Hz   -18.6 dB  unexplained
+    31.758 Hz   -17.5 dB  unexplained
+    32.605 Hz   -23.6 dB  unexplained
+    34.493 Hz   -11.2 dB  f1+f2     m = 1, n = +1, residual = -0.081 Hz
+    35.769 Hz   -27.5 dB  unexplained
+    36.556 Hz   -28.9 dB  unexplained
+    37.224 Hz   -24.5 dB  unexplained
+    37.912 Hz   -26.6 dB  unexplained
+    39.861 Hz   -28.8 dB  unexplained
+    40.546 Hz   -24.4 dB  unexplained
+    41.077 Hz   -25.1 dB  unexplained
+    42.231 Hz   -32.3 dB  3f1-7f2   m = 3, n = -7, residual = -0.056 Hz
+    42.785 Hz   -32.8 dB  unexplained
+    43.393 Hz   -33.9 dB  unexplained
+    44.012 Hz   -35.2 dB  unexplained
+    44.782 Hz   -37.6 dB  unexplained
+    45.424 Hz   -37.4 dB  unexplained
+    46.485 Hz   -36.6 dB  unexplained
+    47.181 Hz   -35.1 dB  unexplained
+    48.000 Hz   -37.9 dB  unexplained
+    48.765 Hz   -41.1 dB  unexplained
+    50.116 Hz   -32.9 dB  5f1-15f2  m = 5, n = -15, residual = +0.117 Hz
+    50.752 Hz   -32.4 dB  2f1-f2    m = 2, n = -1, residual = +0.034 Hz
+    51.428 Hz   -34.5 dB  unexplained
+    52.235 Hz   -34.9 dB  4f1-10f2  m = 4, n = -10, residual = -0.052 Hz
+    53.481 Hz   -30.4 dB  unexplained
+    54.082 Hz   -30.0 dB  unexplained
+    54.825 Hz   -24.6 dB  unexplained
+    55.827 Hz   -13.8 dB  unexplained
+    56.812 Hz    -8.4 dB  2f1       m = 2, n = +0, residual = -0.050 Hz
+    57.510 Hz   -15.3 dB  unexplained
+    58.336 Hz   -20.4 dB  4f1-9f2   m = 4, n = -9, residual = -0.094 Hz
+    59.043 Hz   -15.6 dB  f1+5f2    m = 1, n = +5, residual = -0.107 Hz
+    59.495 Hz   -13.4 dB  unexplained
+    60.208 Hz   -10.7 dB  unexplained
+    60.664 Hz   -13.8 dB  3f1-4f2   m = 3, n = -4, residual = -0.054 Hz
+    61.535 Hz   -16.5 dB  10f2      m = 0, n = +10, residual = +0.098 Hz
+    62.186 Hz   -16.4 dB  5f1-13f2  m = 5, n = -13, residual = -0.100 Hz
+    62.844 Hz    -9.9 dB  unexplained
+    65.018 Hz   -24.4 dB  unexplained
+    65.668 Hz   -20.0 dB  unexplained
+    66.341 Hz   -23.6 dB  unexplained
+    67.368 Hz   -31.7 dB  unexplained
+    68.073 Hz   -29.0 dB  unexplained
+    69.292 Hz   -19.6 dB  unexplained
+    69.800 Hz   -21.5 dB  unexplained
+    70.440 Hz   -31.1 dB  unexplained
+    70.993 Hz   -30.3 dB  unexplained
+    71.690 Hz   -31.5 dB  unexplained
+    72.207 Hz   -32.9 dB  6f1-16f2  m = 6, n = -16, residual = -0.080 Hz
+    73.954 Hz   -37.6 dB  unexplained
+    74.643 Hz   -35.3 dB  5f1-11f2  m = 5, n = -11, residual = +0.069 Hz
+    75.168 Hz   -31.3 dB  unexplained
+    75.814 Hz   -29.5 dB  unexplained
+    76.865 Hz   -33.5 dB  4f1-6f2   m = 4, n = -6, residual = +0.004 Hz
+    77.481 Hz   -32.8 dB  f1+8f2    m = 1, n = +8, residual = -0.099 Hz
+    77.986 Hz   -31.9 dB  unexplained
+    79.078 Hz   -30.7 dB  3f1-f2    m = 3, n = -1, residual = -0.071 Hz
+    79.907 Hz   -31.7 dB  13f2      m = 0, n = +13, residual = +0.039 Hz
+    80.580 Hz   -29.6 dB  unexplained
+    81.407 Hz   -26.7 dB  2f1+4f2   m = 2, n = +4, residual = -0.030 Hz
+    81.923 Hz   -25.0 dB  unexplained
+    82.414 Hz   -26.0 dB  unexplained
+    85.228 Hz   -10.1 dB  3f1       m = 3, n = +0, residual = -0.065 Hz
+    86.761 Hz   -25.0 dB  5f1-9f2   m = 5, n = -9, residual = -0.100 Hz
+    87.467 Hz   -28.6 dB  2f1+5f2   m = 2, n = +5, residual = -0.113 Hz
+    87.906 Hz   -27.8 dB  unexplained
+    88.676 Hz   -27.3 dB  unexplained
+    89.109 Hz   -24.7 dB  4f1-4f2   m = 4, n = -4, residual = -0.040 Hz
+    90.451 Hz   -31.8 dB  unexplained
+    91.623 Hz   -25.4 dB  unexplained
+    92.791 Hz   -34.4 dB  unexplained
+    94.010 Hz   -32.3 dB  unexplained
+    94.720 Hz   -32.1 dB  unexplained
+    96.870 Hz   -37.3 dB  6f1-12f2  m = 6, n = -12, residual = +0.008 Hz
+    97.479 Hz   -30.8 dB  3f1+2f2   m = 3, n = +2, residual = -0.101 Hz
+    98.145 Hz   -30.7 dB  unexplained
+    99.225 Hz   -40.2 dB  5f1-7f2   m = 5, n = -7, residual = +0.076 Hz
+   100.196 Hz   -38.4 dB  unexplained
+   100.870 Hz   -38.9 dB  unexplained
+   102.201 Hz   -46.6 dB  f1+12f2   m = 1, n = +12, residual = +0.046 Hz
+   102.882 Hz   -43.0 dB  unexplained
+   103.599 Hz   -39.8 dB  unexplained
+   104.270 Hz   -37.7 dB  unexplained
+   105.734 Hz   -42.6 dB  unexplained
+   106.411 Hz   -40.1 dB  unexplained
+   106.916 Hz   -43.0 dB  unexplained
+   107.653 Hz   -40.5 dB  4f1-f2    m = 4, n = -1, residual = +0.073 Hz
+   108.352 Hz   -43.4 dB  f1+13f2   m = 1, n = +13, residual = +0.053 Hz
+   110.047 Hz   -39.3 dB  unexplained
+   110.578 Hz   -38.0 dB  18f2      m = 0, n = +18, residual = -0.008 Hz
+   111.163 Hz   -34.1 dB  unexplained
+   111.696 Hz   -28.5 dB  unexplained
+   112.700 Hz   -25.7 dB  unexplained
+   113.708 Hz   -30.5 dB  4f1       m = 4, n = +0, residual = -0.015 Hz
+   115.326 Hz   -37.6 dB  6f1-9f2   m = 6, n = -9, residual = +0.034 Hz
+   115.905 Hz   -36.8 dB  3f1+5f2   m = 3, n = +5, residual = -0.106 Hz
+   116.968 Hz   -38.1 dB  unexplained
+   118.219 Hz   -36.9 dB  2f1+10f2  m = 2, n = +10, residual = -0.080 Hz
+   119.221 Hz   -34.0 dB  unexplained
+   119.777 Hz   -31.9 dB  4f1+f2    m = 4, n = +1, residual = -0.090 Hz
+   121.228 Hz   -40.4 dB  unexplained
+   121.917 Hz   -40.2 dB  unexplained
+   122.434 Hz   -39.1 dB  unexplained
+   123.631 Hz   -38.7 dB  5f1-3f2   m = 5, n = -3, residual = -0.092 Hz
+   124.998 Hz   -39.2 dB  unexplained
+   126.254 Hz   -36.1 dB  unexplained
+   127.670 Hz   -42.7 dB  6f1-7f2   m = 6, n = -7, residual = +0.090 Hz
+   128.169 Hz   -40.1 dB  unexplained
+   128.822 Hz   -40.7 dB  unexplained
+   129.503 Hz   -41.3 dB  unexplained
+   130.625 Hz   -43.6 dB  2f1+12f2  m = 2, n = +12, residual = +0.039 Hz
+   131.499 Hz   -38.2 dB  unexplained
+   132.284 Hz   -38.9 dB  unexplained
+   133.385 Hz   -39.4 dB  unexplained
+   134.040 Hz   -39.3 dB  unexplained
+   135.376 Hz   -40.1 dB  unexplained
+   137.526 Hz   -36.8 dB  unexplained
+   138.058 Hz   -39.4 dB  unexplained
+   138.771 Hz   -38.0 dB  unexplained
+   140.062 Hz   -32.1 dB  unexplained
+   140.528 Hz   -31.3 dB  3f1+9f2   m = 3, n = +9, residual = -0.058 Hz
+   141.041 Hz   -29.7 dB  unexplained
+   142.933 Hz   -33.4 dB  2f1+14f2  m = 2, n = +14, residual = +0.060 Hz
+   143.398 Hz   -31.9 dB  unexplained
+   144.750 Hz   -30.6 dB  unexplained
+   145.434 Hz   -29.7 dB  unexplained
+   146.621 Hz   -27.3 dB  3f1+10f2  m = 3, n = +10, residual = -0.108 Hz
+   147.580 Hz   -29.8 dB  unexplained
+   148.218 Hz   -27.6 dB  5f1+f2    m = 5, n = +1, residual = -0.081 Hz
+Harmonic groups (inner analysis window): mean envelope of the 1st and 2nd groups, modulation depth (std/mean), correlation of the envelopes, and locking of the phase of the 2nd group to twice that of the 1st group of g7TE (ψ = φ2 - 2φ1)
+  tipOOP    A1 = 1.933 (49.1%), A2 = 0.2552 (56.7%), A2/A1 = 0.132, corr(A1,A2) = +0.42, ψ: PLV = 0.596, max. deviation = 180 deg
+  tipTwist  A1 = 10.06 (36.7%), A2 = 8.881 (40.5%), A2/A1 = 0.882, corr(A1,A2) = +0.03, ψ: PLV = 0.738, max. deviation = 180 deg
+  g7LE      A1 = 830.8 (37.8%), A2 = 249 (45.5%), A2/A1 = 0.300, corr(A1,A2) = -0.13, ψ: PLV = 0.529, max. deviation = 180 deg
+  g7TE      A1 = 793.8 (41.0%), A2 = 53.38 (60.7%), A2/A1 = 0.067, corr(A1,A2) = +0.13, ψ: PLV = 0.258, max. deviation = 180 deg
+  rootOOP   A1 = 1336 (38.3%), A2 = 109.6 (74.2%), A2/A1 = 0.082, corr(A1,A2) = +0.48, ψ: PLV = 0.727, max. deviation = 180 deg
+  rootIP    A1 = 173.6 (44.0%), A2 = 248.6 (49.6%), A2/A1 = 1.432, corr(A1,A2) = -0.38, ψ: PLV = 0.390, max. deviation = 180 deg
+  kappa1    A1 = 0.4389 (41.0%), A2 = 0.2857 (51.2%), A2/A1 = 0.651, corr(A1,A2) = -0.23, ψ: PLV = 0.049, max. deviation = 180 deg
+Instantaneous frequency of the 1st group of g7TE: mean = 28.495 Hz, 1%-99% range = [26.857, 31.160] Hz
+Slow dynamics at f2 = 6.144 Hz (amplitude of the oscillation, relative to the mean for the envelopes; phase relative to A1 of g7TE):
+  A1 of g7TE                         amplitude = 0.08318 (relative), phase =   -0.0 deg
+  A1 of rootIP                       amplitude = 0.1844 (relative), phase =  -52.5 deg
+  A2 of g7TE                         amplitude = 0.2134 (relative), phase =  -48.5 deg
+  A2 of rootIP                       amplitude = 0.1113 (relative), phase = -168.6 deg
+  slow tipOOP                        amplitude = 2.146, phase = +126.8 deg
+  inst. freq. of LCO [Hz]            amplitude = 0.08746, phase =  -47.0 deg
+  ψ of rootIP [deg]                  amplitude = 8.941, phase =  -83.9 deg
+Mode compared with the slow dynamics: fn = 5.343 Hz (undamped), ζ = 0.159. At f2: f2/fn = 1.150; a linear oscillator with these properties, forced at f2, lags the force by 131.4 deg; for it to oscillate freely at f2, the coupling with the LCO must change its stiffness by +32.2% and cancel its damping
+Poincaré section: 684 points; 0-1 test for chaos (tipOOP on the section): K = 0.966
+ACF of tipOOP: maximum over the second half of the lags (2.5-5.0 s) = 0.179
+ACF of g7TE: maximum over the second half of the lags (2.5-5.0 s) = 0.214
+ACF of rootIP: maximum over the second half of the lags (2.5-5.0 s) = 0.115
+Bicoherence (segments: 45), at the main pairs of lines:
+  g7TE      (f1,f1)   b² = 0.770
+  g7TE      (f1,f2)   b² = 0.833
+  g7TE      (2f1,f2)  b² = 0.558
+  g7TE      (f2,f2)   b² = 0.240
+  g7TE      (2f1,f1)  b² = 0.206
+  rootIP    (f1,f1)   b² = 0.900
+  rootIP    (f1,f2)   b² = 0.269
+  rootIP    (2f1,f2)  b² = 0.274
+  rootIP    (f2,f2)   b² = 0.140
+  rootIP    (2f1,f1)  b² = 0.194
+LCO saturates at t ≈ 3.42 s; no exponential growth interval of the f2 band was found
+MAC between the ODS of the strongest lines and the aeroelastic modes (largest two):
+  5.34 Hz (3f1-13f2)         -12.8 dB: 5.3 Hz (OOP1): 0.99, 30.0 Hz (OOP2+T1): 0.10
+  6.14 Hz (f2)                -7.0 dB: 5.3 Hz (OOP1): 0.99, 30.0 Hz (OOP2+T1): 0.13
+  27.72 Hz (4f1-14f2)         -7.7 dB: 30.0 Hz (OOP2+T1): 0.87, 29.1 Hz (OOP2): 0.30
+  28.44 Hz (f1)                0.0 dB: 30.0 Hz (OOP2+T1): 0.96, 29.1 Hz (OOP2): 0.28
+  34.49 Hz (f1+f2)           -11.2 dB: 30.0 Hz (OOP2+T1): 0.82, 29.1 Hz (OOP2): 0.04
+  55.83 Hz (?)               -13.8 dB: 62.4 Hz (T1+IP1): 0.73, 30.0 Hz (OOP2+T1): 0.23
+  56.81 Hz (2f1)              -8.4 dB: 62.4 Hz (T1+IP1): 0.85, 30.0 Hz (OOP2+T1): 0.16
+  57.51 Hz (?)               -15.3 dB: 62.4 Hz (T1+IP1): 0.94, 30.0 Hz (OOP2+T1): 0.09
+  59.04 Hz (f1+5f2)          -15.6 dB: 62.4 Hz (T1+IP1): 0.99, 30.0 Hz (OOP2+T1): 0.04
+  59.49 Hz (?)               -13.4 dB: 62.4 Hz (T1+IP1): 0.99, 5.3 Hz (OOP1): 0.03
+  60.21 Hz (?)               -10.7 dB: 62.4 Hz (T1+IP1): 1.00, 30.0 Hz (OOP2+T1): 0.04
+  60.66 Hz (3f1-4f2)         -13.8 dB: 62.4 Hz (T1+IP1): 0.99, 30.0 Hz (OOP2+T1): 0.04
+  61.54 Hz (10f2)            -16.5 dB: 62.4 Hz (T1+IP1): 1.00, 5.3 Hz (OOP1): 0.03
+  62.19 Hz (5f1-13f2)        -16.4 dB: 62.4 Hz (T1+IP1): 0.98, 5.3 Hz (OOP1): 0.03
+  62.84 Hz (?)                -9.9 dB: 62.4 Hz (T1+IP1): 0.94, 5.3 Hz (OOP1): 0.02
+  85.23 Hz (3f1)             -10.1 dB: 83.8 Hz (OOP3): 0.91, 62.4 Hz (T1+IP1): 0.07

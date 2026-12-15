@@ -1,0 +1,93 @@
+Experiment: ID 5209, Fixed 10g LE, root pitch angle 10 deg; window 46-70 s, airspeed 42.06-42.75 m/s (mean 42.34 m/s)
+Simulation: S10BeamRodLCOCharacterization_LE_FPSnone_Theta10.0_U42.3_tf40_Indicial_refined_mesh_μWing5.0e-6_μRod5.0e-5, window 15-40 s. Effect of the axial strain (omitted at the root and g10) at g7: rms of the LCO, 444.4 με (LE) and 386.3 με (TE), with 23.5 and 23.5 με of difference
+Mean strains in the windows (exp./sim.) [με]: root LE 1719/2039, root TE 1762/2046, g7 LE 752/860, g7 TE 860/862, g10 LE 396/403, g10 TE 411/404
+
+===== Experiment =====
+Base frequencies: f1 = 28.425 Hz, f2 = 5.708 Hz, f1/f2 = 4.9795 (closest p/q with q ≤ 6: 5/1, |f1 - p/q f2| = 0.1169 Hz, frequency resolution = 0.0417 Hz)
+f1/f2 is not a low-order rational: the lines are combinations of two incommensurate frequencies (2-torus)
+Spectral lines (combined spectrum, level relative to the maximum, combination m*f1 + n*f2, residual): 16 lines, 3 not explained by the combinations
+     5.071 Hz   -40.0 dB  unexplained
+     5.703 Hz   -20.5 dB  f2        m = 0, n = +1, residual = -0.005 Hz
+    22.715 Hz   -26.1 dB  f1-f2     m = 1, n = -1, residual = -0.001 Hz
+    23.349 Hz   -44.4 dB  unexplained
+    28.421 Hz     0.1 dB  f1        m = 1, n = +0, residual = -0.004 Hz
+    33.492 Hz   -41.8 dB  unexplained
+    34.121 Hz   -22.9 dB  f1+f2     m = 1, n = +1, residual = -0.012 Hz
+    39.821 Hz   -43.6 dB  f1+2f2    m = 1, n = +2, residual = -0.020 Hz
+    51.140 Hz   -39.3 dB  2f1-f2    m = 2, n = -1, residual = -0.001 Hz
+    56.845 Hz   -20.5 dB  2f1       m = 2, n = +0, residual = -0.004 Hz
+    62.538 Hz   -28.0 dB  2f1+f2    m = 2, n = +1, residual = -0.020 Hz
+    79.463 Hz   -33.2 dB  3f1-f2    m = 3, n = -1, residual = -0.103 Hz
+    85.289 Hz   -18.7 dB  3f1       m = 3, n = +0, residual = +0.015 Hz
+    90.956 Hz   -33.9 dB  3f1+f2    m = 3, n = +1, residual = -0.027 Hz
+   113.740 Hz   -37.3 dB  4f1       m = 4, n = +0, residual = +0.041 Hz
+   142.177 Hz   -44.0 dB  5f1       m = 5, n = +0, residual = +0.054 Hz
+Harmonic groups (inner analysis window): mean envelope of the 1st and 2nd groups, modulation depth (std/mean), correlation of the envelopes, and locking of the phase of the 2nd group to twice that of the 1st group of g7TE (ψ = φ2 - 2φ1)
+  rootOOP   A1 = 1059 (4.7%), A2 = 43.07 (35.5%), A2/A1 = 0.041, corr(A1,A2) = -0.17, ψ: PLV = 0.954, max. deviation = 69 deg
+  rootIP    A1 = 309.8 (3.9%), A2 = 74.38 (33.5%), A2/A1 = 0.240, corr(A1,A2) = +0.48, ψ: PLV = 0.980, max. deviation = 47 deg
+  g7LE      A1 = 703.7 (7.6%), A2 = 80.19 (44.6%), A2/A1 = 0.114, corr(A1,A2) = -0.60, ψ: PLV = 0.949, max. deviation = 133 deg
+  g7TE      A1 = 819.8 (7.0%), A2 = 31.72 (43.0%), A2/A1 = 0.039, corr(A1,A2) = -0.61, ψ: PLV = 0.979, max. deviation = 76 deg
+  g10LE     A1 = 774.7 (13.7%), A2 = 49.85 (197.3%), A2/A1 = 0.064, corr(A1,A2) = -0.81, ψ: PLV = 0.034, max. deviation = 180 deg
+  g10TE     A1 = 873.9 (6.0%), A2 = 54.23 (35.5%), A2/A1 = 0.062, corr(A1,A2) = -0.20, ψ: PLV = 0.868, max. deviation = 90 deg
+Instantaneous frequency of the 1st group of g7TE: mean = 28.421 Hz, 1%-99% range = [27.860, 28.845] Hz
+Slow dynamics at f2 = 5.708 Hz (amplitude of the oscillation, relative to the mean for the envelopes; phase relative to A1 of g7TE):
+  A1 of g7TE                         amplitude = 0.07224 (relative), phase =   +0.0 deg
+  A1 of rootIP                       amplitude = 0.04739 (relative), phase =  -98.7 deg
+  A2 of g7TE                         amplitude = 0.6018 (relative), phase = -152.6 deg
+  A2 of rootIP                       amplitude = 0.4648 (relative), phase = -153.6 deg
+  slow rootOOP                       amplitude = 150.3, phase = +101.5 deg
+  inst. freq. of LCO [Hz]            amplitude = 0.3581, phase = -104.6 deg
+  ψ of rootIP [deg]                  amplitude = 12.27, phase = +119.2 deg
+Mode compared with the slow dynamics: fn = 5.270 Hz (undamped), ζ = 0.157. At f2: f2/fn = 1.083; a linear oscillator with these properties, forced at f2, lags the force by 117.0 deg; for it to oscillate freely at f2, the coupling with the LCO must change its stiffness by +17.3% and cancel its damping
+Poincaré section: 654 points; 0-1 test for chaos (rootOOP on the section): K = 0.142
+ACF of rootOOP: maximum over the second half of the lags (2.5-5.0 s) = 0.926
+ACF of g7TE: maximum over the second half of the lags (2.5-5.0 s) = 0.922
+ACF of rootIP: maximum over the second half of the lags (2.5-5.0 s) = 0.920
+Bicoherence (segments: 43), at the main pairs of lines:
+  g7TE      (f1,f1)   b² = 0.989
+  g7TE      (f1,f2)   b² = 0.996
+  g7TE      (2f1,f2)  b² = 0.160
+  g7TE      (f2,f2)   b² = 0.944
+  g7TE      (2f1,f1)  b² = masked
+  rootIP    (f1,f1)   b² = 0.998
+  rootIP    (f1,f2)   b² = 0.995
+  rootIP    (2f1,f2)  b² = 0.203
+  rootIP    (f2,f2)   b² = 0.804
+  rootIP    (2f1,f1)  b² = 0.638
+LCO saturates at t ≈ 43.50 s; the f2 band of rootOOP grows from 44.00 to 46.73 s at σ = 0.326 1/s, with frequency 5.369 Hz (5.708 Hz once saturated): Floquet multipliers of the LCO |μ| = 1.0115, arg μ = ±68.0 deg (2π f/f1)
+
+===== Experiment vs simulation (same signals) =====
+f1 = 28.425 / 29.863 Hz, f2 = 5.708 / 4.240 Hz, f1/f2 = 4.980 / 7.042, 0-1 test K = 0.142 / 0.041
+  rootOOP  A1 = 1059.3 /  657.9 με (depth  4.7 / 21.8%), A2/A1 = 0.041 / 0.099 (depth 35.5 / 45.8%), corr(A1,A2) = -0.17 / +0.63, ψ PLV = 0.95 / 0.89
+  rootIP   A1 =  309.8 /  176.8 με (depth  3.9 / 17.7%), A2/A1 = 0.240 / 1.594 (depth 33.5 / 16.9%), corr(A1,A2) = +0.48 / -0.85, ψ PLV = 0.98 / 0.86
+  g7LE     A1 =  703.7 /  460.1 με (depth  7.6 / 16.2%), A2/A1 = 0.114 / 0.569 (depth 44.6 / 19.7%), corr(A1,A2) = -0.60 / -0.53, ψ PLV = 0.95 / 0.84
+  g7TE     A1 =  819.8 /  443.2 με (depth  7.0 / 22.2%), A2/A1 = 0.039 / 0.093 (depth 43.0 /  7.7%), corr(A1,A2) = -0.61 / -0.66, ψ PLV = 0.98 / 0.89
+  g10LE    A1 =  774.7 /  646.6 με (depth 13.7 / 16.3%), A2/A1 = 0.064 / 0.216 (depth 197.3 / 25.1%), corr(A1,A2) = -0.81 / -0.96, ψ PLV = 0.03 / 0.81
+  g10TE    A1 =  873.9 /  634.9 με (depth  6.0 / 19.2%), A2/A1 = 0.062 / 0.081 (depth 35.5 / 27.8%), corr(A1,A2) = -0.20 / +0.92, ψ PLV = 0.87 / 0.95
+
+ODS of the strongest lines of the experiment at the gauges (root, g7, g10, LE and TE): MAC with the ODS of the simulation at the same combination of its base frequencies, and with the aeroelastic modes (largest two). Amplitudes (exp.) [με]: root LE, root TE, g7 LE, g7 TE, g10 LE, g10 TE
+  5.07 Hz (?)            -40.0 dB | sim.    NaN Hz: MAC NaN | 5.2 Hz (OOP1): 0.95, 137.4 Hz (R1): 0.73 | 15 17 7 7 6 3
+  5.7 Hz (f2)            -20.5 dB | sim.   4.24 Hz: MAC 0.13 | 5.2 Hz (OOP1): 0.96, 137.4 Hz (R1): 0.70 | 144 159 72 79 42 41
+  22.72 Hz (f1-f2)       -26.1 dB | sim.  25.62 Hz: MAC 0.72 | 28.8 Hz (OOP2+T1): 0.69, 29.7 Hz (T1+OOP2+IP1): 0.65 | 53 4 23 40 21 35
+  28.42 Hz (f1)            0.1 dB | sim.  29.86 Hz: MAC 0.97 | 29.7 Hz (T1+OOP2+IP1): 0.96, 28.8 Hz (OOP2+T1): 0.90 | 1039 1029 660 769 742 819
+  33.49 Hz (?)           -41.8 dB | sim.    NaN Hz: MAC NaN | 29.7 Hz (T1+OOP2+IP1): 0.71, 28.8 Hz (OOP2+T1): 0.51 | 5 5 4 4 7 5
+  34.12 Hz (f1+f2)       -22.9 dB | sim.  34.10 Hz: MAC 0.66 | 29.7 Hz (T1+OOP2+IP1): 0.68, 28.8 Hz (OOP2+T1): 0.45 | 44 53 26 33 44 44
+  39.82 Hz (f1+2f2)      -43.6 dB | sim.  38.34 Hz: MAC 0.14 | 58.6 Hz (T1): 0.65, 29.7 Hz (T1+OOP2+IP1): 0.34 | 5 5 2 2 2 2
+  51.14 Hz (2f1-f2)      -39.3 dB | sim.  55.48 Hz: MAC 0.15 | 137.4 Hz (R1): 0.33, 5.2 Hz (OOP1): 0.16 | 4 8 4 5 6 12
+  56.85 Hz (2f1)         -20.5 dB | sim.  59.73 Hz: MAC 0.73 | 58.6 Hz (T1): 0.58, 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.21 | 28 88 57 24 5 38
+  62.54 Hz (2f1+f2)      -28.0 dB | sim.  63.97 Hz: MAC 0.76 | 58.6 Hz (T1): 0.47, 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.25 | 11 39 20 11 13 24
+  79.46 Hz (3f1-f2)      -33.2 dB | sim.  85.35 Hz: MAC 0.95 | 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.93, 29.7 Hz (T1+OOP2+IP1): 0.27 | 23 29 17 20 15 16
+  85.29 Hz (3f1)         -18.7 dB | sim.  89.59 Hz: MAC 0.95 | 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.92, 29.7 Hz (T1+OOP2+IP1): 0.29 | 105 132 103 109 61 70
+  90.96 Hz (3f1+f2)      -33.9 dB | sim.  93.83 Hz: MAC 0.94 | 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.90, 29.7 Hz (T1+OOP2+IP1): 0.29 | 17 22 20 19 11 10
+  113.74 Hz (4f1)        -37.3 dB | sim. 119.45 Hz: MAC 0.05 | 28.8 Hz (OOP2+T1): 0.27, 29.7 Hz (T1+OOP2+IP1): 0.24 | 5 9 12 9 14 9
+
+Main indicators (A1: 1st group of g7TE; A2/A1, corr and PLV: root IP strain):
+  case                            f1 [Hz]  f2 [Hz]  f1/f2   depth A1  A2/A1  corr(A1,A2)  PLV ψ   K (0-1)
+  experiment ID 5209              28.425    5.708   4.980     7.0%    0.24   +0.48        0.98   +0.14
+  beam rod (actual wing)          29.863    4.240   7.042    22.2%    1.59   -0.85        0.86   +0.04
+  wing EI3 x0.3                   28.441    5.629   5.052    31.1%    0.70   +0.30        0.90   +0.03
+  wing EI3 x3                     28.303        -       -     0.1%    1.04   +0.57        1.00   +0.24
+  rod E x0.5                      29.526        -       -     0.0%    1.23   -0.23        1.00   +0.12
+  rod E x10                       28.233    5.982   4.719    26.8%    1.33   -0.79        0.51   +0.84
+  inertia rod + inertia corr.     28.280    6.009   4.707    45.8%    1.34   -0.53        0.33   +0.91
+  inertia rod, no inertia corr.   28.332    6.191   4.577    51.5%    1.14   -0.31        0.37   +0.89
