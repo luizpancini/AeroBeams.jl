@@ -124,6 +124,7 @@ solve_eigen!
 geometrical_properties_Pazy
 get_sweptPazy_tip_inertias_from_baseline
 tip_loss_function_Pazy
+induced_incidence_function_Pazy
 typical_section_data
 create_Pazy
 create_PazyDelft

@@ -241,17 +241,18 @@ function update_tip_loss_factor!(kinematicsBasisA,element; initialize=false)
     # Skip if the tip loss function is not airspeed dependent or if it is not to be updated
     (!tipLossFunctionIsAirspeedDependent || !(updateTipLossWithAirspeed || initialize)) && return
 
-    @unpack ϖ = element.aero.loadsDistribution
+    @unpack ϖ,αᵢ = element.aero.loadsDistribution
 
     # Reference airspeed
     Uref = initialize ? 
            norm(kinematicsBasisA.v_A(0)) : 
            norm(kinematicsBasisA.state.v_A)
 
-    # Tip loss factor at element's midpoint value
+    # Tip loss factor and induced incidence at element's midpoint value
     ϖMid = ϖ(Uref,0.5)
+    αᵢMid = αᵢ(Uref,0.5)
 
-    @pack! element.aero.loadsDistribution = Uref,ϖMid
+    @pack! element.aero.loadsDistribution = Uref,ϖMid,αᵢMid
 
 end
 
@@ -627,14 +628,16 @@ function attached_flow_cn!(element,aeroStateCache,χ,δ)
     @unpack Uᵢ,Ωₐ,α = aeroStateCache.attachedVars.steadyKin
     @unpack αₑ,UₙdotMid = aeroStateCache.attachedVars.unsteadyKin
     @unpack Ma,Tnα,TnM,Tnθ̇ = aeroStateCache.attachedVars.flowParameters
+    @unpack αᵢMid = element.aero.loadsDistribution
     if ppSolver isa UnsteadySolver && !incompressibleInertialLoads
         χ1,χ2,χ3,χ4,χ5,χ6,χ7,χ8 = view(χ,inertialPitchPlungeStatesRange)
     end
 
-    # Circulatory component
+    # Circulatory component, with the incidence induced by the 3D flow added to the effective angle of attack
+    αₑᵢ = αₑ + αᵢMid
     cnC = smallAngles ? 
-          cnα * αₑ :
-          cnα * sin(αₑ) * cos(αₑ)
+          cnα * αₑᵢ :
+          cnα * sin(αₑᵢ) * cos(αₑᵢ)
     if isFlapped && flapSolver isa TableLookup
         cnC += cnδ * δ
     end
@@ -1379,12 +1382,13 @@ function BLi_cn!(element,aeroStateCache,χ,δ)
     @unpack Ma,Tnα,TnM,Tnθ̇ = aeroStateCache.attachedVars.flowParameters
     @unpack cnV = aeroStateCache.attachedVars.aeroCoefficients
     @unpack f2primeN = aeroStateCache.bliVars.states
+    @unpack αᵢMid = element.aero.loadsDistribution
     if !incompressibleInertialLoads
         χ1,χ2,χ3,χ4,χ5,χ6,χ7,χ8 = view(χ,inertialPitchPlungeStatesRange)
     end
 
-    # Circulatory component - attached flow
-    cnC = cnα * sin(αₑ) * cos(αₑ)
+    # Circulatory component - attached flow, with the incidence induced by the 3D flow added to the effective angle of attack
+    cnC = cnα * sin(αₑ+αᵢMid) * cos(αₑ+αᵢMid)
     if isFlapped && flapSolver isa TableLookup
         cnC += cnδ * δ
     end
@@ -1866,12 +1870,13 @@ function BLo_cn!(element,aeroStateCache,χ,δ)
     @unpack UₙdotMid,αₑ = aeroStateCache.attachedVars.unsteadyKin
     @unpack Ma,Tnα,TnM,Tnθ̇ = aeroStateCache.attachedVars.flowParameters
     @unpack f2Prime,cnVP,cnVN = aeroStateCache.bloVars.states
+    @unpack αᵢMid = element.aero.loadsDistribution
     if !incompressibleInertialLoads
         χ1,χ2,χ3,χ4,χ5,χ6,χ7,χ8 = view(χ,inertialPitchPlungeStatesRange)
     end
 
-    # Circulatory component - attached flow
-    cnC = cnα * sin(αₑ) * cos(αₑ)
+    # Circulatory component - attached flow, with the incidence induced by the 3D flow added to the effective angle of attack
+    cnC = cnα * sin(αₑ+αᵢMid) * cos(αₑ+αᵢMid)
     if isFlapped && flapSolver isa TableLookup
         cnC += cnδ * δ
     end

@@ -58,12 +58,16 @@ end
 # - `ϖ`: tip loss function in the element's local coordinate (ζ)
 # - `ϖMid`: tip loss correction factor at the element's midpoint
 # - `Uref`: reference wind speed for the element's tip loss correction factor
+# - `αᵢ`: induced incidence function in the element's local coordinate (ζ), which is zero without an induced incidence function in the aerodynamic surface
+# - `αᵢMid`: induced incidence [rad] at the element's midpoint
 #
 mutable struct AeroLoadsDistribution{F<:Function}
 
     ϖ::F
     ϖMid::Float64
     Uref::Float64
+    αᵢ::Function
+    αᵢMid::Float64
 
 end
 
@@ -1104,7 +1108,8 @@ end
 # Computes the aerodynamic loads distribution properites over the element's span
 function get_aero_loads_distribution(surface,x1_n1_norm,x1_n2_norm)
 
-    # Set local tip loss function
+    # Set local tip loss function and induced incidence function (zero if not given)
+    αᵢ = (U,ζ) -> 0.0
     if !surface.tipLoss.hasTipCorrection # No tip correction -> ϖ is constant and equal to one
         ϖ = (U,ζ) -> 1.0
     else # Tip correction is active -> ϖ is a function of the element's local coordinate (ζ)
@@ -1120,6 +1125,12 @@ function get_aero_loads_distribution(surface,x1_n1_norm,x1_n2_norm)
             ϖ = surface.tipLoss.tipLossFunctionIsAirspeedDependent ? 
                 build_varpi_from_tlf_airspeed(surface.tipLoss.tipLossFunction, s) : 
                 build_varpi_from_tlf(surface.tipLoss.tipLossFunction, s)
+            # Induced incidence function, if given, called as the tip loss function
+            if !isnothing(surface.tipLoss.inducedIncidenceFunction)
+                αᵢ = surface.tipLoss.tipLossFunctionIsAirspeedDependent ? 
+                     build_varpi_from_tlf_airspeed(surface.tipLoss.inducedIncidenceFunction, s) : 
+                     build_varpi_from_tlf(surface.tipLoss.inducedIncidenceFunction, s)
+            end
         end
     end
 
@@ -1127,7 +1138,7 @@ function get_aero_loads_distribution(surface,x1_n1_norm,x1_n2_norm)
     Uref = 0.0
 
     # Set loads distribution data
-    loadsDistribution = AeroLoadsDistribution(ϖ,ϖ(Uref,1/2),Uref)
+    loadsDistribution = AeroLoadsDistribution(ϖ,ϖ(Uref,1/2),Uref,αᵢ,αᵢ(Uref,1/2))
 
     return loadsDistribution
 
