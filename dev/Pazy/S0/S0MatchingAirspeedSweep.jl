@@ -1,7 +1,7 @@
 using AeroBeams, LinearInterpolations, JLD2
 
 # Test (available: ID1008_v1, ID1008_v2, ID1009; reference data in test/referenceData/PazyS0)
-testName = "ID1008_v2"
+testName = "ID1009"
 
 # Part of the test to be run: :full (speed-up, AoA change and speed-down), :up (speed-up only) or :down (speed-down only)
 runPart = :full
@@ -22,7 +22,7 @@ smoothAirspeedSignal = false
 smoothingWindow = Int(5e2)
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = true
+beamWingtipRod = false
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
@@ -257,7 +257,7 @@ ms = 4
 msw = 1
 αLin = 0.5
 αShade = 0.15
-windowFFT = 2^11
+windowFFT = 2^13
 lsExp = :solid
 lsAoA = [:solid, :dash, :dot]
 if interactivePlots
@@ -373,7 +373,7 @@ plt_gEps_spectrum = heatmap(t_gEps .+ t[1], f_gEps, S_gEps; ylims=[0,100], xlims
 display(plt_gEps_spectrum)
 savePlots && savefig(string(absPath,"/S0$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTESpectrogram.pdf"))
 
-f_gEps_exp, t_gEps_exp, S_gEps_exp = spectrogram(t_exp, gauge_eps_TE_exp, window=windowFFT)
+f_gEps_exp, t_gEps_exp, S_gEps_exp = spectrogram(t_exp, gauge_eps_TE_exp, window=2^11)
 tt = title * ", " * gaugeName * " Exp."
 plt_gEps_spectrum_exp = heatmap(t_gEps_exp .+ t_exp[1], f_gEps_exp, S_gEps_exp; ylims=[0,100], xlims=runWindow, title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 display(plt_gEps_spectrum_exp)
@@ -385,8 +385,8 @@ f_sim, _, psd_sim = get_FFT_and_PSD(t, SGEpsTE*1e6; removeBias=true)
 f_exp, _, psd_exp = get_FFT_and_PSD(t_exp[expRunIdx], gauge_eps_TE_exp[expRunIdx]; removeBias=true)
 tt = title * ", " * gaugeName * " [" * string(round(runWindow[1],digits=1)) * " - " * string(round(runWindow[2],digits=1)) * " s]"
 plt_gEps_psd = plot(title=tt, xlabel="Frequency [Hz]", ylabel="Strain PSD [dB]\n(ref. 1 \$\\mu\\varepsilon^2\$/Hz)", xlims=[0,100], ylims=[-40,80], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:topright)
-plot!(f_exp, 10*log10.(psd_exp); lw=lw, c=colors[2], label="Exp.")
-plot!(f_sim, 10*log10.(psd_sim); lw=lw, c=colors[1], label="AeroBeams")
+plot!(f_exp, 10*log10.(psd_exp); lw=lw, c=colors[2], alpha=αLin, label="Exp.")
+plot!(f_sim, 10*log10.(psd_sim); lw=lw, c=colors[1], alpha=αLin, label="AeroBeams")
 display(plt_gEps_psd)
 savePlots && savefig(string(absPath,"/S0$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTEPSD.pdf"))
 
