@@ -350,7 +350,7 @@ The spanwise reduction of the circulatory loads due to three-dimensional effects
     c_t &= \varpi_m c_t^C + \varpi_m^2 c_t^{LI} + c_t^{NC} \ \ ,
     \label{eq:ct_total}
 \end{align}
-where the lift-induced component is quadratic in the circulatory loads.
+where the lift-induced component is quadratic in the circulatory loads, and the circulatory components are computed with the effective angle of attack incremented by the induced incidence $\alpha_{i,m}=\alpha_i\lp U_{\mathrm{ref}},1/2\rp$ introduced in \cref{sec:uvlm_corrected_strip}.
 
 To keep the initial circulatory load of the two-dimensional wing, in accordance with Wagner's theory, the amplitudes of the circulatory indicial function in \cref{eq:chi_state_eqs} are scaled by the finite-wing lag factor
 \begin{align}
@@ -397,7 +397,7 @@ Specific to the Pazy wing, which features a NACA0018 airfoil, the experimental d
 \subsection{Dynamic stall extension}
 \label{sec:dynamic_stall}
 
-Dynamic stall is accounted for using a modified version of the Beddoes-Leishman model, introducing additional aerodynamic states to capture the nonlinear behavior of the airloads. The model was presented by \cite{dossantos2021improvements,dossantos2023reduced}, and its parameters were calibrated with data from \cite{green2017dynamic}, available at flow conditions of $Re \approx 1.0 \times 10^6$ and $Ma\approx 0.06 - 0.15$.
+Dynamic stall is accounted for using a modified version of the Beddoes-Leishman model, introducing additional aerodynamic states to capture the nonlinear behavior of the airloads. The model was presented by \cite{dossantos2021improvements,dossantos2023reduced}, and its parameters were calibrated with data from \cite{green2017dynamic}, available at flow conditions of $\mathrm{Re} \approx \mathcal{O}(10^6)$ and $\mathrm{Ma}\approx 0.06 - 0.15$.
 
 \subsection{Aeroelastic coupling: UVLM-corrected strip theory}
 \label{sec:uvlm_corrected_strip}
@@ -411,19 +411,20 @@ Strip theory neglects the spanwise coupling of the flow: the downwash induced by
 \end{equation}
 where $\xi\in[0,1]$ is the finite element's normalized arclength of the reference axis, $\theta$ is the root pitch angle, and $U$ is the free-stream airspeed. Since the UVLM is incompressible, $\varpi$ is a purely geometric correction, which does not depend on the Mach number but on $U$ through the deformed shape. As $\varpi$ multiplies the normal-force slope $c_{n_\alpha}$ of the airfoil of the surface, which carries the Prandtl-Glauert factor $1/\beta_p$ and the viscous effects of the airfoil database, the product $\varpi\,c_{n_\alpha}$ is the finite-wing slope with compressibility (for the flat-plate, $c_{n_\alpha}^{\mathrm{3D}}/\beta_p$). The function depends on the sweep angle, root pitch angle and airspeed because the deformed shape of the wing, and with it the spanwise load distribution, changes with them.
 
-The function is generated from static aeroelastic solutions of the UVLM coupled to the same beam model of the wing used with strip theory for $\Lambda\in\{0^\circ,10^\circ,20^\circ\}$, $\theta\in\{0^\circ,1^\circ,3^\circ,5^\circ,7^\circ,8.5^\circ,10^\circ\}$ and $U\in\{0.01,10,20,\dots,100\}$ m/s, with $5$ chordwise and $15$ spanwise panels over the semispan (and a symmetry plane at the root). The sectional normal force coefficient $c_n$ at each of the $16$ spanwise stations (the nodes of the panels, including root and tip) is the force along the normal to the deformed section, divided by the dynamic pressure, the chord and the tributary width projected on the unswept direction, $\Delta\ell\cos\Lambda$. The local incidence $\alpha_\ell$ of a section is the angle between the free-stream and its deformed chord, which includes the deformation (twist and bending slope) and excludes the induced downwash. It is therefore the angle of attack $\alpha$ of strip theory in steady flow, \cref{eq:U_alpha}. Two definitions of the normal-force slope are considered, each one giving a different type of tip loss function:
-\begin{itemize}
-    \item \emph{Tangent slope at fixed shape}: the ratio of the change of $c_n$ to the change of $\alpha_\ell$ of the same section when the root angle is perturbed by $\pm\delta\theta$ ($\delta\theta=0.1^\circ$) with the deformed shape of the wing frozen at the equilibrium of $\theta$,
-    \begin{equation}
-        c_{n_\alpha}^{\mathrm{tan}} = \frac{c_n\lp\theta+\delta\theta\rp-c_n\lp\theta-\delta\theta\rp}{\alpha_\ell\lp\theta+\delta\theta\rp-\alpha_\ell\lp\theta-\delta\theta\rp} \ \ .
-        \label{eq:cnalpha_tan}
-    \end{equation}
-    \item \emph{Secant slope}: the ratio $c_{n_\alpha}^{\mathrm{sec}}=c_n/\alpha_\ell$ at the equilibrium of $\theta$, with no perturbation.
-\end{itemize}
+The function is generated from static aeroelastic solutions of the UVLM coupled to the same beam model of the wing used with strip theory for $\Lambda\in\{0^\circ,10^\circ,20^\circ\}$, $\theta\in\{0^\circ,1^\circ,3^\circ,5^\circ,7^\circ,8.5^\circ,10^\circ\}$ and $U\in\{0.01,10,20,\dots,100\}$ m/s, with $5$ chordwise and $15$ spanwise panels over the semispan (and a symmetry plane at the root). The sectional normal force coefficient $c_n$ at each of the $16$ spanwise stations (the nodes of the panels, including root and tip) is the force along the normal to the deformed section, divided by the dynamic pressure, the chord and the tributary width projected on the unswept direction, $\Delta\ell\cos\Lambda$. The local incidence $\alpha_\ell$ of a section is the angle between the free-stream and its deformed chord, which includes the deformation (twist and bending slope) and excludes the induced downwash. It is therefore the angle of attack $\alpha$ of strip theory in steady flow, \cref{eq:U_alpha}. The normal-force slope is the \emph{tangent slope at fixed shape}: the ratio of the change of $c_n$ to the change of $\alpha_\ell$ of the same section when the root angle is perturbed by $\pm\delta\theta$ ($\delta\theta=0.1^\circ$) with the deformed shape of the wing frozen at the equilibrium of $\theta$,
+\begin{equation}
+    c_{n_\alpha}^{\mathrm{3D}} = \frac{c_n\lp\theta+\delta\theta\rp-c_n\lp\theta-\delta\theta\rp}{\alpha_\ell\lp\theta+\delta\theta\rp-\alpha_\ell\lp\theta-\delta\theta\rp} \ \ .
+    \label{eq:cnalpha_tan}
+\end{equation}
 
-The fixed-shape tangent slope has the best theoretical foundation, as it is the partial derivative of the aerodynamic load with respect to the local incidence at a given deformed shape. In strip theory, the beam model resolves the structural response, and the aerodynamic model must provide only the aerodynamic part of the linearized dynamics of the aeroelastic equilibrium, which governs its stability and its response to small perturbations. That derivative, given by the fixed-shape tangent slope, is a property of the aerodynamics alone (planform, sweep, shape and airspeed). The secant slope, in contrast, is not a derivative: it assigns to the local incidence the whole load of the section, including the load induced by the other sections, which exists even at zero local incidence, and is ill-conditioned where $\alpha_\ell\to0$. Moreover, the latter may exceed unity in the mid-span, which is not a loss. For the swept wing ($\Lambda=20^\circ$, $\theta>0$), for instance, the value of $\varpi$ at $\xi=0.6$ lies between $0.76$ and $0.80$ across the airspeeds and root angles for the fixed-shape tangent slope, whereas it reaches $1.12$ for the secant slope. For the undeformed wing, the two types are equal. Therefore, the tangent slope method is the one used in this work, i.e., $c_{n_\alpha}^{\mathrm{3D}}$ in \cref{eq:varpi_def} assumes the interpolated value of $c_{n_\alpha}^{\mathrm{tan}}$: $\varpi$ is evaluated by linear interpolation of the tabled values over $\Lambda$, $\theta$ and $U$ (constant outside the limits of the data).
+The fixed-shape tangent slope has the best theoretical foundation, as it is the partial derivative of the aerodynamic load with respect to the local incidence at a given deformed shape. In strip theory, the beam model resolves the structural response, and the aerodynamic model must provide only the aerodynamic part of the linearized dynamics of the aeroelastic equilibrium, which governs its stability and its response to small perturbations. That derivative, given by the fixed-shape tangent slope, is a property of the aerodynamics alone (planform, sweep, shape and airspeed). The secant slope $c_n/\alpha_\ell$, in contrast, is not a derivative: it assigns to the local incidence the whole load of the section, including the load induced by the other sections, which exists even at zero local incidence, and is ill-conditioned where $\alpha_\ell\to0$. Moreover, the latter may exceed unity in the mid-span, which is not a loss. For the swept wing ($\Lambda=20^\circ$, $\theta>0$), for instance, the value of $\varpi$ at $\xi=0.6$ lies between $0.76$ and $0.80$ across the airspeeds and root angles for the fixed-shape tangent slope, whereas it reaches $1.12$ for the secant slope. For the undeformed wing, the two are equal. Therefore, $c_{n_\alpha}^{\mathrm{3D}}$ in \cref{eq:varpi_def} is the fixed-shape tangent slope: $\varpi$ is evaluated by linear interpolation of the tabled values over $\Lambda$, $\theta$ and $U$ (constant outside the limits of the data).
 
-A consequence of the proportionality of the strip theory loads to the local incidence is that the load offset of the deformed wing, $c_n-\varpi\,c_{n_\alpha}\alpha_\ell$, is not represented by the fixed-shape tangent slope, which may underestimate the static deflection given by the UVLM at the highest airspeeds and root angles, whereas the secant slope reproduces the UVLM loads at its equilibrium but misrepresents their derivative. The static deflection is also affected by the chordwise position of the center of pressure, which in the UVLM moves toward the leading edge near the tip, increasing the nose-up twist, but is fixed at the aerodynamic center of the airfoil in strip theory.
+Since the strip theory loads are proportional to the local incidence, however, a tip loss function equal to the tangent slope does not reproduce the load of the deformed wing at its static equilibrium: the UVLM load includes the load induced by the other sections, which exists even at zero local incidence, and amounts to $15$--$18\%$ of the normal force at the mid-span of the $\Lambda=20^\circ$ wing at $\theta=10^\circ$ and $U=72$ m/s. This load is added by the \emph{induced incidence} $\alpha_i$, defined as the incidence offset that gives, with the tangent slope, the normal force of the UVLM at the equilibrium,
+\begin{equation}
+    \alpha_i\lp\xi;\Lambda,\theta,U\rp = \frac{c_n}{2\pi\,\varpi} - \alpha_\ell \ \ .
+    \label{eq:alpha_induced}
+\end{equation}
+The circulatory loads of strip theory are computed with the effective angle of attack incremented by $\alpha_i$ (\cref{eq:cn_total,eq:ln_span}). The induced incidence does not depend on the states, so the linearization of the loads about an equilibrium, which governs the flutter, is that of the tangent slope, whereas the static equilibrium has the load of the UVLM (and, with it, the secant-slope deformation). Unlike the secant slope, it is well-conditioned where $\alpha_\ell\to0$, and is null for the undeformed wing and for $\theta=0$. For the swept wing at $\theta=10^\circ$ and $U=70$ m/s it is $0.6$--$0.7^\circ$ in the mid-span. It is tabulated at the same conditions and span stations as $\varpi$, and evaluated by the same linear interpolation. It is a load frozen at the equilibrium of the table, so it is exact at the conditions of the UVLM and accurate for perturbations about them, but not a model of how the load redistribution changes with large departures from the equilibrium. The static deflection is also affected by the chordwise position of the center of pressure, which in the UVLM moves toward the leading edge near the tip, increasing the nose-up twist, but is fixed at the aerodynamic center of the airfoil in accordance with \cref{tab:NACA0018Pazy_attached_parameters} when using strip theory.
 
 \section{Pazy wing models}
 \label{sec:models}
@@ -431,7 +432,7 @@ A consequence of the proportionality of the strip theory loads to the local inci
 \subsection{Physical configurations}
 \label{sec:physical_configurations}
 
-\Cref{fig:Pazy_models_S0_S10_S20} shows the Pazy wings considered in this work: the original straight wing \cite{avin2022experimental} (S0), and the swept-back versions with 10 (S10) and 20 (S20) degrees of sweep \cite{revivo2026flutter,revivo2026flutterpost}. All of them are built with an aluminum spar, a 3-D printed Nylon chassis (ribs, leading- and trailing-edge stringers, and wingtip rod), and a thin polyester skin that gives the wing its aerodynamic contour. They feature a wingtip rod, whose characteristics will be shown to influence the overall wing dynamics under some circumstances. In the S0, the rod carries calibration masses, whereas in the swept wings it carries the flutter protection system (FPS), depicted in \cref{fig:Pazy_models_FPS}: weights are attached to one end of the rod through a mechanical fuse (a breaking beam) designed to break and release the weights upon high (fluttering) accelerations, thus increasing the flutter speed and arresting the oscillations \cite{revivo2026flutterpost}. The FPS can be mounted on the leading-edge (LE) or trailing-edge (TE) end of the wingtip rod of the swept wings, defining the S10LE, S10TE, S20LE, and S20TE configurations. The S20LE features no breaking beam, and its weights are rigidly attached to the rod. Alternatively, weights could be attached directly to the rod without a mechanical fuse, as shown in \cref{fig:Pazy_models_fixed_weights}.
+\Cref{fig:Pazy_models_S0_S10_S20} shows the Pazy wings considered in this work: the original straight wing \cite{avin2022experimental} (S0), and the swept-back versions with 10 (S10) and 20 (S20) degrees of sweep \cite{revivo2026flutter,revivo2026flutterpost}. All of them feature a wingtip rod, whose characteristics will be shown to influence the wing dynamics under some circumstances. In the swept wings there is a flutter protection system (FPS), depicted in \cref{fig:Pazy_models_FPS}: weights are attached to one end of the rod through a mechanical fuse (a breaking beam) designed to break and release the weights upon high (fluttering) accelerations, thus increasing the flutter speed and arresting the oscillations \cite{revivo2026flutterpost}. The FPS can be mounted on the leading-edge (LE) or trailing-edge (TE) end of the wingtip rod of the swept wings, defining the S10LE, S10TE, S20LE, and S20TE configurations. The S20LE features no breaking beam, and its weights are rigidly attached to the rod. Alternatively, weights could be attached directly to the rod without a mechanical fuse, as shown in \cref{fig:Pazy_models_fixed_weights}.
 
 \begin{figure}[htb!]
     \centering
@@ -457,9 +458,13 @@ A consequence of the proportionality of the strip theory loads to the local inci
     \label{fig:Pazy_models}
 \end{figure}
 
+\subsection{Wingtip rod models}
+
 \section{Steady aeroelastic response}
 
-% S0
+In this section, the steady aeroelastic response of the Pazy wings is analyzed using the UVLM and strip-theory-based aerodynamic models. The behavior is characterized in terms of the available experimental reference data for each test case, namely tip out-of-plane (OOP) displacement, root forces, tip twist, tip angle of attack, and strains at the wing spar. Unless otherwise stated, the beam-rod model with 16 rod elements is used to represent the wingtip rod, and the main wing is discretized with the refined mesh, as described in Part I of this study.
+
+\Cref{fig:S0BeamRodPitchRange} shows the steady aeroelastic response of the S0 wing over the airspeed range $U\in[0,60]$ m/s, for root pitch angles $\theta=[3^\circ,5^\circ,7^\circ]$, using reference experimental data from two test campaigns of \cite{avin2022experimental}. In \cref{fig:S0BeamRodPitchRange_tipOOP}, the tip OOP displacement is analyzed, while \cref{fig:S0BeamRodPitchRange_rootF3} and \cref{fig:S0BeamRodPitchRange_tipTwist} show the root normal force and tip twist, respectively. 
 
 \begin{figure}[htb!]
     \centering
@@ -487,7 +492,7 @@ A consequence of the proportionality of the strip theory loads to the local inci
     \label{fig:S0BeamRodPitchRange}
 \end{figure}
 
-% S10 and S20
+The steady aeroelastic response of the S10 and S20 wings is shown in \cref{fig:S10S20BeamRodSteadyPitchRange}, in the airspeed range $U\in[0,70]$ m/s, for pitch angles $\theta=[0^\circ,1^\circ,3^\circ,5^\circ,7^\circ,10^\circ]$. Note that the specific FPS configuration (LE or TE tip mass) does not appreciably affect the steady behavior, but the TE configuration is used. The tip OOP displacement, strains at the trailing-edge of the spar at approximately 40\% span (the position is chosen so that the center of a beam element's center coincides with a strain gauge of the experimental setup), and tip angle of attack are analyzed for both configurations. The reference experimental data for the tip OOP displacement and strains was obtained from the raw data of \cite{revivo2026S10data,revivo2025S20data}, and thus presents error bars estimated from the experimental uncertainty, while the tip angle of attack is digitized from \cite{revivo2026flutterpost}.
 
 \begin{figure}[htb!]
     \centering
@@ -533,7 +538,7 @@ A consequence of the proportionality of the strip theory loads to the local inci
         \label{fig:S20BeamRodSteadyPitchRange_tipAoA}
     \end{subfigure}
     \caption{Steady response of the S10 and S20 beam-rod models over the airspeed for the pitch range.}
-    \label{fig:S10_S20BeamRodSteadyPitchRange}
+    \label{fig:S10S20BeamRodSteadyPitchRange}
 \end{figure}
 
 \clearpage
@@ -554,17 +559,17 @@ A consequence of the proportionality of the strip theory loads to the local inci
     \begin{subfigure}[b]{0.495\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/S0BeamRodFlutterBoundariesPitch.pdf}
-        \caption{Hump flutter boundary -- pitch angle effect.}
+        \caption{Hump and hard flutter boundaries -- pitch angle effect.}
         \label{fig:S0BeamRodFlutterBoundariesPitch}
     \end{subfigure}
     \begin{subfigure}[b]{0.495\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/S0BeamRodFlutterBoundariesDisp.pdf}
-        \caption{Hump flutter boundary -- displacement effect.}
+        \caption{Hump and hard flutter boundaries -- displacement effect.}
         \label{fig:S0BeamRodFlutterBoundariesDisp}
     \end{subfigure}%
-    \caption{S0 beam-rod model: flutter boundary.}
-    \label{fig:S0_BeamRod_flutter}
+    \caption{S0 beam-rod model: flutter boundaries.}
+    \label{fig:S0BeamRodFlutter}
 \end{figure}
 
 % Swept wings
@@ -583,7 +588,7 @@ A consequence of the proportionality of the strip theory loads to the local inci
         \label{fig:S20BeamRodFlutterPitchRange_freq_TE}
     \end{subfigure}
     \caption{Aeroelastic frequencies of swept wings in TE configuration.}
-    \label{fig:S20_BeamRod_flutter}
+    \label{fig:S10S20BeamRodAeroFreqs}
 \end{figure}
 
 % S10
@@ -600,13 +605,13 @@ A consequence of the proportionality of the strip theory loads to the local inci
     \begin{subfigure}[b]{0.495\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/S10BeamRodFlutterBoundariesPitch.pdf}
-        \caption{Hump (LE) flutter boundary -- pitch angle effect.}
+        \caption{Hump (LE) and hard (TE) flutter boundaries -- pitch angle effect.}
         \label{fig:S10BeamRodFlutterBoundariesPitch}
     \end{subfigure}
     \begin{subfigure}[b]{0.495\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/S10BeamRodFlutterBoundariesDisp.pdf}
-        \caption{Hump (LE) flutter boundary -- displacement effect.}
+        \caption{Hump (LE) and hard (TE) flutter boundaries -- displacement effect.}
         \label{fig:S10BeamRodFlutterBoundariesDisp}
     \end{subfigure}
     \caption{S10 beam-rod model: flutter boundaries.}
@@ -627,13 +632,13 @@ A consequence of the proportionality of the strip theory loads to the local inci
     \begin{subfigure}[b]{0.495\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/S20BeamRodFlutterBoundariesPitch.pdf}
-        \caption{Hump (LE) flutter boundary -- pitch angle effect.}
+        \caption{Hump (LE) and hard (TE) flutter boundaries -- pitch angle effect.}
         \label{fig:S20BeamRodFlutterBoundariesPitch}
     \end{subfigure}
     \begin{subfigure}[b]{0.495\textwidth}
         \centering
         \includegraphics[width=\linewidth]{figures/S20BeamRodFlutterBoundariesDisp.pdf}
-        \caption{Hump (LE) flutter boundary -- displacement effect.}
+        \caption{Hump (LE) and hard (TE) flutter boundaries -- displacement effect.}
         \label{fig:S20BeamRodFlutterBoundariesDisp}
     \end{subfigure}
     \caption{S20 beam-rod model: flutter boundaries.}
@@ -669,7 +674,7 @@ A consequence of the proportionality of the strip theory loads to the local inci
         \label{fig:ID5209_g10EpsTESpectrogram_exp}
     \end{subfigure}
     \caption{S10 inertia-rod matching airspeed sweep (ID 5209, VLM-def, indicial).}
-    \label{fig:S10_inertia_rod_matching_g10}
+    \label{fig:S10InertiaRod_ID5209LCO}
 \end{figure}
 
 % S10 beam rod
@@ -709,7 +714,7 @@ A consequence of the proportionality of the strip theory loads to the local inci
         \label{fig:S10BeamRodMatchingAirspeedSweep_ID5209_VLM-def_Indicial_rootEpsTE}
     \end{subfigure}
     \caption{S10 beam-rod LCO (ID 5209, VLM-def, indicial).}
-    \label{fig:S10_beamrod_ID5209_LCO}
+    \label{fig:S10BeamRod_ID5209LCO}
 \end{figure}
 
 \begin{figure}
@@ -734,7 +739,7 @@ A consequence of the proportionality of the strip theory loads to the local inci
         \label{fig:ID5209_g10EpsTESpectrogram_exp2}
     \end{subfigure}
     \caption{S10 beam-rod spectrogram (ID 5209, VLM-def, indicial).}
-    \label{fig:S10_beamrod_ID5209_spectrogram}
+    \label{fig:S10BeamRod_ID5209LCO_spectrogram}
 \end{figure}
 
 % S0

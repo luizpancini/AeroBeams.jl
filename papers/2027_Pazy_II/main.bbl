@@ -1,4 +1,4 @@
-\begin{thebibliography}{19}
+\begin{thebibliography}{21}
 \newcommand{\enquote}[1]{``#1''}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
@@ -121,5 +121,15 @@ Revivo, B., and Raveh, D.~E., \enquote{Flutter, Post-Flutter, and Limit-Cycle
   Oscillations of Very Flexible Swept Wings,} \emph{AIAA Journal}, Vol.~64,
   No.~6, 2026{\natexlab{b}}, pp. 3329--3340.
 \newblock \doi{10.2514/1.J066240}.
+
+\bibitem[{Revivo and Raveh(2026{\natexlab{c}})}]{revivo2026S10data}
+Revivo, B., and Raveh, D.~E., \enquote{Experimental Data for the 10 Degree
+  Swept Pazy Wing ({S10}),} , 2026{\natexlab{c}}.
+\newblock \doi{10.5281/zenodo.19114860}.
+
+\bibitem[{Revivo and Raveh(2025)}]{revivo2025S20data}
+Revivo, B., and Raveh, D.~E., \enquote{Experimental data for the 20 degree
+  swept pazy wing,} , 2025.
+\newblock \doi{10.5281/zenodo.16354530}.
 
 \end{thebibliography}
