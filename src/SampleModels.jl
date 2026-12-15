@@ -74,12 +74,13 @@ function reference_axis_Pazy(Λ; mesh)
 
 end
 
-# Path of the CSV file with the reference data of the Pazy wing with sweep angle Λ (0, 10 or 20 degrees) for the given mesh (:nominal or :refined), in test/referenceData/PazyS<Λ> (PazyS0, PazyS10 or PazyS20), where the files of the wing without the tip rod (the straight wing, and only the inertia of the swept wing) have the suffix _norod. `kind` is :inertia (S<Λ>_inertia_matrices_<mesh>mesh.csv for the straight wing, and S<Λ>_<config>_inertia_matrices_<mesh>mesh.csv for the swept one, with the tip mass configuration `config`, which the straight wing does not have, so it is ignored; without the tip rod, the suffix _norod goes after the configuration: S<Λ>_norod_inertia_matrices_<mesh>mesh.csv for the straight wing, and S<Λ>_<config>_norod_inertia_matrices_<mesh>mesh.csv for the swept one) or :stiffness, S<Λ>_stiffness_matrices_<mesh>mesh_<tip>.csv (S0_norod_stiffness_matrices_<mesh>mesh.csv without the tip rod, which has no `tip`; for the swept wing, S<Λ>_baseline_stiffness_matrices_<mesh>mesh_<tip>.csv (or S<Λ>_baseline_norod_stiffness… without the tip rod) is also accepted, as the BeamROM scripts name the stiffness data of the baseline Nastran model, which the tip mass configurations do not change), the least squares ones, selected by the Nastran model with the rigid (`tip = :rigidtip`, the tip section of the wing is rigid, as the stiffness matrices require) or flexible (`:flextip`) tip rod. Throws a descriptive error if the data is not available
-function Pazy_data_file(kind::Symbol, Λ, mesh::Symbol; config::Symbol=:baseline, withWingtipRod::Bool=true, tip::Symbol=:rigidtip)
+# Path of the CSV file with the reference data of the Pazy wing with sweep angle Λ (0, 10 or 20 degrees) for the given mesh (:nominal or :refined), in test/referenceData/PazyS<Λ> (PazyS0, PazyS10 or PazyS20), where the files of the wing without the tip rod (the straight wing, and only the inertia of the swept wing) have the suffix _norod. `kind` is :inertia (S<Λ>_inertia_matrices_<mesh>mesh.csv for the straight wing, and S<Λ>_<config>_inertia_matrices_<mesh>mesh.csv for the swept one, with the tip mass configuration `config`, which the straight wing does not have, so it is ignored; without the tip rod, the suffix _norod goes after the configuration: S<Λ>_norod_inertia_matrices_<mesh>mesh.csv for the straight wing, and S<Λ>_<config>_norod_inertia_matrices_<mesh>mesh.csv for the swept one) or :stiffness, S<Λ>_stiffness_matrices_<mesh>mesh_<tip>.csv (S0_norod_stiffness_matrices_<mesh>mesh.csv without the tip rod, which has no `tip`; for the swept wing, S<Λ>_baseline_stiffness_matrices_<mesh>mesh_<tip>.csv (or S<Λ>_baseline_norod_stiffness… without the tip rod) is also accepted, as the BeamROM scripts name the stiffness data of the baseline Nastran model, which the tip mass configurations do not change), the least squares ones, selected by the Nastran model with the rigid (`tip = :rigidtip`, the tip section of the wing is rigid, as the stiffness matrices require) or flexible (`:flextip`) tip rod. With `fixedWeight=true` (inertia of the :LE and :TE configurations of the swept wings, with the tip rod), the file is S<Λ>_<config>_fixedWeight_inertia_matrices_<mesh>mesh.csv, of the Nastran model with the fixed weights (shaft collar rings) in place of the adapter, the breaking beam and the FPS weights, with the rod lumped in the tip. Throws a descriptive error if the data is not available
+function Pazy_data_file(kind::Symbol, Λ, mesh::Symbol; config::Symbol=:baseline, withWingtipRod::Bool=true, tip::Symbol=:rigidtip, fixedWeight::Bool=false)
 
     @assert kind in (:inertia, :stiffness) "kind must be :inertia or :stiffness"
     ΛDeg = round(Int, rad2deg(Λ))
     isStraight = ΛDeg == 0
+    @assert !fixedWeight || (kind == :inertia && withWingtipRod && !isStraight && config in (:LE, :TE)) "fixedWeight=true is only for the inertia matrices of the :LE and :TE configurations of the swept wings, with the tip rod"
     @assert withWingtipRod || isStraight || kind == :inertia "the stiffness matrices of the wing without the tip rod are only available for the straight wing"
     @assert config in (:baseline, :LE, :TE) "config must be :baseline, :LE or :TE"
     @assert tip in (:rigidtip, :flextip) "tip must be :rigidtip or :flextip"
@@ -87,7 +88,7 @@ function Pazy_data_file(kind::Symbol, Λ, mesh::Symbol; config::Symbol=:baseline
     prefix = "S$(ΛDeg)"
     # Name of the file without the extension, with the mesh in it: S<Λ>_<config>_norod_inertia_matrices_<mesh>mesh (the tip mass configuration comes before the _norod suffix), or S<Λ>_norod_stiffness_matrices_<mesh>mesh_<tip>
     stem = if kind == :inertia
-        prefix * (isStraight ? "" : "_" * String(config)) * norod * "_inertia_matrices_" * String(mesh) * "mesh"
+        prefix * (isStraight ? "" : "_" * String(config)) * (fixedWeight ? "_fixedWeight" : "") * norod * "_inertia_matrices_" * String(mesh) * "mesh"
     else
         prefix * norod * "_stiffness_matrices_" * String(mesh) * "mesh" * (withWingtipRod ? "_" * String(tip) : "")
     end
@@ -112,10 +113,10 @@ function Pazy_data_file(kind::Symbol, Λ, mesh::Symbol; config::Symbol=:baseline
 end
 
 # Sectional inertia matrix for a beam element given its mass, center of mass offset, inertia tensor, and length
-sectional_inertia_elem(m, η, J, Δℓ) = 1/Δℓ * [m*eye3          -m*tilde(η); 
+sectional_inertia_elem(m, η, J, Δℓ) = 1/Δℓ * [m*eye3        -m*tilde(η); 
                                               m*tilde(η) J-m*tilde(η)^2]
 
-# Transforms the nodal mass data of a swept wing from the Nastran basic frame (x chordwise positive aft, y spanwise along the unswept direction, z vertical) to the local beam frame (x1 along the swept reference axis, x2 toward the leading edge, x3 vertical), and sets the elemental sectional inertia matrices
+# Transforms the nodal mass data of a swept wing from the Nastran frame (x chordwise positive aft, y spanwise along the unswept direction, z vertical) to the local beam frame (x1 along the swept reference axis, x2 toward the leading edge, x3 vertical), and sets the elemental sectional inertia matrices
 function inertia_matrices_from_Nastran_data(; Λ,nElem,L,nodalPositions,m,m_x,m_y,m_z,Ixx,Iyy,Izz,Ixy,Ixz,Iyz) 
 
     # Rotation tensor from the Nastran basis to the undeformed beam basis b
@@ -143,44 +144,36 @@ function inertia_matrices_from_Nastran_data(; Λ,nElem,L,nodalPositions,m,m_x,m_
 
 end                                              
 
-# Whether the wingtip rod of the Pazy wing, if lumped in the wing's tip (`beamWingtipRod=false` in `create_Pazy`), has no flutter protection system (FPS), in which case the inertia of the wing is that of the Nastran model without the rod and the FPS (see `inertia_matrices_Pazy`), and the rod is added to it as point inertias (see `wingtip_rod_point_inertias_Pazy`). It applies to the :LE and :TE tip mass configurations of the swept wings with `fps=:none`. The FPS options `:nominal` and `:thicker` have the same inertia, so they use the matrices of the Nastran models, which have the rod, the adapter and the FPS weights lumped in the tip
-lumped_rod_without_fps_Pazy(Λ, config, fps) = fps == :none && config in (:LE, :TE) && !isapprox(rad2deg(Λ), 0; atol=1e-8)
+# Whether the wingtip rod of the Pazy wing, if lumped in the wing's tip (`beamWingtipRod=false` in `create_Pazy`), has no flutter protection system (`fps=:none`) in the :LE and :TE tip mass configurations of the swept wings, in which case the inertia of the wing is that of the Nastran model with the fixed weights (the shaft collar rings, clamped to the rod without the adapter, the breaking beam and the FPS weights) and the rod lumped in the tip, which has the data file S<Λ>_<config>_fixedWeight_inertia_matrices_<mesh>mesh.csv (see `Pazy_data_file`). The fixed weights are in the matrices, so they must not be added again as tip masses (see `pazy_fixed_tip_inertias`). The FPS options `:nominal` and `:thicker` have the same inertia, so they use the matrices of the Nastran models, which have the rod, the adapter and the FPS weights lumped in the tip
+fixed_weight_Pazy(Λ, config, fps) = fps == :none && config in (:LE, :TE) && !isapprox(rad2deg(Λ), 0; atol=1e-8)
 
-# Mass and inertia of the wingtip rod `rod` (in the format returned by `wingtip_rod_Pazy`), and of its calibration mass, as point inertias to be lumped in the wing: the vectors of masses, positions relative to the tip node of the wing (center of mass of each one) and inertia matrices about each center of mass, all resolved in the Nastran frame. The rod is a uniform circular bar along the x axis of that frame (the FPS, if any, is not included)
-function wingtip_rod_point_inertias_Pazy(rod)
+# Ad hoc factor on the tip node's torsional inertia (about the Nastran y axis) of the Pazy wing with sweep angle Λ and tip mass configuration `config`, applied by `inertia_matrices_Pazy` with `applyTipInertiaCorrection=true` to approximate the wingtip rod flexibility effects. The factors were calibrated with the T1 mode frequency of the Nastran models with the flexible tip rod, with the scripts dev/Pazy/S<Λ>/S<Λ>TipInertiaCalibration.jl for the matrices of the Nastran models with the FPS, and dev/Pazy/S10/S10LEFixedWeightTipInertiaCalibration.jl for the matrices with the fixed weights (`fixedWeight=true`, see `Pazy_data_file`), which are different and have their own factors
+function tip_inertia_factor_Pazy(Λ, config, fixedWeight)
 
-    ℓ = rod.xEnd - rod.xStart
-    m = rod.ρ*rod.A*ℓ
-    xCenter = (rod.xStart + rod.xEnd)/2
-    I11 = m*rod.d^2/8
-    I22 = m*(ℓ^2/12 + rod.d^2/16)
-    masses = [m]
-    η = [[xCenter, rod.offset[2], rod.offset[3]]]
-    inertias = [Matrix(Diagonal([I11, I22, I22]))]
-    if rod.calibrationMass > 0
-        push!(masses, rod.calibrationMass)
-        push!(η, [rod.xCalibration, rod.offset[2], rod.offset[3]])
-        push!(inertias, zeros(3,3))
+    ΛDeg = round(Int, rad2deg(Λ))
+    if ΛDeg == 0
+        return 1.10
+    elseif fixedWeight
+        factors = Dict((10,:LE) => 1.11, (20,:LE) => 1.19)
+        haskey(factors, (ΛDeg,config)) || throw(ArgumentError("the tip inertia factor of the Pazy wing with the fixed weights lumped in the tip is not calibrated for the sweep angle $(ΛDeg)° and the tip mass configuration :$config"))
+        return factors[(ΛDeg,config)]
+    else
+        factors = Dict((10,:LE) => 1.40, (10,:TE) => 1.35, (20,:LE) => 1.19, (20,:TE) => 1.16)
+        return get(factors, (ΛDeg,config), 1.0)
     end
-
-    return masses, η, inertias
-
+    
 end
 
-# Sectional inertia matrices of the Pazy wing with sweep angle Λ, read from `file` (default: the inertia matrices of the given mesh and tip mass configuration `config` (only for the swept wing), see `Pazy_data_file`). The nodal data is in the Nastran basic frame. `applyTipInertiaCorrection` applies an ad hoc factor on the tip node's inertia about the Nastran y axis for the :LE and :TE configurations of the swept wings (this correction accounts for the flexibility of the wingtip rod and the breaking beam of the flutter protection system). `fps` is the flutter protection system of the :LE and :TE configurations of the swept wings (see `create_Pazy`): with `:none` (and the default `file`), the data is that of the wing without the rod, the adapter, the breaking beam and the FPS weights (the matrices of the wing without the rod and with the tip mass configuration `config`, or the :baseline one if the calibration mass is carried by the rod, as in the wingtip rod modeled as a beam), and the inertia of the rod must be added to it (see `wingtip_rod_point_inertias_Pazy`); the other options use the matrices of the Nastran model with the FPS, which has the rod lumped in the tip
-function inertia_matrices_Pazy(Λ; mesh::Symbol=:nominal, config::Symbol=:baseline, applyTipInertiaCorrection::Bool=false, withWingtipRod::Bool=true, fps::Symbol=:nominal, file::Union{Nothing,String}=nothing)
+# Sectional inertia matrices of the Pazy wing with sweep angle Λ, read from `file` (default: the inertia matrices of the given mesh and tip mass configuration `config` (only for the swept wing), see `Pazy_data_file`). The nodal data is in the Nastran frame. `applyTipInertiaCorrection` applies an ad hoc factor on the tip node's inertia about the Nastran y axis for the :LE and :TE configurations of the swept wings (this correction accounts for the flexibility of the wingtip rod and the breaking beam of the flutter protection system). `fixedWeight` selects, for the :LE and :TE configurations of the swept wings, the data of the Nastran model with the fixed weights (shaft collar rings) clamped to the rod, instead of the adapter, the breaking beam and the FPS weights (`fps=:none` in `create_Pazy`, see `fixed_weight_Pazy`), which has the rod and the fixed weights lumped in the tip (the default `file` is then S<Λ>_<config>_fixedWeight_inertia_matrices_<mesh>mesh.csv)
+function inertia_matrices_Pazy(Λ; mesh::Symbol=:nominal, config::Symbol=:baseline, applyTipInertiaCorrection::Bool=false, withWingtipRod::Bool=true, fixedWeight::Bool=false, file::Union{Nothing,String}=nothing)
 
     # Geometrical properties
     nElem,L,_,_,nodalPositions = geometrical_properties_Pazy(mesh=mesh, Λ=Λ)
 
     # Data file
     if isnothing(file)
-        fileConfig, fileWithWingtipRod = config, withWingtipRod
-        if withWingtipRod && lumped_rod_without_fps_Pazy(Λ, config, fps)
-            fileConfig = wingtip_rod_Pazy(Λ, config, fps).calibrationMass > 0 ? :baseline : config
-            fileWithWingtipRod = false
-        end
-        file = Pazy_data_file(:inertia, Λ, mesh; config=fileConfig, withWingtipRod=fileWithWingtipRod)
+        @assert !fixedWeight || withWingtipRod "fixedWeight=true requires withWingtipRod=true"
+        file = Pazy_data_file(:inertia, Λ, mesh; config=config, withWingtipRod=withWingtipRod, fixedWeight=fixedWeight)
     end
 
     # Nodal data of the equivalent beam mass model (Nastran frame): mass, center of mass offsets from the reference axis and inertia tensor about the center of mass
@@ -188,18 +181,10 @@ function inertia_matrices_Pazy(Λ; mesh::Symbol=:nominal, config::Symbol=:baseli
     column(name) = Float64.(data[:, findfirst(==(name), vec(header))])
     @assert size(data,1) == nElem+1 "the beam mass model data of the Pazy wing with sweep angle $(round(Int, rad2deg(Λ)))° for mesh=:$mesh has $(size(data,1)) nodes, but $(nElem+1) are expected"
 
-    # Ad hoc factor on the tip node's torsional inertia for the LE and TE configurations (to approximate wingtip rod flexibility effects)
+    # Ad hoc factor on the tip node's torsional inertia (to approximate wingtip rod flexibility effects)
     Iyy = column("Iyy")
-    if applyTipInertiaCorrection && rad2deg(Λ) ≈ 0
-        Iyy[end] *= 1.10
-    elseif applyTipInertiaCorrection && rad2deg(Λ) ≈ 10 && config == :LE
-        Iyy[end] *= 1.40
-    elseif applyTipInertiaCorrection && rad2deg(Λ) ≈ 10 && config == :TE
-        Iyy[end] *= 1.35
-    elseif applyTipInertiaCorrection && rad2deg(Λ) ≈ 20 && config == :LE
-        Iyy[end] *= 1.19
-    elseif applyTipInertiaCorrection && rad2deg(Λ) ≈ 20 && config == :TE
-        Iyy[end] *= 1.16
+    if applyTipInertiaCorrection
+        Iyy[end] *= tip_inertia_factor_Pazy(Λ, config, fixedWeight)
     end
 
     return inertia_matrices_from_Nastran_data(Λ=Λ,nElem=nElem,L=L,nodalPositions=nodalPositions,m=column("m"),m_x=column("dx"),m_y=column("dy"),m_z=column("dz"),Ixx=column("Ixx"),Iyy=Iyy,Izz=column("Izz"),Ixy=column("Ixy"),Ixz=column("Ixz"),Iyz=column("Iyz"))
@@ -929,38 +914,39 @@ export get_sweptPazy_tip_inertias_from_baseline
 
 
 """ 
-    pazy_fixed_tip_inertias(; Λ::Real, tipMassConfig::Symbol, fps::Symbol=:none) -> (tipMasses, ηtipMasses, tipMassesInertias)
+    pazy_fixed_tip_inertias(; Λ::Real, tipMassConfig::Symbol, fps::Symbol=:none, beamWingtipRod::Bool=true) -> (tipMasses, ηtipMasses, tipMassesInertias)
 
-Returns the fixed tip masses (shaft collar rings), their positions, and inertias for the Pazy wing, considering the FPS configuration.
+Returns the fixed tip masses (shaft collar rings), their positions, and inertias for the Pazy wing, considering the FPS configuration. The result is to be passed to `create_Pazy` when the wingtip rod is modeled as a beam (`beamWingtipRod=true`). With `beamWingtipRod=false` it is empty, as the fixed weights are already in the inertia matrices of the tip of the wing (the Nastran models with the FPS, or with the fixed weights for `fps=:none`).
 
 # Keyword arguments
 - `Λ::Real`: sweep angle [rad]
 - `tipMassConfig::Symbol`: tip mass configuration, either `:LE` or `:TE`
 - `fps::Symbol`: FPS configuration, either `:none` (default), `:nominal`, or `:thicker`
+- `beamWingtipRod::Bool`: whether the wingtip rod is modeled as a beam in `create_Pazy`, which is where the fixed weights are placed (default: `true`)
 
 # Returns
 - `tipMasses::Vector{Float64}`: masses of the tip elements
 - `ηtipMasses::Vector{Vector{Float64}}`: positions of the tip masses
 - `tipMassesInertias::Vector{Matrix{Float64}}`: inertias of the tip masses
 """
-function pazy_fixed_tip_inertias(; Λ::Real, tipMassConfig::Symbol, fps::Symbol=:none)
+function pazy_fixed_tip_inertias(; Λ::Real, tipMassConfig::Symbol, fps::Symbol=:none, beamWingtipRod::Bool=true)
 
     Λis10deg = isapprox(Λ, deg2rad(10); atol=1e-8)
     Λis20deg = isapprox(Λ, deg2rad(20); atol=1e-8)
     @assert Λis10deg || Λis20deg "Sweep angle Λ must be either 10° or 20°"
 
-    # Return empty arrays if fps is not :none (either :nominal or :thicker)
-    fps != :none && return zeros(0), Vector{Vector{Float64}}(), Vector{Matrix{Float64}}()
+    # Return empty arrays if the fixed weights are in the inertia matrices of the wing (rod not modeled as a beam), or if fps is not :none (either :nominal or :thicker)
+    (!beamWingtipRod || fps != :none) && return zeros(0), Vector{Vector{Float64}}(), Vector{Matrix{Float64}}()
 
     # Tip mass (ring-shaped) properties (assumed, see /dev/Pazy/General/images/S20_20g_configuration.png)
     Ri = 0.01/2
     Ro = 2*Ri
-    h = Λis10deg ? 0.008 : 0.012
+    h = Λis10deg ? 0.008 : 0.011
     ρ = 7800
     ring = ring_inertia_properties(Ri, Ro, h, ρ)
 
     # Position of the center of the ring along the rod, from its leading edge end [m] (positive aft, i.e., towards the spar)
-    offsetFromTip = Λis10deg ? 0 : h
+    offsetFromTip = Λis10deg ? 0 : 2h
 
     # The data of the tip masses are resolved in the Nastran/Rod frame (x/x1 along the rod, positive aft from its leading edge, y/x2 spanwise unswept, z/x3 vertical), relative to the tip node of the wing
     rod = AeroBeams.wingtip_rod_Pazy(Λ,tipMassConfig,fps)
@@ -986,6 +972,20 @@ Computes the tip loss function for the Pazy wing
 - `Λ::Real`: sweep angle [rad]
 """
 function tip_loss_function_Pazy(type::Symbol,θ::Real,U::Real,Λ::Real)
+
+    # VLM: linear interpolation of the data
+    if type == :VLM
+        return vlm_spanwise_function(_VLM_tipLoss,θ,U,Λ)
+    # Fixed exponential decay tip loss
+    elseif occursin("FixedExponential", string(type))
+        return tip_loss_fixed_exponential(string(type))
+    else
+        error("Unknown tip loss function type: $type")
+    end
+
+end
+export tip_loss_function_Pazy
+
 
 """
     induced_incidence_function_Pazy(type::Symbol,θ::Real,U::Real,Λ::Real)
@@ -1014,20 +1014,6 @@ function induced_incidence_function_Pazy(type::Symbol,θ::Real,U::Real,Λ::Real)
 
 end
 export induced_incidence_function_Pazy
-
-
-    # VLM: linear interpolation of the data
-    if type == :VLM
-        return vlm_spanwise_function(_VLM_tipLoss,θ,U,Λ)
-    # Fixed exponential decay tip loss
-    elseif occursin("FixedExponential", string(type))
-        return tip_loss_fixed_exponential(string(type))
-    else
-        error("Unknown tip loss function type: $type")
-    end
-
-end
-export tip_loss_function_Pazy
 
 
 """
@@ -1089,8 +1075,8 @@ Returns the wing model and geometrical properties
 - `nElementsWingtipRod::Int`: number of elements of the wingtip rod beam (at least 6), without the extension of the S10 and S20 `:LE` and `:TE` configurations (one or two rigid elements, up to the center of mass of the FPS weights) and the short element of the rod at the hinge. Those in the part of the rod glued to the wing are fixed (4, as it has different rigid parts in the two planes of bending), and the others are distributed over the parts beyond it in proportion to their lengths (default: 12)
 - `wingtipRodData::Union{Nothing,NamedTuple}`: data of the wingtip rod modeled as a beam (`beamWingtipRod=true`), in the format returned by `wingtip_rod_Pazy` (default: `nothing`, which uses the data of the Nastran models, with the parameters calibrated with their natural frequencies and mode shapes). To recalibrate the rigid parts of the rod (`tied`) or the springs of the hinge (`hinge.springFactors`), modify a copy of the default data with `merge`
 - `tipMassConfig::Symbol`: configuration of the tip mass for the swept wings, can be `:baseline`, `:TE` or `:LE` (with `beamWingtipRod=true`, this sets the rod and the masses at its end). For the straight wing, only `:baseline` is applicable
-- `fps::Symbol`: flutter protection system (FPS) of the swept wings' `:LE` and `:TE` tip mass configurations, can be `:nominal`, `:thicker` or `:none`. With `beamWingtipRod=false`, only `:none` differs from `:nominal` (`:thicker` is the same, as the inertia is the same and the hinge is not modeled): the wing then has the inertia of the Nastran model without the rod, the adapter, the breaking beam and the FPS weights (or the `:baseline` one, in the S20, where the rod carries the calibration masses), and the rod and its calibration mass are lumped in the last element as point inertias (before the `tipMasses`). Modeled with the wingtip rod as a beam: With `:nominal`, the FPS is as in the Nastran models (the hinge of the breaking beam with its springs, when the configuration has one). With `:thicker`, the breaking beam is stiffened (`springFactors` of `:nominal` fps multiplied by 1.5). With `:none`, the adapter, the breaking beam and the FPS weights are removed, but the rod remains (default: `:nominal`)
-- `tipRodInertiaCorrection::Bool`: flag to apply an ad hoc factor on the tip node's torsional inertia for the `:LE` and `:TE` swept tip mass configurations (approximates the GVT torsional frequencies, which are lowered by the tip rod flexibility not captured by the stiffened-tip NASTRAN model from which the swept wing mass data was derived). Can be true only if `beamWingtipRod=false`
+- `fps::Symbol`: flutter protection system (FPS) of the swept wings' `:LE` and `:TE` tip mass configurations, can be `:nominal`, `:thicker` or `:none`. With `beamWingtipRod=false`, `:nominal` and `:thicker` are the same (the Nastran models with the FPS lumped in the tip), and `:none` is only available for the `:LE` and `:TE` configurations of the swept wings that have the data file with the fixed weights (shaft collar rings) clamped to the rod and lumped in the tip, S<Λ>_<config>_fixedWeight_inertia_matrices_<mesh>mesh.csv (a missing file throws a descriptive error). In this case, the fixed weights are in the inertia matrices, so they must not be passed as `tipMasses` (`pazy_fixed_tip_inertias` returns empty arrays with `beamWingtipRod=false`). `tipRodInertiaCorrection` can still be applied to these matrices. Modeled with the wingtip rod as a beam: With `:nominal`, the FPS is as in the Nastran models (the hinge of the breaking beam with its springs, when the configuration has one). With `:thicker`, the breaking beam is stiffened (`springFactors` of `:nominal` fps multiplied by 1.5). With `:none`, the adapter, the breaking beam and the FPS weights are removed, but the rod remains (default: `:nominal`)
+- `tipRodInertiaCorrection::Bool`: flag to apply an ad hoc factor on the tip node's torsional inertia for the `:LE` and `:TE` swept tip mass configurations (approximates the GVT torsional frequencies, which are lowered by the tip rod flexibility not captured by the stiffened-tip NASTRAN model from which the swept wing mass data was derived). With the fixed weights lumped in the tip (`fps=:none`, `beamWingtipRod=false`), the factor is the one calibrated for those matrices (see `tip_inertia_factor_Pazy`), and an error is thrown if it is not available. Can be true only if `beamWingtipRod=false`
 - `tipMasses::Vector{<:Real}`: masses of point inertias added to the tip of the wing (with `beamWingtipRod=true`, to the wingtip rod)
 - `ηtipMasses::Vector{<:Real}`: position vectors of added tip masses relative to the tip of the spar, resolved in the Nastran frame (x chordwise positive aft from the leading edge, y spanwise unswept and z vertical, which is the basis of the wingtip rod; it is rotated with the wing's pitch angle). With `beamWingtipRod=true`, each mass is added to the element of the rod (including its extension, if any) whose center is closest to its position
 - `tipMassesInertias::Vector{<:Matrix{<:Real}}`: mass moment of inertia matrices of the added tip masses, resolved in the Nastran frame, as `ηtipMasses`
@@ -1165,6 +1151,7 @@ function create_Pazy(;
     @assert isnothing(wingtipRodData) || beamWingtipRod "wingtipRodData requires beamWingtipRod=true"
     @assert fps in [:nominal, :thicker, :none] "fps must be either :nominal, :thicker or :none"
     @assert fps == :nominal || isnothing(wingtipRodData) "fps other than :nominal requires wingtipRodData=nothing (set the fps in the data of the rod with `wingtip_rod_Pazy`)"
+    @assert beamWingtipRod || fps in (:nominal, :thicker) || fixed_weight_Pazy(sweepAngle,tipMassConfig,fps) "fps=:none requires beamWingtipRod=true, except for the :LE and :TE tip mass configurations of the swept wings, which have the inertia matrices with the fixed weights lumped in the tip (S<Λ>_<config>_fixedWeight_inertia_matrices_<mesh>mesh.csv)"
     if beamWingtipRod
         @assert withWingtipRod "beamWingtipRod=true requires withWingtipRod=true"
         @assert (sweepAngle ≈ 0 || rad2deg(sweepAngle) ≈ 10 || rad2deg(sweepAngle) ≈ 20) && !useAePW3Matrices "the wingtip rod modeled as a beam is only available for the straight wing and the wings with 10 and 20 degrees of sweep, and not with the original AePW3 matrices"
@@ -1199,7 +1186,6 @@ function create_Pazy(;
 
     # Set airspeed as function of time
     if airspeed isa Real
-    inducedIncidenceFunction = U -> induced_incidence_function_Pazy(tipLossType,tipLossPitchAngle,U,sweepAngle)
         @assert airspeed >= 0 "airspeed must be non-negative"
         airspeedConst = Float64(airspeed)
         airspeed = t -> airspeedConst
@@ -1213,6 +1199,7 @@ function create_Pazy(;
 
     # Tip loss function and induced incidence, as functions of the airspeed
     tipLossFunction = U -> tip_loss_function_Pazy(tipLossType,tipLossPitchAngle,U,sweepAngle)
+    inducedIncidenceFunction = U -> induced_incidence_function_Pazy(tipLossType,tipLossPitchAngle,U,sweepAngle)
 
     # Fixed geometrical and discretization properties
     nElem,L,chord,referenceAxis,nodalPositions = geometrical_properties_Pazy(mesh=mesh,Λ=sweepAngle,useAePW3Matrices=useAePW3Matrices)
@@ -1234,17 +1221,7 @@ function create_Pazy(;
         inertiaConfig = beamWingtipRod && rod.calibrationMass > 0 ? 
                         :baseline : 
                         tipMassConfig
-        inertia_matrices_Pazy(sweepAngle; mesh=mesh, config=inertiaConfig, applyTipInertiaCorrection=tipRodInertiaCorrection, withWingtipRod=withWingtipRod && !beamWingtipRod, fps=fps)
-    end
-
-    # Rod lumped in the tip without the FPS: the wing has the inertia without the rod, which is added as point inertias
-    if !beamWingtipRod && lumped_rod_without_fps_Pazy(sweepAngle,tipMassConfig,fps)
-        rodMasses, ηrodMasses, rodMassesInertias = wingtip_rod_point_inertias_Pazy(wingtip_rod_Pazy(sweepAngle,tipMassConfig,fps))
-        tipMasses = vcat(rodMasses, tipMasses)
-        ηtipMasses = vcat(ηrodMasses, ηtipMasses)
-        inducedIncidenceFunction=inducedIncidenceFunction,
-        tipMassesInertias = vcat(rodMassesInertias, tipMassesInertias)
-        tipMassesElementIDs = isnothing(tipMassesElementIDs) ? nothing : vcat(fill(nElem,length(rodMasses)), tipMassesElementIDs)
+        inertia_matrices_Pazy(sweepAngle; mesh=mesh, config=inertiaConfig, applyTipInertiaCorrection=tipRodInertiaCorrection, withWingtipRod=withWingtipRod && !beamWingtipRod, fixedWeight=!beamWingtipRod && fixed_weight_Pazy(sweepAngle,tipMassConfig,fps))
     end
 
     # Rotation parametrization and rotation parameters from basis A to basis b(0)
@@ -1265,6 +1242,7 @@ function create_Pazy(;
         referenceAxis=referenceAxis,
         hasTipCorrection=hasTipCorrection,
         tipLossFunction=tipLossFunction,
+        inducedIncidenceFunction=inducedIncidenceFunction,
         updateAirfoilParameters=updateAirfoilParameters,
         Λ=sweepAngle,
         tipLossFunctionIsAirspeedDependent=hasTipCorrection,
@@ -1441,7 +1419,6 @@ function create_PazyDelft(;
     if hasTipCorrection
         @assert tipLossType == :VLM || occursin("FixedExponential", string(tipLossType)) "tipLossType must be :VLM or Symbol(\"FixedExponential-<value>\")"
     end
-    inducedIncidenceFunction = U -> induced_incidence_function_Pazy(tipLossType,tipLossPitchAngle,U,0)
     @assert isnothing(wingtipRodData) || beamWingtipRod "wingtipRodData requires beamWingtipRod=true"
     if beamWingtipRod
         @assert nElementsWingtipRod >= 4 "nElementsWingtipRod must be at least 4"
@@ -1464,6 +1441,7 @@ function create_PazyDelft(;
 
     # Tip loss function, as a function of the airspeed (straight wing)
     tipLossFunction = U -> tip_loss_function_Pazy(tipLossType,tipLossPitchAngle,U,0)
+    inducedIncidenceFunction = U -> induced_incidence_function_Pazy(tipLossType,tipLossPitchAngle,U,0)
 
     # Fixed geometrical and discretization properties
     nElem,L,chord,referenceAxis,nodalPositions = geometrical_properties_PazyDelft(mesh=mesh)
@@ -1473,7 +1451,6 @@ function create_PazyDelft(;
 
     # Wingtip rod data, if modeled as a beam
     rod = !beamWingtipRod ? nothing : isnothing(wingtipRodData) ? wingtip_rod_PazyDelft() : wingtipRodData
-        inducedIncidenceFunction=inducedIncidenceFunction,
 
     # Inertia matrices (the rod is lumped in the tip node, unless it is modeled as a beam, in which case it is removed from there)
     I = inertia_matrices_PazyDelft(mesh=mesh, rod=rod)
@@ -1496,6 +1473,7 @@ function create_PazyDelft(;
         referenceAxis=referenceAxis,
         hasTipCorrection=hasTipCorrection,
         tipLossFunction=tipLossFunction,
+        inducedIncidenceFunction=inducedIncidenceFunction,
         updateAirfoilParameters=updateAirfoilParameters,
         tipLossFunctionIsAirspeedDependent=hasTipCorrection,
         updateTipLossWithAirspeed=tipLossFunctionIsAirspeedDependent,
