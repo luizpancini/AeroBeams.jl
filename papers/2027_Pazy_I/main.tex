@@ -633,7 +633,7 @@ The authors acknowledge the support of the S\~ao Paulo Research Foundation (FAPE
 
 The sectional stiffness matrices of the beam models are obtained from the GFEM through the constrained least squares procedure summarized in \cref{sec:beam_condensation}, which is detailed here.
 
-Let the beam nodes (those of the reference axis chosen for the inertial condensation) be at $x_1=\xi_j$, $j=1,\dots,K$, with the root clamped ($\xi_1=0$) and the six unit load cases applied at the tip, $\xi_K$. The generalized displacements of node $j$ under each load case are collected in the $6\times 6$ matrix $\hat{\tens{\Upsilon}}_j$ (columns: load cases; rows: $\hat{\u}$ and $\hat{\vect{\theta}}$), obtained from the GFEM. Because the beam is statically determinate, the sectional resultants for a tip load $\hat{\vect{f}}=\lb\hat{\vect{F}}^\T\;\hat{\vect{M}}^\T\rb^\T$ are $\tens{P}\lp\xi_K-x_1\rp\hat{\vect{f}}$, where
+Let the beam nodes (those of the reference axis chosen for the inertial condensation) be at $x_1=\xi_j$, $j=1,\dots,K$, with the root clamped ($\xi_1=0$) and the six unit load cases applied at the tip, $\xi_K$. The generalized displacements of node $j$ under each load case are collected in the $6\times 6$ matrix $\hat{\tens{\Upsilon}}_j$ (columns: load cases; rows: $\hat{\u}$ and $\hat{\vect{\theta}}$), obtained from the GFEM. Here, the hat notation $\hat{\lp\cdot\rp}$ indicates quantities obtained from the GFEM. Because the beam is statically determinate, the sectional resultants for a tip load $\hat{\vect{f}}=\lb\hat{\vect{F}}^\T\;\hat{\vect{M}}^\T\rb^\T$ are $\tens{P}\lp\xi_K-x_1\rp\hat{\vect{f}}$, where
 \begin{align}
     \tens{P}\lp s\rp =
     \begin{bmatrix}

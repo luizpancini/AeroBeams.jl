@@ -67,16 +67,16 @@ function stiffness_table(io, header, data; diagonal::Bool)
     ]
     rows = [join(vcat(string(round(Int,data[r,1])), diagonal ? [sci(data[r,2]), sci(data[r,3])] : String[], [sci(data[r,k]) for (k,_,_) in selected]), " & ") for r in 1:size(data,1)]
     if diagonal
-        caption = "Diagonal entries of the sectional stiffness matrices of the S0 wing with the refined mesh and the flexible wingtip rod (beam-rod model). Each row is a beam element \$e\$ between the spanwise positions \$y_1\$ and \$y_2\$."
+        caption = "Diagonal entries of the sectional stiffness matrices of the S0 wing with the " * string(mesh) * " mesh and the flexible wingtip rod (beam-rod model). Each row is a beam element \$e\$ between the spanwise positions \$y_1\$ and \$y_2\$."
         label = "tab:S0_stiffness_refined_flextip_diagonal"
     else
-        caption = "Off-diagonal entries (upper triangle, the lower ones being symmetric) of the sectional stiffness matrices of the S0 wing with the refined mesh and the flexible wingtip rod (beam-rod model). The rows are the same beam elements \$e\$ as in the previous table."
+        caption = "Off-diagonal entries (upper triangle, the lower ones being symmetric) of the sectional stiffness matrices of the S0 wing with the " * string(mesh) * " mesh and the flexible wingtip rod (beam-rod model). The rows are the same beam elements \$e\$ as in the previous table."
         label = "tab:S0_stiffness_refined_flextip_offdiagonal"
     end
     write_table(io; caption, label, header=headerRows, rows, ncols=(diagonal ? 3 : 1)+length(selected), font=diagonal ? "small" : "scriptsize")
 end
 
-# Inertia matrices of the S0 wing with the refined mesh, without the wingtip rod (modeled as a beam)
+# Inertia matrices of the S0 wing with the nominal mesh, without the wingtip rod (modeled as a beam)
 function inertia_table(io)
     file = AeroBeams.Pazy_data_file(:inertia, deg2rad(sweep), mesh; withWingtipRod=false)
     header, data = read_csv(file)
@@ -93,7 +93,7 @@ function inertia_table(io)
         join(vcat("", "[m]", "[m]", [unit_label(unit) for (_,_,unit) in columns]), " & ")
     ]
     rows = [join(vcat(string(round(Int,data[r,col("node")])), sci(data[r,col("x")]), sci(data[r,col("y")]), [sci(data[r,col(name)]) for (name,_,_) in columns]), " & ") for r in 1:size(data,1)]
-    caption = "Sectional inertia matrices of the S0 wing with the refined mesh, for the wing without the wingtip rod (the rod being modeled as a separate beam). For each node \$k\$, at the position \$(x_k, y_k)\$ in the Nastran frame (\$x\$ along the chord, positive aft, \$y\$ along the unswept span), \$m\$ is the lumped mass, \$\\eta_i\$ the offset of its center of mass from the node in the \$i\$-th axis, and \$J_{ij}\$ the inertia tensor component about the center of mass about axes \$i\$ and \$j\$."
+    caption = "Sectional inertia matrices of the S0 wing with the " * string(mesh) * " mesh, for the wing without the wingtip rod (the rod being modeled as a separate beam). For each node \$k\$, at the position \$(x_k, y_k)\$ in the Nastran frame (\$x\$ along the chord, positive aft, \$y\$ along the unswept span), \$m\$ is the lumped mass, \$\\eta_i\$ the offset of its center of mass from the node in the \$i\$-th axis, and \$J_{ij}\$ the inertia tensor component about the center of mass about axes \$i\$ and \$j\$."
     write_table(io; caption, label="tab:S0_inertia_refined", header=headerRows, rows, ncols=3+length(columns), font="small")
 end
 
