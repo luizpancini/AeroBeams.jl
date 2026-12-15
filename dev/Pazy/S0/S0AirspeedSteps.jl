@@ -1,7 +1,11 @@
 using AeroBeams
 
 # Airspeed sweep direction
-steps = :up # :up or :down
+steps = :down # :up or :down
+
+# Airspeed sweep parameters
+airspeedRange = :exp # :AB (AeroBeams) or :exp (experimental)
+ΔU = 1
 
 # Root pitch angle [rad]
 θ = deg2rad(5)
@@ -10,7 +14,7 @@ steps = :up # :up or :down
 integrationMethod = GeneralizedAlpha(ρ∞=0.8)
 
 # Mesh
-mesh = :nominal
+mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
 beamWingtipRod = true
@@ -36,7 +40,7 @@ nModes = 3
 
 # Eigensolver method and minimum number of eigenvalues to be computed
 eigenmethod = :krylovkit
-nev = 50
+nev = 65
 
 # Strain gauge coordinates on the cross-section (the spar cs is 60 x 2.25 mm)
 x2SG_LE = 50e-3/2    # x2-position: on LE
@@ -51,8 +55,8 @@ rodModel = beamWingtipRod ? "BeamRod" : "InertiaRod"
 
 # Case ID
 idString = steps == :up ? 
-           string("Theta", round(rad2deg(θ),digits=1), "_", aeroSolver.name, "_upsteps") : 
-           string("Theta", round(rad2deg(θ),digits=1), "_", aeroSolver.name, "_downsteps")
+           string("Theta", round(rad2deg(θ),digits=1), "_", aeroSolver.name, "_airspeedRange", airspeedRange, "_DU", ΔU, "_upsteps") : 
+           string("Theta", round(rad2deg(θ),digits=1), "_", aeroSolver.name, "_airspeedRange", airspeedRange, "_DU", ΔU, "_downsteps")
 
 # Set paths
 relPath = "/dev/Pazy/S0/outputs/S0AirspeedSteps"
@@ -141,22 +145,38 @@ savefig(plt_Vgf,string(absPath,"/S0$(rodModel)AirspeedSteps_",idString,"_Vgf.pdf
 ## --- Dynamic problems setup ---
 
 # Airspeed range for dynamic problems [m/s]
-ΔU = 1
-URangeDyn = steps == :up ?
- collect(floor((flutterOnsetSpeed-ΔU)/ΔU)*ΔU:ΔU:ceil((flutterOffsetSpeed+ΔU)/ΔU)*ΔU) :
- collect(ceil((flutterOffsetSpeed+ΔU)/ΔU)*ΔU:-ΔU:floor((flutterOnsetSpeed-ΔU)/ΔU)*ΔU)
+if airspeedRange == :AB
+    URangeDyn = steps == :up ?
+    collect(floor((flutterOnsetSpeed-ΔU)/ΔU)*ΔU:ΔU:ceil((flutterOffsetSpeed+ΔU)/ΔU)*ΔU) :
+    collect(ceil((flutterOffsetSpeed+ΔU)/ΔU)*ΔU:-ΔU:floor((flutterOnsetSpeed-ΔU)/ΔU)*ΔU)
+elseif airspeedRange == :exp
+    # Experimental flutter onset and offset speeds at the root pitch angle θ, for the sweep direction (same reference data as in S0FlutterBoundaries)
+    referenceDir = joinpath(pkgdir(AeroBeams),"test","referenceData","PazyS0")
+    refData,_ = readdlm(joinpath(referenceDir,"S0_flutter_boundary_experimental.csv"),',';header=true)
+    sweepDir = steps == :up ? "up" : "down"
+    iRef = findfirst(i -> refData[i,1] == sweepDir && isapprox(refData[i,2], rad2deg(θ)), axes(refData,1))
+    isnothing(iRef) && error("No experimental flutter boundary for $(sweepDir) sweep at θ = $(rad2deg(θ)) deg")
+    # Lower and upper bounds of the flutter region, regardless of the sweep direction
+    flutterLowerSpeedExp, flutterUpperSpeedExp = extrema((refData[iRef,3], refData[iRef,4]))
+    URangeDyn = steps == :up ?
+    collect(floor((flutterLowerSpeedExp-ΔU)/ΔU)*ΔU:ΔU:ceil((flutterUpperSpeedExp+ΔU)/ΔU)*ΔU) :
+    collect(ceil((flutterUpperSpeedExp+ΔU)/ΔU)*ΔU:-ΔU:floor((flutterLowerSpeedExp-ΔU)/ΔU)*ΔU)
+end
+println("Airspeed range for dynamic problems: ", URangeDyn)
 
 # Airspeed profile variables
 N = length(URangeDyn)
 τ₀Range = 0.5*ones(N-1)  # Steady lower value time
 τ₁Range = 0.5*ones(N-1)  # Linear transition time
-τ₂Range = 20*ones(N-1)  # Steady upper value time
-# τ₂Range[findfirst(x->x>=flutterOnsetSpeed, URangeDyn)] = 10
-# τ₂Range[min(findfirst(x->x>=flutterOffsetSpeed, URangeDyn)+1,N-1)] = 10
+τ₂Range = 30*ones(N-1)  # Steady upper value time
 
 # Time variables
 Δt = 1e-4
 trackingFrequency = clamp(round(Int,5e-4/Δt), 1, 5)
+
+# Early termination: beyond the flutter boundary (U >= flutterOffsetSpeed for :up, U <= flutterOnsetSpeed for :down), the remaining simulations are aborted once the peak-to-peak LE and TE strains over the last oscWindow seconds of a segment are below oscTol (microstrains)
+oscWindow = 1   # [s]
+oscTol = 10     # [microstrains]
 
 # System solver options
 systemSolver = aeroSolver isa DynamicStallSolver ?
@@ -215,6 +235,22 @@ for (j,U) in enumerate(URangeDyn[1:end-1])
     κ3SG = [sol.states[i][SGelem].midpoint.κ[3] for i in idx]
     epsSGLE[j] = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE)
     epsSGTE[j] = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE)
+    # Check whether the oscillations have stopped at the airspeed reached at the end of the segment
+    if (steps == :up && URangeDyn[j+1] >= flutterOffsetSpeed) || (steps == :down && URangeDyn[j+1] <= flutterOnsetSpeed)
+        iWindow = findfirst(x -> x >= t[j][end]-oscWindow, t[j])
+        ptpLE = 1e6*(maximum(epsSGLE[j][iWindow:end]) - minimum(epsSGLE[j][iWindow:end]))
+        ptpTE = 1e6*(maximum(epsSGTE[j][iWindow:end]) - minimum(epsSGTE[j][iWindow:end]))
+        if ptpLE < oscTol && ptpTE < oscTol
+            println("Oscillations stopped at U = $(URangeDyn[j+1]) m/s (peak-to-peak LE = $(round(ptpLE,digits=2)), TE = $(round(ptpTE,digits=2)) microstrains): aborting remaining dynamic problems")
+            break
+        end
+    end
+end
+
+# Truncate outputs to the completed dynamic problems
+nSim = findlast(i -> isassigned(t,i), eachindex(t))
+for v in (Uvec,t,tipOOP,tipAoA,epsSGLE,epsSGTE,timespan,initialTime,finalTime)
+    resize!(v,nSim)
 end
 
 # Concatenate outputs of dynamic problems
@@ -237,7 +273,7 @@ lw = 2
 ms = 4
 msw = 1
 α = 0.5
-windowFFT = 2^11
+windowFFT = 2^13
 if interactivePlots
     plotlyjs()
 else
@@ -245,8 +281,13 @@ else
 end
 
 # Flutter onset and offset indices
-jFOn = findfirst(x -> x >= flutterOnsetSpeed, UAll)
-jFOff = findfirst(x -> x >= flutterOffsetSpeed, UAll)
+if steps == :up
+    jFOn = findfirst(x -> x >= flutterOnsetSpeed, UAll)
+    jFOff = findfirst(x -> x >= flutterOffsetSpeed, UAll)
+else
+    jFOn = findfirst(x -> x <= flutterOffsetSpeed, UAll)
+    jFOff = findfirst(x -> x <= flutterOnsetSpeed, UAll)
+end
 
 # Airspeed
 plt_U = plot(xlabel="Time [s]", ylabel="Airspeed [m/s]", xlims=extrema(tAll), ylims=extrema(UAll), tickfont=font(ts), guidefont=font(fs))
@@ -301,6 +342,9 @@ tCropped = tAll[jBegin:end] .- tAll[jBegin]
 epsSGCropped = epsSGLEAll[jBegin:end]
 f_eps, t_eps, S_eps = AeroBeams.spectrogram(tCropped, epsSGCropped*1e6, window=windowFFT)
 U_eps = UAll[searchsortedfirst.(Ref(tAll), t_eps)]
+idxU_eps = sortperm(U_eps)
+U_eps = U_eps[idxU_eps]
+S_eps = S_eps[:,idxU_eps]
 plt_eps_spectrum = heatmap(U_eps, f_eps, S_eps; ylims=[0,100], title="$(SGpos) LE strains spectrogram", xlabel="Airspeed [m/s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 plot!([flutterOnsetSpeed, flutterOnsetSpeed], [0, 100], ls=:dash, c=:black, lw=lw, label=false)
 plot!([UAll[1], U_eps[end]], rads2Hz.([flutterOnsetFreq, flutterOnsetFreq]), ls=:dash, c=:black, lw=lw, label=false)

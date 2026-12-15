@@ -27,8 +27,8 @@ nElementsWingtipRod = 16
 overrideFPS = false
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 5e-6
-μRod = 5e-5
+μWing = 0e-6
+μRod = 0e-5
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -92,7 +92,7 @@ gyroRange = data["gyro_range"]
 gyroPositions = data["gyro_t"]
 
 # Get tip masses and inertias for the current configuration (override FPS setting if applicable)
-tipMasses, ηtipMasses, tipMassesInertias = pazy_fixed_tip_inertias(Λ=Λ, tipMassConfig=tipMassConfig, fps = overrideFPS ? :nominal : fps)
+tipMasses, ηtipMasses, tipMassesInertias = pazy_fixed_tip_inertias(Λ=Λ, tipMassConfig=tipMassConfig, fps = overrideFPS ? :nominal : fps, beamWingtipRod=beamWingtipRod)
 
 # Display configuration
 println("ID $refID configuration: Λ=$(round(Int, rad2deg(Λ))) deg, θ=$(θ) deg, $(data["tip_weight_config"]),")
@@ -113,7 +113,7 @@ Uprofile = t -> LinearInterpolations.interpolate(t_exp, U_exp, clamp(t,t_exp[1],
 # Find flutter speed of configuration
 URangeFlutter = vcat(1e-3,1:1:90)
 nModes = 3
-eigenModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,sweepAngle=Λ,pitchAngle=deg2rad(θ),tipMassConfig=tipMassConfig,fps=fps,μWing=μWing,μRod=μRod,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,tipMasses=tipMasses,ηtipMasses=ηtipMasses,tipMassesInertias=tipMassesInertias)
+eigenModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,sweepAngle=Λ,pitchAngle=deg2rad(θ),tipMassConfig=tipMassConfig,fps=overrideFPS ? :nominal : fps,μWing=μWing,μRod=μRod,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,tipMasses=tipMasses,ηtipMasses=ηtipMasses,tipMassesInertias=tipMassesInertias)
 eigensols = Array{EigenSolution}(undef,length(URangeFlutter))
 global x0 = zeros(0)
 for (j,U) in enumerate(URangeFlutter)
@@ -170,14 +170,14 @@ flutterFreqExp = onset_exp[findfirst(≈(θ), onset_exp[:,1]), 4]
 
 ## Dynamic analysis
 # Model for steady problem
-steadyModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,sweepAngle=Λ,pitchAngle=deg2rad(θ),airspeed=U_exp[1],tipMassConfig=tipMassConfig,fps=fps,μWing=μWing,μRod=μRod,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,tipMasses=tipMasses,ηtipMasses=ηtipMasses,tipMassesInertias=tipMassesInertias)
+steadyModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,sweepAngle=Λ,pitchAngle=deg2rad(θ),airspeed=U_exp[1],tipMassConfig=tipMassConfig,fps=overrideFPS ? :nominal : fps,μWing=μWing,μRod=μRod,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,tipMasses=tipMasses,ηtipMasses=ηtipMasses,tipMassesInertias=tipMassesInertias)
 
 # Create and solve steady problem for initial airspeed
 steadyProblem = create_SteadyProblem(model=steadyModel)
 solve!(steadyProblem)
 
 # Model for dynamic problem
-dynamicModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,sweepAngle=Λ,pitchAngle=deg2rad(θ),airspeed=Uprofile,tipLossFunctionIsAirspeedDependent=true,tipMassConfig=tipMassConfig,fps=fps,μWing=μWing,μRod=μRod,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,tipMasses=tipMasses,ηtipMasses=ηtipMasses,tipMassesInertias=tipMassesInertias)
+dynamicModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,sweepAngle=Λ,pitchAngle=deg2rad(θ),airspeed=Uprofile,tipLossFunctionIsAirspeedDependent=true,tipMassConfig=tipMassConfig,fps=overrideFPS ? :nominal : fps,μWing=μWing,μRod=μRod,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,tipMasses=tipMasses,ηtipMasses=ηtipMasses,tipMassesInertias=tipMassesInertias)
 
 # Create and solve dynamic problem
 dynamicProblem = create_DynamicProblem(model=dynamicModel,integrationMethod=integrationMethod,initialTime=t_exp[1],finalTime=t_exp[end],Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
@@ -313,8 +313,8 @@ savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idSt
 
 # Tip OOP displacement
 plt_tipOOP = plot(xlabel="Time [s]", ylabel="Tip OOP disp. [% semispan]", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-plot!(t, tipOOP/L*100, lw=lw, c=epsColors[1], alpha=α, label="AeroBeams")
-plot!(t_240Hz_exp, tip_disp_exp*1e-3*100/L, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Revivo & Raveh (2025)")
+plot!(t, tipOOP/L*100, lw=lw, c=epsColors[1], alpha=α, label="AB")
+plot!(t_240Hz_exp, tip_disp_exp*1e-3*100/L, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Exp.")
 if showAirspeedInPlots
     plt_tipOOP_twin = twinx(plt_tipOOP)
     plot!(plt_tipOOP_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=extrema(t_exp))
@@ -325,8 +325,8 @@ savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idSt
 
 # Tip twist
 plt_tipTwist = plot(xlabel="Time [s]", ylabel="Tip twist [deg]", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs))
-plot!(t, tipTwist, lw=lw, c=epsColors[1], alpha=α, label="AeroBeams")
-plot!(t_240Hz_exp, tip_twist_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Revivo & Raveh (2025)")
+plot!(t, tipTwist, lw=lw, c=epsColors[1], alpha=α, label="AB")
+plot!(t_240Hz_exp, tip_twist_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Exp.")
 if showAirspeedInPlots
     plt_tipTwist_twin = twinx(plt_tipTwist)
     plot!(plt_tipTwist_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=extrema(t_exp))
@@ -348,9 +348,9 @@ display(plt_tipAOA)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_tipAoA.pdf"))
 
 # Root LE strains
-plt_rootEpsLE = plot(xlabel="Time [s]", ylabel="Near root LE strains (\$\\mu\$)", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-plot!(t, rootEpsLE*1e6, lw=lw, c=epsColors[1], alpha=α, label="AeroBeams")
-plot!(t_exp, root_eps_LE_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Revivo & Raveh (2025)")
+plt_rootEpsLE = plot(xlabel="Time [s]", ylabel="Near root LE strains (\$\\mu\\varepsilon\$)", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+plot!(t, rootEpsLE*1e6, lw=lw, c=epsColors[1], alpha=α, label="AB")
+plot!(t_exp, root_eps_LE_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Exp.")
 if showAirspeedInPlots
     plt_rootEpsLE_twin = twinx(plt_rootEpsLE)
     plot!(plt_rootEpsLE_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=extrema(t_exp))
@@ -360,9 +360,9 @@ display(plt_rootEpsLE)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_rootEpsLE.pdf"))
 
 # Root TE strains
-plt_rootEpsTE = plot(xlabel="Time [s]", ylabel="Near root TE strains (\$\\mu\$)", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-plot!(t, rootEpsTE*1e6, lw=lw, c=epsColors[1], alpha=α, label=false)
-plot!(t_exp, root_eps_TE_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label=false)
+plt_rootEpsTE = plot(xlabel="Time [s]", ylabel="Near root TE strains (\$\\mu\\varepsilon\$)", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+plot!(t, rootEpsTE*1e6, lw=lw, c=epsColors[1], alpha=α, label="AB")
+plot!(t_exp, root_eps_TE_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Exp.")
 if showAirspeedInPlots
     plt_rootEpsTE_twin = twinx(plt_rootEpsTE)
     plot!(plt_rootEpsTE_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=extrema(t_exp))
@@ -372,9 +372,9 @@ display(plt_rootEpsTE)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_rootEpsTE.pdf"))
 
 # Selected strain gauge LE strains
-plt_SGEpsLE = plot(xlabel="Time [s]", ylabel="$(uppercasefirst(gaugeName)) LE strains (\$\\mu\$)", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-plot!(t, SGEpsLE*1e6, lw=lw, c=epsColors[1], alpha=α, label="AeroBeams")
-plot!(t_exp, gauge_eps_LE_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Revivo & Raveh (2025)")
+plt_SGEpsLE = plot(xlabel="Time [s]", ylabel="$(uppercasefirst(gaugeName)) LE strains (\$\\mu\\varepsilon\$)", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+plot!(t, SGEpsLE*1e6, lw=lw, c=epsColors[1], alpha=α, label="AB")
+plot!(t_exp, gauge_eps_LE_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Exp.")
 if showAirspeedInPlots
     plt_SGEpsLE_twin = twinx(plt_SGEpsLE)
     plot!(plt_SGEpsLE_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=extrema(t_exp))
@@ -384,9 +384,9 @@ display(plt_SGEpsLE)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsLE.pdf"))
 
 # Selected strain gauge TE strains
-plt_SGEpsTE = plot(xlabel="Time [s]", ylabel="$(uppercasefirst(gaugeName)) TE strains (\$\\mu\$)", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-plot!(t, SGEpsTE*1e6, lw=lw, c=epsColors[1], alpha=α, label=false)
-plot!(t_exp, gauge_eps_TE_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label=false)
+plt_SGEpsTE = plot(xlabel="Time [s]", ylabel="$(uppercasefirst(gaugeName)) TE strains (\$\\mu\\varepsilon\$)", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+plot!(t, SGEpsTE*1e6, lw=lw, c=epsColors[1], alpha=α, label="AB")
+plot!(t_exp, gauge_eps_TE_exp, lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Exp.")
 if showAirspeedInPlots
     plt_SGEpsTE_twin = twinx(plt_SGEpsTE)
     plot!(plt_SGEpsTE_twin, ylabel="Airspeed [m/s]", tickfont=font(ts), guidefont=font(fs), xlims=extrema(t_exp))
@@ -398,8 +398,8 @@ savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idSt
 # Accelerometer readings along the selected axis (the experimental readings clip at the range of the sensor)
 for k in eachindex(accelSim)
     plt_accel = plot(xlabel="Time [s]", ylabel="Accelerometer $k, axis $accelAxis [g]", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-    plot!(t, accelSim[k][:,accelAxis], lw=lw, c=epsColors[1], alpha=α, label="AeroBeams")
-    plot!(t_imu_exp, accel_exp[k][:,accelAxis], lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Revivo & Raveh (2025)")
+    plot!(t, accelSim[k][:,accelAxis], lw=lw, c=epsColors[1], alpha=α, label="AB")
+    plot!(t_imu_exp, accel_exp[k][:,accelAxis], lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Exp.")
     plot!(collect(extrema(t_exp)), [accelRange -accelRange; accelRange -accelRange], lw=1, ls=:dash, c=:gray, label=false)
     if showAirspeedInPlots
         plt_accel_twin = twinx(plt_accel)
@@ -414,8 +414,8 @@ end
 for k in eachindex(gyroSim), axis in 1:2
     axisName = axis == 1 ? "bending" : "torsion"
     plt_gyro = plot(xlabel="Time [s]", ylabel="Gyro $k, axis $axis ($axisName) [deg/s]", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-    plot!(t, gyroSim[k][:,axis], lw=lw, c=epsColors[1], alpha=α, label="AeroBeams")
-    plot!(t_imu_exp, gyro_exp[k][:,axis], lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Revivo & Raveh (2025)")
+    plot!(t, gyroSim[k][:,axis], lw=lw, c=epsColors[1], alpha=α, label="AB")
+    plot!(t_imu_exp, gyro_exp[k][:,axis], lw=lw, ls=lsExp, c=epsColors[2], alpha=α, label="Exp.")
     plot!(collect(extrema(t_exp)), [gyroRange -gyroRange; gyroRange -gyroRange], lw=1, ls=:dash, c=:gray, label=false)
     if showAirspeedInPlots
         plt_gyro_twin = twinx(plt_gyro)
@@ -429,8 +429,8 @@ end
 # Torsion-to-bending ratio of the gyroscope rates at the flutter frequency: magnitude and phase
 for k in eachindex(gyroSim), (quantity,ind,label) in (("Mag",2,"|\$\\Omega_1^*\$ / \$\\Omega_2^*\$|"),("Phase",3,"\$\\phi\$ of \$\\Omega_1^*\$ w.r.t. \$\\Omega_2^*\$ [deg]"))
     plt_ratio = plot(xlabel="Time [s]", ylabel="Gyro $k: $label", title=title, xlims=extrema(t_exp), tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-    scatter!(ratioSim[k][1], ratioSim[k][ind], ms=ms, msw=0, c=epsColors[1], alpha=α, label="AeroBeams")
-    scatter!(ratioExp[k][1], ratioExp[k][ind], ms=ms, msw=0, c=epsColors[2], alpha=α, label="Revivo & Raveh (2025)")
+    scatter!(ratioSim[k][1], ratioSim[k][ind], ms=ms, msw=0, c=epsColors[1], alpha=α, label="AB")
+    scatter!(ratioExp[k][1], ratioExp[k][ind], ms=ms, msw=0, c=epsColors[2], alpha=α, label="Exp.")
     quantity == "Phase" && plot!(ylims=[-180,180],yticks=-180:30:180)
     display(plt_ratio)
     savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_gyro",k,"Ratio",quantity,".pdf"))
@@ -481,13 +481,13 @@ tt = title * ", " * gaugeName * " [" * string(round(minTime,digits=1)) * " - " *
 
 plt_gEps_psd = plot(title=tt, xlabel="Frequency [Hz]", ylabel="Strain PSD [dB]\n(ref. 1 \$\\mu\\varepsilon^2\$/Hz)", xlims=[0,200], ylims=[-40,80], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:topright)
 plot!(f_exp, 10*log10.(psd_exp); lw=lw, c=epsColors[2], label="Exp.")
-plot!(f_sim, 10*log10.(psd_sim); lw=lw, c=epsColors[1], label="AeroBeams")
+plot!(f_sim, 10*log10.(psd_sim); lw=lw, c=epsColors[1], label="AB")
 display(plt_gEps_psd)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTEPSD.pdf"))
 
 plt_gEps_psdNorm = plot(title=tt, xlabel="Normalized frequency", ylabel="Strain PSD [dB]\n(ref. 1 \$\\mu\\varepsilon^2\$/Hz)", xlims=[0,7], ylims=[-40,80], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:topright)
 plot!(f_exp/flutterFreqExp, 10*log10.(psd_exp); lw=lw, c=epsColors[2], label="Exp.")
-plot!(f_sim/(flutterOnsetFreq/2π), 10*log10.(psd_sim); lw=lw, c=epsColors[1], label="AeroBeams")
+plot!(f_sim/(flutterOnsetFreq/2π), 10*log10.(psd_sim); lw=lw, c=epsColors[1], label="AB")
 display(plt_gEps_psdNorm)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTEPSDNorm.pdf"))
 

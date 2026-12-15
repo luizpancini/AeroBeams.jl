@@ -1,7 +1,7 @@
 using AeroBeams, LinearInterpolations, JLD2
 
 # Test (available: ID1008_v1, ID1008_v2, ID1009; reference data in test/referenceData/PazyS0)
-testName = "ID1009"
+testName = "ID1008_v2"
 
 # Part of the test to be run: :full (speed-up, AoA change and speed-down), :up (speed-up only) or :down (speed-down only)
 runPart = :full
