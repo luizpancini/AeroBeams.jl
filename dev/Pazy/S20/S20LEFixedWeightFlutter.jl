@@ -1,21 +1,5 @@
 using AeroBeams
 
-function ring_inertia_properties(Ri, Ro, h, ρ)
-    @assert Ro > Ri > 0 "Set Ro > Ri > 0"
-    @assert h > 0 && ρ > 0 "h and ρ must be non-negative"
-
-    # Mass
-    V = π * (Ro^2 - Ri^2) * h
-    m = ρ * V
-
-    # Principal moments of inertia
-    I11 = m/2 * (Ro^2 + Ri^2)                  # around the symmetry axis
-    I22 = m/12 * (3*(Ro^2 + Ri^2) + h^2)       # transverse axes
-    I33 = I22
-
-    return (m=m, I=Diagonal([I11, I22, I33]))
-end
-
 # Sweep angle [rad]
 Λ = deg2rad(20)
 
@@ -23,22 +7,11 @@ end
 tipMassConfig = :LE
 fps = :none
 
-# Tip mass (ring-shaped) properties (assumed, see /dev/Pazy/General/images/S20_20g_configuration.png)
-Ri = 0.01/2
-Ro = 2*Ri
-h = 0.012
-ρ = 7800
-ring = ring_inertia_properties(Ri, Ro, h, ρ)
+# Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
+beamWingtipRod = false
 
-# Position of the center of the ring along the rod, from its leading edge end [m] (positive aft, i.e., towards the spar)
-offsetFromTip = h
-
-# The data of the tip masses are resolved in the Nastran/Rod frame (x/x1 along the rod, positive aft from its leading edge, y/x2 spanwise unswept, z/x3 vertical), relative to the tip node of the wing
-rod = AeroBeams.wingtip_rod_Pazy(Λ,tipMassConfig,fps)
-xRing = rod.xStart + offsetFromTip
-tipMasses = [ring.m]
-ηtipMasses = [rod.offset + (xRing - rod.offset[1])*[1,0,0]]
-tipMassesInertias = [Matrix(ring.I)]
+# Get tip masses and inertias for the current configuration
+tipMasses, ηtipMasses, tipMassesInertias = pazy_fixed_tip_inertias(Λ=Λ, tipMassConfig=tipMassConfig, fps=fps, beamWingtipRod=beamWingtipRod)
 
 # Root pitch angle range [rad]
 θRange = deg2rad.([10])
@@ -49,15 +22,12 @@ URange = vcat(0:1:90)
 # Mesh
 mesh = :refined
 
-# Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = false
-
 # Number of elements of the wingtip rod beam
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 5e-6
-μRod = 5e-5
+μWing = 0e-6
+μRod = 0e-5
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -109,7 +79,7 @@ end
 
 ## Plots
 # Set paths
-relPath = "/dev/Pazy/S20/outputs/S20LEFixed20gFlutter"
+relPath = "/dev/Pazy/S20/outputs/S20LEFixedWeightFlutter"
 absPath = string(pwd(),relPath)
 mkpath(absPath)
 
@@ -144,6 +114,6 @@ for (i,θ) in enumerate(θRange)
 end
 plt_Vgf = plot(plt_Vf,plt_Vg, layout=(2,1))
 display(plt_Vgf)
-savefig(plt_Vgf,string(absPath,"/S20LE$(rodModel)Fixed20gFlutter_Vgf.pdf"))
+savefig(plt_Vgf,string(absPath,"/S20LE$(rodModel)FixedWeightFlutter_Vgf.pdf"))
 
-println("Finished S20LEFixed20gFlutter.jl")
+println("Finished S20LEFixedWeightFlutter.jl")

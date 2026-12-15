@@ -7,8 +7,11 @@ using AeroBeams
 tipMassConfig = :LE
 fps = :none
 
-# Get tip masses and inertias for the current configuration (override FPS setting if applicable)
-tipMasses, ηtipMasses, tipMassesInertias = pazy_fixed_tip_inertias(Λ=Λ, tipMassConfig=tipMassConfig, fps=fps)
+# Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
+beamWingtipRod = true
+
+# Get tip masses and inertias for the current configuration
+tipMasses, ηtipMasses, tipMassesInertias = pazy_fixed_tip_inertias(Λ=Λ, tipMassConfig=tipMassConfig, fps=fps, beamWingtipRod=beamWingtipRod)
 
 # Root pitch angle range [rad]
 θRange = deg2rad.([10])
@@ -19,15 +22,12 @@ URange = vcat(0:1:90)
 # Mesh
 mesh = :refined
 
-# Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = true
-
 # Number of elements of the wingtip rod beam
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 5e-6
-μRod = 5e-5
+μWing = 0e-6
+μRod = 0e-5
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -79,7 +79,7 @@ end
 
 ## Plots
 # Set paths
-relPath = "/dev/Pazy/S10/outputs/S10LEFixed10gFlutter"
+relPath = "/dev/Pazy/S10/outputs/S10LEFixedWeightFlutter"
 absPath = string(pwd(),relPath)
 mkpath(absPath)
 
@@ -114,6 +114,6 @@ for (i,θ) in enumerate(θRange)
 end
 plt_Vgf = plot(plt_Vf,plt_Vg, layout=(2,1))
 display(plt_Vgf)
-savefig(plt_Vgf,string(absPath,"/S10LE$(rodModel)Fixed20gFlutter_Vgf.pdf"))
+savefig(plt_Vgf,string(absPath,"/S10LE$(rodModel)FixedWeightFlutter_Vgf.pdf"))
 
-println("Finished S10LEFixed10gFlutter.jl")
+println("Finished S10LEFixedWeightFlutter.jl")
