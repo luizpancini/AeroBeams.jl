@@ -1,0 +1,39 @@
+% Diagonal entries of the sectional stiffness matrices of the S0 wing (nominal mesh, 15 elements): BeamROM condensation of the rigid-rod (inertia-rod) Nastran model vs. the data used in the AePW3 (https://github.com/UM-A2SRL/AePW3-LDWG).
+% Read directly from test/referenceData/PazyS0 (markers at the element centers; the values are constant over each element). Requires pgfplots with the groupplots library; paths relative to the folder of main.tex.
+\pgfplotsset{
+    stiff/.style={width=3.75cm, height=1.4cm, scale only axis, grid=both, grid style={gray!25}, tick label style={font=\tiny}, label style={font=\scriptsize}, title style={font=\footnotesize, yshift=-3pt}, xmin=0, xmax=1, xtick={0,0.5,1}, enlargelimits={abs=0}, log ticks with fixed point}
+}
+\tikzset{
+    beamrom/.style={very thick, myblue, mark=*, mark size=1.3pt},
+    aepw/.style={very thick, orange!90!black, dashed, mark=square*, mark size=1.2pt, mark options={solid}}
+}
+% The span position is normalized by the wing span L = 0.549844 m (end of the last segment)
+\providecommand{\stiffplotbeamrom}[1]{%
+    \addplot[beamrom] table[col sep=comma, x expr={(\thisrow{y1}+\thisrow{y2})/(2*0.549844)}, y=#1] {../../test/referenceData/PazyS0/S0_stiffness_matrices_nominalmesh_rigidtip.csv};%
+}
+% The AePW3 values of S22 and S33 are estimated (not original), so they are not plotted
+\providecommand{\stiffplot}[1]{%
+    \stiffplotbeamrom{#1}%
+    \addplot[aepw] table[col sep=comma, x expr={(\thisrow{y1}+\thisrow{y2})/(2*0.549844)}, y=#1] {../../test/referenceData/PazyS0/S0_AePW3_stiffness_matrices.csv};%
+}
+\begin{tikzpicture}
+    \begin{groupplot}[stiff, group style={group size=3 by 2, horizontal sep=1.35cm, vertical sep=0.95cm, xlabels at=edge bottom, x descriptions at=edge bottom}, xlabel={Normalized span}]
+        \nextgroupplot[title={$S_{11}$ ($EA$) [N]}, ymin=9e6, ymax=11e6, scaled y ticks=base 10:-6]
+        \stiffplot{S11}
+        \nextgroupplot[title={$S_{22}$ ($GA_2$) [N]}, ymin=2e6, ymax=4e6, scaled y ticks=base 10:-6]
+        \stiffplotbeamrom{S22}
+        \nextgroupplot[title={$S_{33}$ ($GA_3$) [N]}, ymin=2e6, ymax=4e6, scaled y ticks=base 10:-6]
+        \stiffplotbeamrom{S33}
+        \nextgroupplot[title={$S_{44}$ ($GJ$) [N\,m$^2$]}, ymode=log, ymin=5, ymax=20, ytick={5,10,20}]
+        \stiffplot{S44}
+        \nextgroupplot[title={$S_{55}$ ($EI_2$) [N\,m$^2$]}, ymode=log, ymin=3, ymax=30, ytick={3,5,10,20,30}]
+        \stiffplot{S55}
+        \nextgroupplot[title={$S_{66}$ ($EI_3$) [N\,m$^2$]}, ymin=3000, ymax=3600, scaled y ticks=base 10:-3]
+        \stiffplot{S66}
+    \end{groupplot}
+    % Legend above the middle panel of the first row
+    \begin{scope}[shift={(group c2r1.north)}, yshift=0.75cm, font=\footnotesize]
+        \draw[beamrom] (-4.8,0.5) -- (-4.3,0.5) node[right, black] {BeamROM (nominal mesh)};
+        \draw[aepw] (1.5,0.5) -- (2.0,0.5) node[right, black] {AePW3 data \citep{riso2022aepw}};
+    \end{scope}
+\end{tikzpicture}

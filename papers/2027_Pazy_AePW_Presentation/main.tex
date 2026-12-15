@@ -1,0 +1,758 @@
+% !TEX program = pdflatex --shell-escape
+% Presentation of the Pazy wing papers (Part I: structural model and modal analysis; Part II: aeroelastic model, flutter and LCO).
+% Compile from this folder with pdflatex (the figures are read from ../2027_Pazy_I/figures and ../2027_Pazy_II/figures, the stiffness data from ../../test/referenceData).
+\documentclass[aspectratio=169]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath, amssymb, amsfonts, mathtools}
+\usepackage{cancel}
+\usepackage{tikz, tikz-3dplot}
+\usepackage{empheq}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\usepackage{animate}
+\usepackage[numbers,sort&compress]{natbib}
+
+% Theme, color and font
+\usetheme{CambridgeUS}
+\usecolortheme{wolverine}
+\usefonttheme{professionalfonts}
+
+% Other settings
+\setbeamercovered{still covered={\opaqueness<1->{2}}}
+\setbeamertemplate{navigation symbols}{}
+
+% Slide styles
+\usepackage{myslidestyle}
+\usetikzlibrary{fit, backgrounds}
+
+% Figures of the papers and wing shape of the reference frames figure (used by the load cases figure)
+\graphicspath{{../2027_Pazy_I/figures/}{../2027_Pazy_II/figures/}}
+\input{../2027_Pazy_I/figures/Pazy_reference_frames_data}
+
+% Notation of the papers
+\newcommand{\Stiff}{{\mat{\mathcal{S}}^{*}}}
+\newcommand{\Stiffe}{{\mat{\mathcal{S}}_e^{*}}}
+\newcommand{\Flex}{{\mat{\mathcal{C}}^{*}}}
+\newcommand{\Flexe}{{\mat{\mathcal{C}}_e^{*}}}
+\newcommand{\Inertia}{{\mat{\mathcal{I}}^{*}}}
+\newcommand{\Inertiae}{{\mat{\mathcal{I}}_e^{*}}}
+\newcommand{\dif}{\mathrm{d}}
+\newcommand{\bp}{b^{+}}
+
+% Blocks of the diagrams
+\tikzset{
+    blk/.style={draw=magenta, fill=magenta!5, thick, rectangle, rounded corners, align=center, minimum height=1.2cm, minimum width=2.8cm},
+    sub/.style={draw=cyan!70!black, fill=cyan!5, thick, rectangle, rounded corners, align=center},
+    flow/.style={draw, thick, ->, >=Stealth}
+}
+
+% Small caption below a figure
+\newcommand{\figcap}[1]{{\scriptsize #1}}
+
+% Cover
+\title[Beam modeling of the Pazy wings]{Beam modeling strategies for the Pazy wings}
+\subtitle{}
+\author[Luiz G. P. dos Santos et al.]{Luiz G. P. dos Santos\inst{1}, João P. T. P. dos Santos\inst{1}, \\ Flávio D. Marques\inst{1} and Guilherme R. Begnini\inst{2}}
+\institute[USP]{\inst{1}São Carlos School of Engineering, University of São Paulo \and \inst{2}Federal University of Bahia}
+\date[December 17, 2026]{December 17, 2026}
+
+\begin{document}
+
+% --- Title ---
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% % --- Roadmap ---
+% \begin{frame}{Roadmap}
+%     \centering
+%     \begin{tikzpicture}[
+%         blk/.append style={minimum width=4.1cm, minimum height=1.6cm, font=\small},
+%         part/.style={font=\bfseries\large, text=magenta!70!black, rotate=90, anchor=south}
+%     ]
+%         \node[blk] (b1) {\textbf{1. Beam condensation}\\ GFEM $\to$ sectional matrices\\ (BeamROM)};
+%         \node[blk, right=0.8cm of b1] (b2) {\textbf{2. Configurations}\\ wingtip rod models};
+%         \node[blk, right=0.8cm of b2] (b3) {\textbf{3. Modal analysis}\\ AeroBeams vs. Nastran \\ and GVT};
+%         \node[blk, below=1.6cm of b1] (b4) {\textbf{4. Aeroelastic model}\\ UVLM-corrected\\ strip theory};
+%         \node[blk, right=0.8cm of b4] (b5) {\textbf{5. Flutter boundaries}\\ S10 and S20};
+%         \node[blk, right=0.8cm of b5] (b6) {\textbf{6. Limit-cycle oscillations}\\ inertia-rod and beam-rod};
+%         \node[part] at ([xshift=-0.3cm]b1.west) {Part I};
+%         \node[part] at ([xshift=-0.3cm]b4.west) {Part II};
+%         \path[flow] (b1) -- (b2);
+%         \path[flow] (b2) -- (b3);
+%         \path[flow] (b4) -- (b5);
+%         \path[flow] (b5) -- (b6);
+%         % Down from b3, left along the gap between the rows, then down into b4
+%         \path[flow] (b3.south) -- ++(0,-0.8) -| (b4.north);
+%     \end{tikzpicture}
+% \end{frame}
+
+% === PART I: STRUCTURAL MODEL ==== %
+
+% --- Beam condensation: process ---
+\begin{frame}{Beam condensation from a GFEM}
+    \centering
+    \begin{tikzpicture}[
+        blk/.append style={text width=2.75cm, font=\footnotesize, minimum height=2.6cm},
+        sub/.append style={text width=3.0cm, font=\footnotesize, minimum height=1.3cm},
+        link/.style={font=\scriptsize, text=blue!70!black}
+    ]
+        \node[blk] (gfem) {\textbf{Generalized FE model}\\[2pt] Nastran (Technion)};
+        \node[sub, right=0.75cm of gfem, yshift=0.85cm] (inertia) {\textbf{Inertia module}};
+        \node[sub, below=0.4cm of inertia] (stiff) {\textbf{Stiffness module}};
+        \node[blk, right=0.75cm of stiff, yshift=0.85cm] (mats) {\textbf{Sectional matrices}\\[2pt] $\Inertiae$ and $\Stiffe$};
+        \node[blk, right=0.75cm of mats] (ab) {\textbf{AeroBeams}\\[2pt] Geometrically-exact beam theory};
+        \begin{pgfonlayer}{background}
+            \node[draw=magenta, dashed, rounded corners, fit=(inertia)(stiff), inner sep=6pt, fill=magenta!3, label={[font=\footnotesize\bfseries, text=magenta!70!black]above:BeamROM}] (rom) {};
+        \end{pgfonlayer}
+        \path[flow] (gfem) -- (rom);
+        \path[flow] (rom) -- (mats);
+        \path[flow] (mats) -- (ab);
+        \node[link, below=0.35cm of gfem] {\href{https://zenodo.org/communities/technion_ae_lab/records?q=&l=list&p=1&s=10&sort=newest}{\shortstack[c]{\texttt{zenodo.org/communities/}\\\texttt{technion\_ae\_lab}}}};
+        \node[link, below=0.35cm of rom] {\href{https://github.com/luizpancini/BeamROM}{\texttt{github.com/luizpancini/BeamROM}}};
+        \node[link, below=0.35cm of ab, xshift=-0.0cm] {\href{https://github.com/luizpancini/AeroBeams.jl}{\shortstack[c]{\texttt{github.com/luizpancini/}\\\texttt{AeroBeams.jl}}}};
+    \end{tikzpicture}
+\end{frame}
+
+% --- Beam meshes ---
+\begin{frame}{Beam condensation: meshes}
+    \begin{columns}[c]
+        \begin{column}{0.65\textwidth}
+            \centering
+            \resizebox{!}{0.75\textheight}{\input{figures/Pazy_meshes_nolegend.tex}}
+        \end{column}
+        \begin{column}{0.35\textwidth}
+            \footnotesize
+            \begin{tikzpicture}[
+                el/.style={blue!60!black, line width=1.1pt},
+                nom/.style={fill=blue!60!black, draw=blue!60!black, line width=0.4pt},
+                add/.style={fill=white, draw=red!70!black, line width=0.8pt},
+                lab/.style={anchor=west, text width=\dimexpr\linewidth-1cm\relax, align=left, font=\footnotesize}
+            ]
+                \draw[el] (0,0) -- (0.7,0);
+                \path[nom] (0.35,0) circle (1.8pt);
+                \node[lab] at (0.9,0) {\textbf{Nominal mesh}: 16 nodes (same distribution as \cite{riso2022aepw})};
+                \draw[el] (0,-1.7) -- (0.7,-1.7);
+                \path[nom] (0.1,-1.7) circle (1.8pt);
+                \path[add] (0.35,-1.7) circle (1.8pt);
+                \path[nom] (0.6,-1.7) circle (1.8pt);
+                \node[lab] at (0.9,-1.7) {\textbf{Refined mesh}: 30 nodes};
+                \draw[gray!60, line width=2.2pt, line cap=round] (0,-3.2) -- (0.7,-3.2);
+                \node[lab] at (0.9,-3.2) {Wingtip rod (can be modeled separately)};
+                \draw[gray!70, line width=0.3pt] (0,-4.5) -- (0.7,-4.5);
+                \node[lab] at (0.9,-4.5) {Rib};
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+    \vfill
+    {\footnotesize Reference axis at approximately the \textbf{elastic axis} of each wing ($\sim 45\%$-chord) $\implies$ minimizes couplings}
+\end{frame}
+
+% --- Inertia condensation ---
+\begin{frame}{Inertia condensation}
+    \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[x=1cm, y=1cm]
+        \def\dx{0.85}
+        \def\H{1.4}
+        % Regions of the GFEM nodes assigned to each beam node, delimited by the centers of the beam elements
+        \foreach \k [evaluate=\k as \xc using \k*2*\dx] in {0,...,4}{
+            \pgfmathsetmacro{\xa}{max(\xc-\dx,0)}
+            \pgfmathsetmacro{\xb}{min(\xc+\dx,8*\dx)}
+            \ifodd\k
+                \fill[cyan!15] (\xa,-\H/2-0.15) rectangle (\xb,\H/2+0.15);
+            \else
+                \fill[magenta!12] (\xa,-\H/2-0.15) rectangle (\xb,\H/2+0.15);
+            \fi
+        }
+        \fill[gray!10] (0,-\H/2) rectangle (8*\dx,\H/2);
+        \draw[gray!60] (0,-\H/2) -- (8*\dx,-\H/2) (0,\H/2) -- (8*\dx,\H/2);
+        % GFEM nodes at the ribs (leading edge, spar, trailing edge)
+        \foreach \i in {0,...,8}{
+            \draw[gray!60] (\i*\dx,-\H/2) -- (\i*\dx,\H/2);
+            \foreach \yy in {-0.5,0,0.5}{
+                \fill[gray!70] (\i*\dx,\yy*\H) circle (1.6pt);
+            }
+        }
+        % Centers of the beam elements (boundaries between regions)
+        \foreach \e in {1,...,4}{
+            \draw[dashed, thick, myred] (\e*2*\dx-\dx,-\H/2-0.15) -- (\e*2*\dx-\dx,\H/2+0.15);
+            \node[font=\scriptsize, myred, above=0.02cm] at (\e*2*\dx-\dx,\H/2+0.15) {$c_\e$};
+        }
+        % Reference axis, beam nodes and element centers
+        \draw[very thick, myblue] (0,0) -- (8*\dx,0);
+        \foreach \k in {0,...,4}{
+            \node[draw=myblue, fill=white, thick, inner sep=2.2pt] at (\k*2*\dx,0) {};
+        }
+        \foreach \e in {1,...,4}{
+            \node[diamond, draw=myred, fill=myred, inner sep=1.6pt] at (\e*2*\dx-\dx,0) {};
+        }
+        % Element length
+        \draw[<->, >=Stealth] (4*\dx,-\H/2-0.4) -- node[below, font=\scriptsize] {$\Delta l$} (6*\dx,-\H/2-0.4);
+        \draw[thin] (4*\dx,-\H/2-0.3) -- (4*\dx,-\H/2-0.5) (6*\dx,-\H/2-0.3) -- (6*\dx,-\H/2-0.5);
+        % Legend
+        \begin{scope}[shift={(0,-\H/2-1.15)}, font=\scriptsize]
+            \fill[gray!70] (0,0) circle (1.6pt) node[right=3pt, black] {GFEM node};
+            \node[draw=myblue, fill=white, thick, inner sep=2.2pt] at (0,-0.4) {};
+            \node[right=3pt, black] at (0,-0.4) {beam node};
+            \node[diamond, draw=myred, fill=myred, inner sep=1.6pt] at (0,-0.8) {};
+            \node[right=3pt, black] at (0,-0.8) {beam element center ($c_e$)};
+        \end{scope}
+    \end{tikzpicture}}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+    \small
+    \begin{itemize}
+        \setlength{\itemsep}{0.75em}
+        \item<1-> GFEM node $\implies$ \textbf{closest beam node$^*$}: element centers separate the regions of influence
+        \item<2-> Beam node: summed mass ($m_k$), center of mass offset ($\vect{\eta}_k$) and inertia tensor ($\mat{J}_k$)
+        \item<3-> Element $e$: $m_e$, $\vect{\eta}_e$, $\mat{J}_e$ are \textbf{weighted averages} of its nodal values:
+        \begin{center}
+            \begin{caixabloco}[width=0.8\textwidth]
+                \Inertiae = \frac{1}{\Delta l}
+                \begin{bmatrix}
+                    m_e \mat{I}_3 & m_e \widetilde{\vect{\eta}}_e^\T \\
+                    m_e \widetilde{\vect{\eta}}_e & \mat{J}_e + m_e \widetilde{\vect{\eta}}_e \widetilde{\vect{\eta}}_e^\T
+                \end{bmatrix}
+            \end{caixabloco}
+        \end{center}
+    \end{itemize}
+    \end{column}
+    \end{columns}
+    \vfill
+    {\footnotesize \textbf{*} Methodology and results (for the same reference axis) are the same as those of Riso for the AePW3 \cite{riso2022aepw}}
+\end{frame}
+
+% --- Stiffness condensation: tip load cases ---
+\begin{frame}{Stiffness condensation: tip load cases}
+    \begin{columns}[c]
+        \begin{column}{0.37\textwidth}
+            \centering
+            \input{figures/Pazy_load_cases.tex}
+        \end{column}
+        \begin{column}{0.63\textwidth}
+            \begin{itemize}
+                \setlength{\itemsep}{1.75em}
+                \item<1-> Linear tip displacements for a prismatic anisotropic beam \citep{hodges2006nonlinear}:
+                \begin{equation*}
+                    \begin{bmatrix} \hat{\vect{u}} \\ \hat{\vect{\theta}} \end{bmatrix}
+                    = \mat{\mathcal{C}}_{\text{global}}
+                    \begin{bmatrix} \textcolor{myred}{\hat{\vect{F}}} \\ \textcolor{myblue}{\hat{\vect{M}}} \end{bmatrix}
+                \end{equation*}
+                \vfill
+                \item<2-> \textbf{Six independent tip load cases} $\implies$ 36 equations for the 21 independent entries of $\mat{\mathcal{C}}_{\text{global}}$  
+                \vfill
+                \item<3-> But the Pazy is not prismatic $\implies$ needs spanwise-varying stiffness
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% --- Stiffness condensation: spanwise-varying stiffness ---
+\begin{frame}{Stiffness condensation: spanwise-varying stiffness}
+    \centering
+    \begin{tikzpicture}[x=1cm, y=1cm]
+        \def\n{6}
+        \def\dx{1.9}
+        % Clamp, beam and nodes
+        \path[chao] (-0.12,-0.3) rectangle (0,0.3);
+        \draw[thick] (0,-0.3) -- (0,0.3);
+        \draw[barra] (0,0) -- (\n*\dx,0);
+        \foreach \j in {0,...,\n}{
+            \node[draw=black, fill=white, circle, inner sep=1.8pt] at (\j*\dx,0) {};
+        }
+        % Elements and compliances
+        \foreach \e in {1,...,\n}{
+            \pgfmathsetmacro{\xm}{(\e-0.5)*\dx}
+            \node[font=\scriptsize, myblue, below=0.1cm] at (\xm,0) {$\Flex_{\e}$};
+        }
+        \node[font=\scriptsize, below=0.05cm] at (0,-0.3) {$\xi_1=0$};
+        \node[font=\scriptsize, anchor=south west] at (\n*\dx+0.1,+0.0) {$\xi_K$};
+        % Measured displacements at the nodes
+        \foreach \j in {1,...,\n}{
+            \draw[<->, thin, ForestGreen!70!black, dashed] (\j*\dx,0.12) -- (\j*\dx,0.5+0.07*\j);
+        }
+        \node[font=\scriptsize, ForestGreen!70!black, above=0.35cm] at (3.5*\dx,0.25+0.07*3) {GFEM displacements of node $i$: $\hat{\mat{\Upsilon}}_i$ (six load cases)};
+        % Tip load
+        \draw[forca] (\n*\dx,0) -- ++(0,-0.7) node[right] {$\textcolor{myred}{\hat{\vect{f}}} = \begin{bmatrix}
+            \hat{\vect{F}} \\ \hat{\vect{M}}
+        \end{bmatrix}$};
+    \end{tikzpicture}
+    \small
+    \setlength{\abovedisplayskip}{2pt}
+    \setlength{\belowdisplayskip}{2pt}
+    \begin{itemize}
+        \item<1-> \textbf{Unit load method}: node displacements are \textbf{linear} in the upstream compliances $\Flexe$,
+        \begin{equation*}
+            \hat{\mat{\Upsilon}}_i \approx \sum_{e=1}^{i-1} \int_{\xi_e}^{\xi_{e+1}} \mat{P}^\T(\xi_i - x_1)\, \Flexe \,\mat{P}(\xi_K - x_1) \, \dif x_1
+        \end{equation*}
+        \item<2-> Symmetrically constrained \textbf{least squares problem}: \\
+        \begin{center}
+        \begin{caixabloco}[width=0.4\textwidth]
+            \min_{\vect{c}} \lVert \mat{A}\,\vect{c} - \vect{b} \rVert_2^2 \ \ \implies \ \ \Stiffe = \Flexe^{-1}
+        \end{caixabloco}
+        \end{center}
+    \end{itemize}
+\end{frame}
+
+% --- Condensation results: S0 vs AePW3 ---
+\begin{frame}{Condensed stiffness of the S0 main wing: BeamROM vs AePW3}
+    \centering
+    \input{figures/S0_stiffness_comparison.tex}
+    \vfill
+    {\scriptsize Mid-span: $EA$, $EI_2$ and $GJ$ within 1\% of AePW3, $EI_3$ 6\% lower. Larger differences at the root and tip.}
+\end{frame}
+
+% --- Physical configurations ---
+\begin{frame}{Tip configurations}
+    \centering
+    \begin{columns}[c]
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=6cm, trim={0cm 20cm 0cm 12cm}, clip]{FPS system.png}\\
+            \figcap{{\normalsize Flutter protection system (FPS)}}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=6cm]{S20_20g_configuration.png}\\
+            \figcap{{\normalsize Fixed weights}}
+        \end{column}
+    \end{columns}
+    \par\vspace{0.3cm}
+    {\scriptsize Photos courtesy of Technion\par}
+    \par\vspace{0.7cm}
+    \begin{itemize}
+        \item<1-> S$\Lambda$LE/S$\Lambda$TE: defined by FPS/weight position on the rod
+    \end{itemize}
+\end{frame}
+
+% --- Wingtip rod modeling strategies ---
+\begin{frame}{Wingtip rod modeling strategies}
+    \centering
+    \begin{tikzpicture}[
+        wing/.style={fill=gray!15, draw=gray!70},
+        rodb/.style={very thick, myblue},
+        mass/.style={fill=red!60!black, draw=none},
+        nd/.style={circle, fill=white, draw=black, inner sep=1.5pt}
+    ]
+        % Beam-rod: the rod is a separate beam
+        \begin{scope}
+            \fill[wing] (-0.5,-1.3) rectangle (0.5,0);
+            \draw[very thick] (0,-1.3) -- (0,0);
+            \draw[rodb] (-1.5,0) -- (1.5,0);
+            \foreach \x in {-1.5,-1.0,-0.5,0,0.5,1.0,1.5}{\node[nd] at (\x,0) {};}
+            \fill[mass] (-1.62,-0.1) rectangle (-1.38,0.1);
+            \node[font=\footnotesize\bfseries, magenta!70!black] at (0,-1.7) {Beam-rod};
+        \end{scope}
+        % Inertia-rod: the rod is lumped into the main wing
+        \begin{scope}[xshift=7.4cm]
+            \fill[wing] (-0.5,-1.3) rectangle (0.5,0);
+            \draw[very thick] (0,-1.3) -- (0,0);
+            \draw[dashed, thick] (-1.5,0) -- (1.5,0);
+            \node[nd] at (0,0) {};
+            \fill[mass] (-1.62,-0.1) rectangle (-1.38,0.1);
+            \node[font=\footnotesize\bfseries, magenta!70!black] at (0,-1.7) {Inertia-rod};
+        \end{scope}
+    \end{tikzpicture}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \footnotesize
+            \begin{itemize}
+                \setlength{\itemsep}{1.0em}
+                \item<1-> Rod as a \textbf{separate beam}
+                \item<2-> Reference: \textbf{flexible-rod} (nominal) Nastran model
+                \item<3-> The rod's flexibility affects the main-wing stiffness condensation
+                \item<4-> Rod's inertia is in its own beam
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \footnotesize
+            \begin{itemize}
+                \setlength{\itemsep}{1.0em}
+                \item<1-> Rod modeled by its \textbf{inertia only} (\cite{riso2022aepw}'s approach)
+                \item<2-> Reference: \textbf{rigid-rod} Nastran model
+                \item<3-> Rod's rigidity also affects the main-wing stiffness condensation
+                \item<4-> Ad hoc \textbf{tip inertia correction} $\Delta J_{yy}$ to account for the omitted flexibility (mainly that of the breaking beam)
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% --- Wingtip rod model ---
+\begin{frame}{Wingtip rod model and calibration (beam-rod)}
+    \begin{columns}[c]
+        \begin{column}{0.45\textwidth}
+            \centering
+            \includegraphics[height=5.5cm]{S20_wingtip_rod.pdf}\\
+            \figcap{S20TE (link and FPS not to scale)}
+        \end{column}
+        \begin{column}{0.55\textwidth}
+            \small
+            \begin{itemize}
+                \setlength{\itemsep}{1.0em}
+                % \item Small rigid link to the main wing tip node
+                \item<1-> Rigid regions in OOP and IP directions: due to the attachment to the last rib
+                \item<2-> Flexible regions: regular beam elements
+                \item<3-> Fixed adapter and FPS weights: concentrated masses
+                \item<4-> Breaking beam: rigid element and hinge with springs $k_T = \tfrac{GJ}{L}$, $k_{\text{OOP}} = \gamma_2\tfrac{EI_2}{L}$, $k_{\text{IP}} = \gamma_3\tfrac{EI_3}{L}$
+                \item<5-> \textbf{Calibration}: optimize $\gamma_2$, $\gamma_3$ and rigid-region limits to match the first 15 Nastran frequencies
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% --- Modal analysis: natural frequencies ---
+\begin{frame}{Modal analysis: natural frequencies}
+    \begin{columns}[c]
+        \begin{column}{0.56\textwidth}
+            \centering
+            \includegraphics[height=7.0cm]{PazyModalFrequencyLevels.pdf}
+        \end{column}
+        \begin{column}{0.44\textwidth}
+            \footnotesize
+            \begin{itemize}
+                \setlength{\itemsep}{2.0em}
+                \item<1-> Beam-rod vs flexible-rod Nastran (NX). Inertia-rod vs rigid-rod NX
+                \item<2-> Modes paired if MAC $> 0.8$ (gray lines)
+                \item<3-> Differences mostly \textbf{below 2\%}
+                \item<4-> The rod's flexibility changes the T1 frequency by up to 11\%
+                \item<5-> Rod modes (R) close to the main wing modes $\to$ \textbf{potential coupling / internal resonance}
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% --- Modal analysis: MAC ---
+\begin{frame}{Modal analysis: mode shapes (MAC)}
+    \begin{columns}[c]
+        \begin{column}{0.65\textwidth}
+            \centering
+            \setlength{\tabcolsep}{0pt}
+            \begin{tabular}{ccc}
+                \includegraphics[scale=0.22, trim={0 823 408 0}, clip]{PazyBeamRodModalMAC.pdf} &
+                \includegraphics[scale=0.22, trim={0 432 408 379}, clip]{PazyBeamRodModalMAC.pdf} &
+                \includegraphics[scale=0.22, trim={409 432 29 379}, clip]{PazyBeamRodModalMAC.pdf} \\
+                \includegraphics[scale=0.22, trim={0 11 408 771}, clip]{PazyBeamRodModalMAC.pdf} &
+                \includegraphics[scale=0.22, trim={409 11 29 771}, clip]{PazyBeamRodModalMAC.pdf} &
+                \raisebox{0.3cm}{\includegraphics[scale=0.22, trim={655 864 5 18}, clip]{PazyBeamRodModalMAC.pdf}}
+            \end{tabular}
+            \figcap{AeroBeams (beam-rod, refined mesh) vs Nastran}
+        \end{column}
+        \begin{column}{0.35\textwidth}
+            \footnotesize
+            \begin{itemize}
+                \setlength{\itemsep}{3.0em}
+                \item<1-> MAC (displacements and rotations of main wing and rod) \textbf{above 0.92} in the paired modes
+                \item<2-> Off-diagonal entries mostly $<0.4$
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% --- Modal analysis: GVT ---
+\begin{frame}{Modal analysis: comparison with GVT}
+    \begin{columns}[c]
+        \begin{column}{0.65\textwidth}
+            \centering
+            \includegraphics[height=5.6cm]{PazyModalGVT.pdf}\\
+            \figcap{GVT data from \cite{avin2022experimental} for the S0, and derived from \cite{revivo2026S10data,revivo2025S20data} for the S10 and S20 (agrees with \cite{revivo2026flutterpost})}
+        \end{column}
+        \begin{column}{0.35\textwidth}
+            \footnotesize
+            \begin{itemize}
+                \setlength{\itemsep}{2.0em}
+                \item<1-> \textbf{Within 4\%} up to the OOP3 mode (beam-rod and corrected inertia-rod)
+                \item<3-> Inertia-rod T1 of the swept wings: overestimated by 5--11\% without the tip inertia correction, within 1.5\% with it
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% === PART II: AEROELASTIC MODEL, FLUTTER AND LCO === %
+
+% --- UVLM-corrected strip theory ---
+\begin{frame}{Aeroelastic coupling: UVLM-corrected strip theory}
+    \centering
+    \vfill
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[blk/.append style={text width=3.1cm, font=\small, minimum height=2.6cm}]
+        \node[blk] (a) {\textbf{AeroBeams + UVLM}\\ monolithic, free wake: steady aeroelastic solutions for $\Lambda$, $\theta$ and $U$};
+        \node[blk, text width=2.7cm, right=0.55cm of a] (b) {\textbf{Normal-force slope}\\ along the span\\ $c_{n_\alpha}^{\mathrm{3D}}(\xi;\Lambda,\theta,U)$};
+        \node[blk, text width=2.7cm, right=0.55cm of b] (c) {\textbf{Tip loss function}\\[3pt] $\displaystyle \varpi = \frac{c_{n_\alpha}^{\mathrm{3D}}}{2\pi}$\\[3pt] and induced incidence $\alpha_i$};
+        \node[blk, text width=3.7cm, right=0.55cm of c] (d) {\textbf{Corrected strip theory}\\ attached-flow indicial model\\ $c_n = \varpi\, c_n^{C}(\alpha+\alpha_i) + c_n^{NC}$};
+        \path[flow] (a) -- (b);
+        \path[flow] (b) -- (c);
+        \path[flow] (c) -- (d);
+    \end{tikzpicture}}
+    \vfill
+\end{frame}
+
+% --- Secant x tangent slope methods ---
+\begin{frame}{Secant x tangent slope methods}
+    \begin{columns}[c]
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{../../dev/Pazy/General/outputs/tipLossComparisonVLM_Nastran/cnalpha_compare_VLM_Nastran_case2.pdf}
+            \par\vspace{0.3cm}
+            {\scriptsize Nastran data from Technion's July 2024 presentation\par}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{tikzpicture}[blk/.append style={text width=7.0cm, font=\footnotesize, minimum height=1.9cm}]
+                \node[blk, visible on=<1->] (a) {\textbf{Secant:} $c_{n_\alpha}^{\sec} = c_n/\alpha$\\ Reproduces the actual UVLM distribution};
+                \node[blk, below=0.5cm of a, visible on=<1->] (b) {\textbf{Tangent:} $c_{n_\alpha}^{\tan} = \dfrac{c_n(\theta+\Delta\theta) - c_n(\theta-\Delta\theta)}{\alpha(\theta+\Delta\theta) - \alpha(\theta-\Delta\theta)}$\\[2pt] Perturbation of the root pitch $\theta$ with the deformed shape frozen };
+                \node[blk, below=0.5cm of b, visible on=<3->] (c) {\textbf{Induced incidence:} $\alpha_i = \dfrac{c_n^{\mathrm{3D}}}{2\pi\,\varpi} - \alpha$\\[2pt] Offset on the tangent slope, so both the steady load and the Jacobian match the UVLM's};
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% --- Viscous effects: NACA0018 ---
+\begin{frame}{Viscous effects: NACA0018}
+    \centering
+    \begin{tikzpicture}[blk/.append style={text width=4.6cm, font=\small, minimum height=1.7cm}]
+        \begin{axis}[name=plotCn, width=5.4cm, height=1.6cm, scale only axis,
+            grid=both, grid style={gray!25}, tick label style={font=\scriptsize},
+            label style={font=\small}, xmin=0, xmax=150,
+            ymin=0.8, ymax=1.1, xtick={0,25,50,75,100,125,150}, xticklabels={},
+            ylabel={$c_{n_\alpha}/2\pi$}]
+            \addplot[very thick, myblue, mark=*, mark size=1.3pt] coordinates {(22.2,1.077) (44.3,0.987) (73.9,0.898) (103.4,0.895) (147.8,0.883)};
+            \addplot[dashed, gray, thick] coordinates {(0,1) (150,1)};
+            \node[font=\tiny, gray] at (axis cs:110,1.04) {flat plate};
+        \end{axis}
+        \begin{axis}[name=plotXac, at={(plotCn.south west)}, yshift=-1.0cm, anchor=north west,
+            width=5.4cm, height=1.6cm, scale only axis,
+            grid=both, grid style={gray!25}, tick label style={font=\scriptsize},
+            label style={font=\small}, xmin=0, xmax=150,
+            ymin=0.2, ymax=0.26, xtick={0,25,50,75,100,125,150},
+            xlabel={$U$ [m/s]}, ylabel={$x_{ac}$}]
+            \addplot[very thick, myblue, mark=*, mark size=1.3pt] coordinates {(22.2,0.226) (44.3,0.224) (73.9,0.221) (103.4,0.219) (147.8,0.214)};
+            \addplot[dashed, gray, thick] coordinates {(0,0.25) (150,0.25)};
+            \node[font=\tiny, gray] at (axis cs:110,0.24) {flat plate};
+        \end{axis}
+        \node[anchor=south, text width=8cm, align=center, font=\small] at ([yshift=0.4cm]plotCn.north) {$\mathrm{Re}$-dependent parameters: \\ data derived from experiments \cite{timmer2008two}};
+        % \node[blk, anchor=west] at ([xshift=2cm]plotCn.east) {$c_{n_\alpha} < 2\pi$\\ Lower $c_n$, delayed flutter onset (mainly at low $\theta$)};
+        % \node[blk, anchor=west] at ([xshift=2cm]plotXac.east) {$x_{ac} < 0.25$\\ Increased $c_m$ and twist, sooner flutter onset};
+    \end{tikzpicture}
+\end{frame}
+
+% % --- Aeroelastic frequencies ---
+% \begin{frame}{Aeroelastic frequencies of the swept wings (TE configurations)}
+%     \begin{columns}[T]
+%         \begin{column}{0.495\textwidth}
+%             \centering
+%             \includegraphics[width=\linewidth]{S10BeamRodFlutterPitchRange_freq_TE.pdf}\\
+%             \figcap{S10TE}
+%         \end{column}
+%         \begin{column}{0.495\textwidth}
+%             \centering
+%             \includegraphics[width=\linewidth]{S20BeamRodFlutterPitchRange_freq_TE.pdf}\\
+%             \figcap{S20TE}
+%         \end{column}
+%     \end{columns}
+%     \vfill
+%     {\footnotesize Experimental data from \cite{revivo2026flutterpost}.}
+% \end{frame}
+
+% % --- S10 flutter onset speeds and frequencies ---
+% \begin{frame}{S10 beam-rod: flutter onset speeds and frequencies}
+%     \begin{columns}[c]
+%         \begin{column}{0.68\textwidth}
+%             \centering
+%             \includegraphics[height=6.4cm]{S10BeamRodFlutterOnsetPitchRange_Uf_omegaf_vs_aoa.pdf}
+%         \end{column}
+%         \begin{column}{0.32\textwidth}
+%             \footnotesize
+%             \begin{itemize}
+%                 \item LE: hump flutter
+%                 \item TE: hard flutter
+%                 \item Largest differences (below 7\%): LE at lower $\theta$
+%             \end{itemize}
+%         \end{column}
+%     \end{columns}
+% \end{frame}
+
+% --- S10 flutter boundaries ---
+\begin{frame}{S10 beam-rod: flutter boundaries}
+    \begin{columns}[T]
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S10BeamRodFlutterBoundariesPitch.pdf}
+        \end{column}
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S10BeamRodFlutterBoundariesDisp.pdf}
+        \end{column}
+    \end{columns}
+    \vfill
+    \begin{itemize} 
+        \item<1-> LE/TE: hump/hard flutter
+        \item<2-> Hump region much larger than the S0's
+    \end{itemize}
+\end{frame}
+
+% % --- S20 flutter onset speeds and frequencies ---
+% \begin{frame}{S20 beam-rod: flutter onset speeds and frequencies}
+%     \begin{columns}[c]
+%         \begin{column}{0.68\textwidth}
+%             \centering
+%             \includegraphics[height=6.4cm]{S20BeamRodFlutterOnsetPitchRange_Uf_omegaf_vs_aoa.pdf}
+%         \end{column}
+%         \begin{column}{0.32\textwidth}
+%             \footnotesize
+%             \begin{itemize}
+%                 \item Similar behavior to S10
+%                 \item Max $\|$ AeroBeams - Exp. $\|$ $\sim 12\%$ (LE, $\theta=3^\circ$)
+%             \end{itemize}
+%         \end{column}
+%     \end{columns}
+% \end{frame}
+
+% --- S20 flutter boundaries ---
+\begin{frame}{S20 inertia-rod: flutter boundaries}
+    \begin{columns}[T]
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S20InertiaRodFlutterBoundariesPitch.pdf}
+        \end{column}
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S20InertiaRodFlutterOnsetPitchRange_Uf_omegaf_vs_aoa.pdf}
+        \end{column}
+    \end{columns}
+    \vfill
+    \begin{itemize}
+        \item<1-> Similar behavior to S10 %: max $\|$ AeroBeams - Exp. $\|$ $\sim 12\%$ (LE, $\theta=3^\circ$)
+        % \item Hump offset beyond hard onset: no stable region predicted beyond hump onset point
+        \item<2-> Flutter frequencies almost constant
+    \end{itemize}
+\end{frame}
+
+% --- LCO of the S10LE: strains over time ---
+\begin{frame}{LCO of the S10LE: root TE strains}
+    \begin{columns}[c]
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S10InertiaRodMatchingAirspeedSweep_ID_5209_refinedmesh_Indicial_μWing0.0_μRod0.0_ρGenα0.8_rootEpsTE.pdf}
+            \figcap{Inertia-rod}
+        \end{column}
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S10BeamRodMatchingAirspeedSweep_ID_5209_refinedmesh_Indicial_μWing0.0_μRod0.0_ρGenα0.8_rootEpsTE.pdf}
+            \figcap{Beam-rod}
+        \end{column}
+    \end{columns}
+    \vfill
+    \begin{itemize}
+        \item<1-> \textbf{Fixed-weights:} no FPS, $\sim$ mass $\implies$ $\neq$ S10LE from previous modal/flutter analyses
+        \item<2-> \textbf{Beam- vs inertia-rod}: better regularity and amplitude prediction for the beam-rod
+    \end{itemize}
+\end{frame}
+
+% --- LCO of the S10LE: strain spectrograms of inertia-rod model ---
+\begin{frame}{LCO of the S10LE: strain spectrograms of inertia-rod model}
+    \begin{columns}[T]
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S10InertiaRodMatchingAirspeedSweep_ID_5209_refinedmesh_Indicial_μWing0.0_μRod0.0_ρGenα0.8_rootEpsTESpectrogram.pdf}\\
+            \vspace{2mm}
+            \textbf{Simulation}: broadband spectrum signature of chaos
+        \end{column}
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S10BeamRodMatchingAirspeedSweep_ID_5209_refinedmesh_Indicial_μWing0.0_μRod0.0_ρGenα0.8_rootEpsTESpectrogram_exp.pdf}\\
+            \vspace{2mm}
+            \textbf{Experiment}: quasi-periodic response with 28.4 Hz carrier and 5.7 Hz modulation
+        \end{column}
+    \end{columns}
+    \vfill
+\end{frame}
+
+% --- LCO of the S10LE: strain spectrograms of beam-rod model ---
+\begin{frame}{LCO of the S10LE: strain spectrograms of beam-rod model}
+    \begin{columns}[T]
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S10BeamRodMatchingAirspeedSweep_ID_5209_refinedmesh_Indicial_μWing0.0_μRod0.0_ρGenα0.8_rootEpsTESpectrogram.pdf}\\
+        \end{column}
+        \begin{column}{0.495\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{S10BeamRodMatchingAirspeedSweep_ID_5209_refinedmesh_Indicial_μWing0.0_μRod0.0_ρGenα0.8_rootEpsTESpectrogram_exp.pdf}\\
+        \end{column}
+    \end{columns}
+    \vfill
+    \begin{itemize}
+        \item<1-> \textbf{Simulation}: quasi-periodic motion (29.8/4.2 Hz vs 28.4/5.7 Hz experimental) 
+        \item<2-> \textbf{Mechanism}: 2:1 internal resonance of the T1 ($\sim30$ Hz) and IP1 ($\sim60$ Hz) modes
+        \item<3-> R1 at 137 Hz because of fixed weight (no FPS) $\implies$ no direct participation
+    \end{itemize}
+\end{frame}
+
+% % --- Effect of the structural damping ---
+% \begin{frame}{Effect of the structural damping (S10LE, $\theta = 10^\circ$, $U = 42.3$ m/s, beam-rod)}
+%     \begin{columns}[c]
+%         \begin{column}{0.64\textwidth}
+%             \centering
+%             \setlength{\tabcolsep}{2pt}
+%             \begin{tabular}{cc}
+%                 \visible<1->{\includegraphics[width=0.435\linewidth]{S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing0.0_μRod0.0_SGPSD.pdf}} &
+%                 \visible<2->{\includegraphics[width=0.435\linewidth]{S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing5.0e-6_μRod0.0_SGPSD.pdf}} \\
+%                 \visible<1->{\figcap{$\mu_W = 0$, $\mu_R = 0$}} & \visible<2->{\figcap{$\mu_W = 5\times10^{-6}$, $\mu_R = 0$}} \\[3pt]
+%                 \visible<3->{\includegraphics[width=0.435\linewidth]{S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing5.0e-6_μRod1.0e-5_SGPSD.pdf}} &
+%                 \visible<4->{\includegraphics[width=0.435\linewidth]{S0BeamRodConstantAirspeed_Theta5.0_U45_tf60_Indicial_refined_mesh_μWing5.0e-6_μRod5.0e-5_SGPSD.pdf}} \\
+%                 \visible<3->{\figcap{$\mu_W = 5\times10^{-6}$, $\mu_R = 1\times10^{-5}$}} & \visible<4->{\figcap{$\mu_W = 5\times10^{-6}$, $\mu_R = 5\times10^{-5}$}}
+%             \end{tabular}
+%         \end{column}
+%         \begin{column}{0.36\textwidth}
+%             \footnotesize
+%             \begin{itemize}
+%                 \item LE strain PSD at 1/6-span
+%                 \item Stiffness-proportional damping of the wing ($\mu_W$) and rod ($\mu_R$)
+%                 \item<4-> Damping lowers simplifies the frequency content of the motion
+%             \end{itemize}
+%         \end{column}
+%     \end{columns}
+% \end{frame}
+
+% --- Conclusion ---
+\begin{frame}{Conclusion}
+    \centering
+    \begin{tikzpicture}[
+        card/.style={draw=magenta!70!black, fill=magenta!5, thick, rounded corners, align=left, text width=8.2cm, inner sep=5pt, font=\small},
+        next/.style={draw=cyan!70!black, fill=cyan!5, thick, rounded corners, align=left, text width=4.2cm, inner sep=5pt, font=\small},
+        numC/.style={circle, fill=magenta!70!black, text=white, font=\bfseries\footnotesize, minimum size=0.55cm, inner sep=0pt},
+        numN/.style={circle, fill=cyan!70!black, text=white, font=\bfseries\footnotesize, minimum size=0.55cm, inner sep=0pt},
+        headC/.style={font=\bfseries\normalsize, text=magenta!70!black},
+        headN/.style={font=\bfseries\normalsize, text=cyan!70!black},
+    ]
+        \node[headC] (hc) at (-2.6,0) {Summary};
+        \node[card, below=0.2cm of hc.south, anchor=north] (c1) {\textbf{Beam models} ($\Inertiae$ and $\Stiffe$) for the S0, S10 and S20 \textbf{validated} against Nastran and GVT \\ Available $@$ \href{https://github.com/luizpancini/BeamROM}{\texttt{BeamROM}}};
+        \node[card, below=0.18cm of c1] (c2) {\textbf{Aerodynamics:} strip theory with UVLM-corrected distribution and viscous effects yields \textbf{reasonable} flutter/post-flutter predictions in swept wings too};
+        \node[card, below=0.18cm of c2] (c3) {\textbf{Beam-rod} and \textbf{inertia-rod} wingtip models: rod flexibility and specific inertia  distribution may affect LCO dynamics};
+        \foreach \i in {1,2,3} \node[numC] at ([xshift=-0.45cm]c\i.west) {\i};
+
+        \node[headN] (hn) at (5.1,0) {Next steps};
+        \node[next, below=0.2cm of hn.south, anchor=north] (n1) {\textbf{Detailed LCO analysis} $\implies$ aeroelastic modal couplings};
+        \node[next, below=0.18cm of n1] (n2) {\textbf{Structural damping}};
+        \node[next, below=0.18cm of n2] (n3) {\textbf{AeroBeams-UVLM} and \textbf{dynamic stall} models};
+        \foreach \i/\n in {1/n1,2/n2,3/n3} \node[numN] at ([xshift=-0.45cm]\n.west) {\i};
+
+        % Symmetric bounding box so that the two columns are centred on the slide
+        \path[use as bounding box] (-7.6,0) |- (hc.north) -- (7.6,0) |- (c3.south) -- cycle;
+    \end{tikzpicture}
+\end{frame}
+
+% --- References ---
+\begin{frame}{References}
+    \bibliographystyle{unsrtnat}
+    \footnotesize
+    \bibliography{../2027_Pazy_II/references}
+\end{frame}
+
+\end{document}

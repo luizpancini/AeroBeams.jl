@@ -1,0 +1,49 @@
+\begin{thebibliography}{7}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Riso(2022)]{riso2022aepw}
+C.~Riso.
+\newblock {AePW3-LDWG} data, 2022.
+\newblock URL \url{https://github.com/UM-A2SRL/AePW3-LDWG}.
+
+\bibitem[Hodges(2006)]{hodges2006nonlinear}
+D.~H. Hodges.
+\newblock \emph{Nonlinear composite beam theory}.
+\newblock American Institute of Aeronautics and Astronautics, 2006.
+
+\bibitem[Avin et~al.(2022)Avin, Raveh, Drachinsky, Ben-{S}hmuel, and
+  Tur]{avin2022experimental}
+O.~Avin, D.~E. Raveh, A.~Drachinsky, Y.~Ben-{S}hmuel, and M.~Tur.
+\newblock Experimental aeroelastic benchmark of a very flexible wing.
+\newblock \emph{AIAA Journal}, 60\penalty0 (3):\penalty0 1745--1768, 2022.
+\newblock \doi{10.2514/1.J060621}.
+
+\bibitem[Revivo and Raveh(2026{\natexlab{a}})]{revivo2026S10data}
+B.~Revivo and D.~E. Raveh.
+\newblock Experimental data for the 10 degree swept pazy wing ({S10}),
+  2026{\natexlab{a}}.
+
+\bibitem[Revivo and Raveh(2025)]{revivo2025S20data}
+B.~Revivo and D.~E. Raveh.
+\newblock Experimental data for the 20 degree swept pazy wing, 2025.
+
+\bibitem[Revivo and Raveh(2026{\natexlab{b}})]{revivo2026flutterpost}
+B.~Revivo and D.~E. Raveh.
+\newblock Flutter, post-flutter, and limit-cycle oscillations of very flexible
+  swept wings.
+\newblock \emph{AIAA Journal}, 64\penalty0 (6):\penalty0 3329--3340,
+  2026{\natexlab{b}}.
+\newblock \doi{10.2514/1.J066240}.
+
+\bibitem[Timmer(2008)]{timmer2008two}
+W.~A. Timmer.
+\newblock Two-dimensional low-{R}eynolds number wind tunnel results for airfoil
+  {NACA} 0018.
+\newblock \emph{Wind Engineering}, 32\penalty0 (6):\penalty0 525--537, 2008.
+\newblock \doi{10.1260/030952408787548848}.
+
+\end{thebibliography}

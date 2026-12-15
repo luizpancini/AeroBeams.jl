@@ -1,0 +1,272 @@
+\ProvidesPackage{myslidestyle}
+
+\RequirePackage{amsmath}
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\RequirePackage{tcolorbox}
+\RequirePackage{xcolor}
+
+% --- Bibliotecas --- %
+\usetikzlibrary{
+  3d,
+  angles,
+  arrows.meta,
+  calc,
+  decorations.pathreplacing,
+  decorations.pathmorphing,
+  decorations.markings,
+  patterns,
+  perspective,
+  positioning,
+  shadings,
+  shadows,
+  shapes.geometric,
+  shapes.misc,
+  snakes,
+  tikzmark
+}
+\tcbuselibrary{skins,theorems}
+
+% --- Configurações TikZ ---
+\pgfplotsset{compat=1.18}
+
+% --- Fórmulas e definições --- %
+\DeclareMathOperator{\sen}{sen}
+\DeclareMathOperator{\sgn}{sgn}
+
+\renewcommand{\CancelColor}{\color{red}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+
+\newcommand{\iu}{\mathrm{i}\mkern1mu}
+\newcommand{\ju}{\mathrm{j}\mkern1mu}
+\newcommand{\vect}[1]{\underline{#1}}
+\newcommand{\uvec}[1]{\overline{#1}}
+\newcommand{\mat}[1]{\underline{\underline{#1}}}
+\newcommand{\defeq}{\vcentcolon=}
+
+\def\inv{^{-1}}
+\def\T{\mathsf{T}}
+\def\zv{\vect{0}}
+\def\zm{\mat{0}}
+
+\def\tikzmarkk#1{\tikz[remember picture,overlay]\node[inner ysep=0pt,anchor=base](#1){\strut};} % Para callouts
+\def\tick#1#2{\draw[thick] (#1)++(#2:0.12) --++ (#2-180:0.24)} % Marcação
+
+\makeatletter
+\renewenvironment{bmatrix}
+  {\left[\mkern2.5mu\env@matrix}
+  {\endmatrix\mkern2.5mu\right]}
+\renewenvironment{Bmatrix}
+  {\left[\mkern2.5mu\env@matrix}
+  {\endmatrix\mkern2.5mu\right]}  
+\makeatother % Ajusta espaço entre os elementos e os colchetes no ambiente
+
+% --- Cores --- %
+\colorlet{xcol}{blue!70!black}
+\colorlet{vcol}{green!60!black}
+\colorlet{myred}{red!80!black}
+\colorlet{myblue}{blue!70!black}
+\colorlet{mygreen}{ForestGreen!80!black}
+\colorlet{mydarkred}{myred!70!black}
+\colorlet{mydarkblue}{myblue!60!black}
+\colorlet{mydarkgreen}{mygreen!60!black}
+\colorlet{acol}{red!50!blue!80!black!80}
+\definecolor{copper}{rgb}{0.72, 0.45, 0.2}
+\definecolor{silver}{rgb}{0.75, 0.75, 0.75}
+
+% --- Caixas personalizadas --- %
+\newtcbox{\minhacaixa}[1][]{nobeforeafter, math upper, tcbox raise base, sharp corners, colframe=cyan, colback=cyan!5,top=1pt, bottom=1pt, left=4pt, right=4pt, #1
+} % Para uma equação inteira padrão
+\newtcbox{\caixainline}[1][]{nobeforeafter, math upper, tcbox raise base, sharp corners, colframe=cyan, colback=cyan!5, top=1pt, bottom=1pt, left=1pt, right=1pt, #1
+} % Para o modo inline
+\newtcbox{\caixatrecho}[1][]{nobeforeafter, math upper, tcbox raise base, sharp corners, colframe=cyan, colback=cyan!5, top=1pt, bottom=1pt, left=2pt, right=2pt, before upper=\(, after upper=\), #1
+} % Para um trecho de uma equação
+\newtcbox{\caixae}[1][]{nobeforeafter, math upper, tcbox raise base, sharp corners, colframe=cyan, colback=cyan!5, top=0pt, bottom=0pt, left=4pt, right=0pt, rightrule=0pt, equal height group=equacao1, before upper=\(\strut, after upper=\), #1
+} % Caixa para o lado esquerdo do & num align
+\newtcbox{\caixad}[1][]{nobeforeafter, math upper, tcbox raise base, sharp corners, colframe=cyan, colback=cyan!5, top=0pt, bottom=0pt, left=0pt, right=4pt, leftrule=0pt, equal height group=equacao1, before upper=\(, after upper=\strut\), #1
+} % Caixa para o lado direito do & num align
+\newtcolorbox{caixabloco}[1][]{ams align*, nobeforeafter, sharp corners,colframe=cyan, colback=cyan!5, top=1pt, bottom=1pt, left=2pt, right=2pt,#1
+} % Para blocos inteiros de equações (com múltiplas linhas)
+
+% --- Setups TikZ --- %
+% Estilo de setas
+\tikzset{>=Stealth}
+
+% Estilo para funcionar o uncover dentro do TikZ/Axis
+\tikzset{
+    invisible/.style={opacity=0},
+    visible on/.style={alt={#1{}{invisible}}},
+    alt/.code args={<#1>#2#3}{%
+        \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}%
+    }}
+
+% Para curvas de Bezier
+\tikzset{
+  show curve controls/.style={
+    postaction={
+      decoration={
+        show path construction,
+        curveto code={
+          \draw [blue] 
+            (\tikzinputsegmentfirst) -- (\tikzinputsegmentsupporta)
+            (\tikzinputsegmentlast) -- (\tikzinputsegmentsupportb);
+          \fill [red, opacity=0.5] 
+            (\tikzinputsegmentsupporta) circle [radius=.5ex]
+            (\tikzinputsegmentsupportb) circle [radius=.5ex];
+        }
+      },
+      decorate
+}}}
+
+% Para trajetórias em planos de fase
+\tikzset{
+    trajetoria/.style={thick, blue},
+    com_seta/.style={
+        thick, 
+        blue, 
+        decoration={
+            markings, 
+            mark=at position #1 with {\arrow{Stealth[scale=1.2]}}
+        }, 
+        postaction={decorate}
+    },
+    eixo/.style={->, >=Stealth, thick}
+}
+
+% --- Estilos TikZ --- %
+\tikzstyle{massa}=[line width=0.6, red!30!black, fill=red!40!black!10, rounded corners=1, top color=red!40!black!20, bottom color=red!40!black!10, shading angle=30]
+
+\tikzstyle{massa desvanecida}=[dashed, line width=0.1, red!30!black!40, fill=red!40!black!10, rounded corners=1, top color=red!40!black!10, bottom color=red!40!black!10, shading angle=20]
+
+\tikzstyle{corda}=[brown!70!black, very thick, line cap=round]
+
+\tikzstyle{barra}=[RoyalBlue!70!black, very thick, line cap=round]
+
+\tikzstyle{forca}=[->, myred, very thick, line cap=round]
+
+\tikzstyle{myarr}=[-{Latex[length=3,width=2]}, thin]
+
+\tikzstyle{ponto}=[mydarkred, fill=red!80!black!80]
+
+\tikzstyle{mola}=[line width=0.8, silver!70!black, snake=coil, segment amplitude=5, segment length=5, line cap=round]
+
+\tikzstyle{chao}=[preaction={fill, top color=black!10, bottom color=black!5,shading angle=20}, fill,pattern=north east lines, draw=none, minimum width=0.3,minimum height=0.6]
+
+\tikzstyle{destaque}=[draw=orange, fill=orange!5, thick, rounded corners, align=center]
+
+% ================================ PICS ==================================== %
+% Seta de rotação
+\tikzset{
+  rotarrow/.pic={
+    % Variáveis de entrada
+    \tikzset{
+      /rotarrow/.cd,
+      raio/.store in=\raio,             raio=0.4, 
+      prop_y/.store in=\propy,          prop_y=0.5,
+      ang_ini/.store in=\angini,        ang_ini=-200,
+      ang_fim/.store in=\angfim,        ang_fim=20,
+      ang_ponta/.store in=\angponta,    ang_ponta=125,
+      comp_ponta/.store in=\compponta,  comp_ponta=0.1cm,
+    }
+    % Lendo as opções passadas pelo usuário
+    \tikzset{/rotarrow/.cd, #1}
+    \tikzset{estilo do texto/.style/.expand once=\tikzpictextoptions}
+    % Raios
+    \pgfmathsetmacro{\rx}{\raio}
+    \pgfmathsetmacro{\ry}{\raio * \propy}
+    % Desenho da seta
+    \draw[->, pic actions] (\angini:\rx*1cm and \ry*1cm) arc (\angini:\angfim:\rx*1cm and \ry*1cm) --++ (\angponta:\compponta);
+    % Rótulo
+    \path (0,0) node[estilo do texto] {\tikzpictext};
+  }
+}
+
+% Corpo rígido genérico
+\tikzset{
+  corpo/.pic={
+    \draw[pic actions] 
+    (0:1.0*\L) to[out={90-15},in={0-10}]
+    (90:1.2*\L) to[out={180-10},in={90+30}]
+    (180:1.4*\L) to[out={270+30},in={180-45}]
+    (270:1.5*\L) to[out={360-45},in={270-15}]
+    cycle;
+  }
+}
+
+% Barra
+\tikzset{
+  barra/.pic={
+    % Variáveis de entrada
+    \tikzset{
+      /bar/.cd,
+      comprimento/.store in=\comp, comprimento=1cm,
+      raio/.store in=\raio, raio=0.1cm,
+    }
+    % Lendo as opções passadas pelo usuário
+    \tikzset{/bar/.cd, #1}
+    \tikzset{estilo do texto/.style/.expand once=\tikzpictextoptions}
+    % Barra
+    \draw[pic actions] 
+    (\comp+\raio,0) to[out={90},in={0}]
+    (\comp,\raio) to[out={180},in={0}]
+    (0,\raio) to[out={180},in={90}]
+    (-\raio,0) to[out={270},in={180}]
+    (0,-\raio) to[out={0},in={180}]
+    (\comp,-\raio) to[out={0},in={270}]
+    cycle;
+    % Pinos
+    \fill[draw=copper!80!black, thin, ball color=copper, fill opacity=1.0] (0,0) circle[radius=\raio/3];
+    \fill[draw=copper!80!black, thin, ball color=copper, fill opacity=1.0] (\comp,0) circle[radius=\raio/3];
+    % Rótulo (com caminho invisível para poder posicionar livremente)
+    \path (0,0) -- (\comp,0) node[estilo do texto] {\tikzpictext};
+  }
+}
+
+% Mola
+\tikzset{
+  mola torcional/.pic={
+    % Variáveis de entrada
+    \tikzset{
+      /espiral/.cd,
+      raio inicial/.store in=\rInit, raio inicial=0cm,
+      angulo final/.store in=\angFinal, angulo final=1080,
+      crescimento/.store in=\kCresce, crescimento=0.15cm,
+    }
+    % Lendo as opções passadas pelo usuário
+    \tikzset{/espiral/.cd, #1}
+    % Desenho
+    \draw[pic actions, samples=50, smooth, domain=0:\angFinal] plot ( \x : {\rInit + (\x/360)*\kCresce} );
+  }
+}
+
+% Amortecedor
+\tikzset{
+  amortecedor/.pic={
+    % Variáveis de entrada
+    \tikzset{
+      /damper/.cd,
+      comprimento/.store in=\comp, comprimento=2cm,
+      largura copo/.store in=\wcopo, largura copo=0.6cm,
+      altura copo/.store in=\hcopo, altura copo=0.4cm,
+    }
+    % Lendo as opções passadas pelo usuário
+    \tikzset{/damper/.cd, #1}
+    \tikzset{estilo do texto/.style/.expand once=\tikzpictextoptions}
+    % Cálculos de posicionamento geométrico interno
+    \def\xcentro{\comp/2}
+    \def\xinicioCopo{\xcentro - \wcopo/2}
+    \def\xfimCopo{\xcentro + \wcopo/2}
+    \def\xpistao{\xinicioCopo + 0.8*\wcopo}
+    \def\hpistao{0.8*\hcopo}
+    % Desenho
+    \draw[pic actions] (0,0) -- (\xinicioCopo,0);
+    \draw[pic actions, fill=gray!30] 
+        (\xinicioCopo, \hcopo/2) -- (\xfimCopo, \hcopo/2) -- 
+        (\xfimCopo, -\hcopo/2) -- (\xinicioCopo, -\hcopo/2) -- cycle;
+    \draw[pic actions] (\xpistao, \hpistao/2) -- (\xpistao, -\hpistao/2);
+    \draw[pic actions] (\xpistao,0) -- (\comp,0);
+    % Rótulo
+    \path (0,0) -- (\comp,0) node[midway, below, yshift=-\hcopo*2, estilo do texto] {\tikzpictext};
+  }
+}
