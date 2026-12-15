@@ -41,7 +41,7 @@ aeroSolver = Indicial()
 nElem,L,chord,referenceAxis,nodalPositions = geometrical_properties_Pazy(Λ=Λ,mesh=mesh)
 
 # Get tip masses and inertias for the current configuration
-tipMasses, ηtipMasses, tipMassesInertias = pazy_fixed_tip_inertias(Λ=Λ, tipMassConfig=:LE, fps=fps)
+tipMasses, ηtipMasses, tipMassesInertias = pazy_fixed_tip_inertias(Λ=Λ, tipMassConfig=:LE, fps=fps, beamWingtipRod=beamWingtipRod)
 
 # Airspeed range for flutter problem [m/s]
 URange = vcat(1e-3,1:1:90)

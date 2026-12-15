@@ -13,14 +13,14 @@ aeroSolver = Indicial()
 mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = false
+beamWingtipRod = true
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 5e-6
-μRod = 5e-5
+μWing = 0e-6
+μRod = 0e-5
 
 # Fixed geometrical and discretization properties
 nElem,L,chord,referenceAxis,_ = geometrical_properties_Pazy(; mesh=mesh)
@@ -78,14 +78,18 @@ for (i,θ) in enumerate(θRange)
 end
 
 # Load reference data (Table 1 of https://doi.org/10.2514/1.J061717)
-rootPitchVelUp = [3, 5, 7]
-rootPitchVelDown = [3, 5]
-flutterOnsetVelUp = [49, 43, 38]
-flutterOffsetVelUp = [58, 51, 46]
-flutterOnsetVelDown = [55, 48]
-flutterOffsetVelDown = [40, 36]
-flutterOnsetDispUp = [23, 24.5, 26]
-flutterOnsetDispDown = [28.5, 31.5]
+referenceDir = joinpath(pkgdir(AeroBeams),"test","referenceData","PazyS0")
+refData,_ = readdlm(joinpath(referenceDir,"S0_flutter_boundary_experimental.csv"),',';header=true)
+upRows = refData[:,1] .== "up"
+downRows = refData[:,1] .== "down"
+rootPitchVelUp = Float64.(refData[upRows,2])
+flutterOnsetVelUp = Float64.(refData[upRows,3])
+flutterOffsetVelUp = Float64.(refData[upRows,4])
+flutterOnsetDispUp = Float64.(refData[upRows,5])
+rootPitchVelDown = Float64.(refData[downRows,2])
+flutterOnsetVelDown = Float64.(refData[downRows,3])
+flutterOffsetVelDown = Float64.(refData[downRows,4])
+flutterOnsetDispDown = Float64.(refData[downRows,5])
 
 ## Plots
 # Set paths

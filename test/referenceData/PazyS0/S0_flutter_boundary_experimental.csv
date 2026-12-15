@@ -1,0 +1,6 @@
+sweep,pitch_deg,onset_U_ms,offset_U_ms,onset_tipdisp_pct
+up,3,49,58,23
+up,5,43,51,24.5
+up,7,38,46,26
+down,3,55,40,28.5
+down,5,48,36,31.5

@@ -26,8 +26,8 @@ beamWingtipRod = true
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 5e-6
-μRod = 5e-5
+μWing = 0e-6
+μRod = 0e-5
 
 # Fixed geometrical and discretization properties
 nElem,L,chord,referenceAxis,_ = geometrical_properties_Pazy(; Λ=Λ, mesh=mesh)
@@ -182,11 +182,11 @@ savefig(string(absPath,"/S20$(rodModel)FlutterBoundariesPitch.pdf"))
 θ2plot = [1,3,5,7,8.5,10,15]
 indθ2plot = findall(x -> any(isapprox(x, θ; atol=1e-6) for θ in θ2plot), θRange)
 xθ = beamWingtipRod ? 
-     [ 3, 11, 19, 25,    29, 32, 35] : 
-     [ 3, 11, 19, 25, 30.25, 32, 35]
+     [ 3, 12, 20, 27, 31, 34, 36] : 
+     [ 3, 12, 20, 27, 32, 34, 36]
 yθ = beamWingtipRod ? 
-     [96, 94, 92, 90, 85, 82, 61] : 
-     [96, 94, 92, 91, 90, 82, 61]
+     [96, 94, 92, 90, 85, 81, 61] : 
+     [96, 94, 92, 91, 90, 81, 61]
 plt2 = plot(xlabel="Tip OOP displacement [% semispan]", ylabel="Airspeed [m/s]", xlims=[0,40], ylims=[30,100], xticks=collect(0:5:40), yticks=collect(30:10:100), legend=:bottomleft, tickfont=font(ts), guidefont=font(fs), legendfontsize=10)
 if any(validHump)
     plot!(Shape(vcat(ufOnHump[validHump],reverse(ufOffHump[validHump])),vcat(UfOnHump[validHump],reverse(UfOffHump[validHump]))), linecolor=:purple, fillcolor = plot_color(:red, alpha), lw=lw, label=false)

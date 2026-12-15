@@ -16,8 +16,8 @@ beamWingtipRod = true
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 5e-6
-μRod = 5e-5
+μWing = 0e-6
+μRod = 0e-5
 
 # Root pitch angle range [rad]
 θRange = deg2rad.([0,1,3,5,7,8.5,10])
@@ -139,13 +139,9 @@ for (c,config) in enumerate(tipMassConfigs)
 end
 
 # Flutter onset speed vs. normalized tip displacement
-plt3 = plot(ylabel="Flutter speed [m/s]", xlims=[0,40], ylims=[30,80], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=false)
-plot!([NaN], [NaN], lw=lw, c=:black, label="AeroBeams")
-plot!([NaN], [NaN], lw=lw, ls=:dash, c=:black, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:black, label="Exp.")
-plot!([NaN], [NaN], lw=lw, c=configColors[1], label="LE")
-plot!([NaN], [NaN], lw=lw, c=configColors[2], label="TE")
+plt3 = plot(ylabel="Flutter speed [m/s]", xlims=[0,50], ylims=[30,80], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=false)
 for (c,config) in enumerate(tipMassConfigs)
-    plot!(flutterOnsetTipOOP[c,:]/L*100, flutterOnsetSpeed[c,:], c=configColors[c], lw=lw, label=false)
+    plot!(flutterOnsetTipOOP[c,:]/L*100, flutterOnsetSpeed[c,:], c=configColors[c], lw=lw, marker=:square, ms=ms, msw=msw, label=false)
     if config == :LE
         plot!(onset_LE[:,2]*100, onset_LE[:,3], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     elseif config == :TE
@@ -155,12 +151,12 @@ end
 
 # Flutter onset frequency vs. tip displacement
 plt4 = plot(xlabel="Normalized tip displacement [% semispan]", ylabel="Flutter frequency [Hz]", xlims=[0,50], ylims=[10,35], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs)
-plot!([NaN], [NaN], lw=lw, c=:black, label=false)
-plot!([NaN], [NaN], lw=lw, ls=:dash, c=:black, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:black, label=false)
-plot!([NaN], [NaN], lw=lw, c=configColors[1], label=false)
-plot!([NaN], [NaN], lw=lw, c=configColors[2], label=false)
+plot!([NaN], [NaN], lw=lw, c=:black, marker=:square, ms=ms, msw=msw, label="AeroBeams")
+plot!([NaN], [NaN], lw=lw, ls=:dash, c=:black, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:black, label="Exp.")
+plot!([NaN], [NaN], lw=lw, c=configColors[1], label="LE")
+plot!([NaN], [NaN], lw=lw, c=configColors[2], label="TE")
 for (c,config) in enumerate(tipMassConfigs)
-    plot!(flutterOnsetTipOOP[c,:]/L*100, rads2Hz.(flutterOnsetFreq[c,:]), c=configColors[c], lw=lw, label=false)
+    plot!(flutterOnsetTipOOP[c,:]/L*100, rads2Hz.(flutterOnsetFreq[c,:]), c=configColors[c], lw=lw, marker=:square, ms=ms, msw=msw, label=false)
     if config == :LE
         plot!(onset_LE[:,2]*100, onset_LE[:,4], lw=lw, ls=:dash, c=configColors[c], marker=:circle, ms=ms, msw=msw, mc=:white, msc=configColors[c], label=false)
     elseif config == :TE
