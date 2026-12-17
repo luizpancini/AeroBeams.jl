@@ -18,7 +18,7 @@ tf = 20
 
 # Time step [s]
 Δt = 1e-4
-trackingFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+probesFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
 
 # Airspeed profile: constant at Unom, with a small random noise to induce flutter
 σn = 1e-3 * Unom
@@ -83,18 +83,23 @@ function solve_dynamic_case(μWing,μRod)
     # Create and solve steady problem for initial airspeed
     steadyProblem = create_SteadyProblem(model=dynModel)
     solve!(steadyProblem)
+    # Quantities saved at each probed time step
+    probes = (
+        tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+        ϵ11SG = elements -> elements[SGelem].state.midpoint.γ[1],
+        κ2SG = elements -> elements[SGelem].state.midpoint.κ[2],
+        κ3SG = elements -> elements[SGelem].state.midpoint.κ[3],
+    )
     # Create and solve dynamic problem
-    dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
+    dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingTimeSteps=false,probes=probes,probesFrequency=probesFrequency)
     solve!(dynamicProblem)
     # Unpack the solution
     sol = dynamicProblem.solutionHistory
-    t = sol.t
-    states = sol.states
-    aeroVars = sol.aeroVariables
-    tipAoA = [aeroVars[i][nElem].unsteadyKin.αₑ for i in eachindex(t)]
-    ϵ11SG = [states[i][SGelem].midpoint.γ[1] for i in eachindex(t)]
-    κ2SG = [states[i][SGelem].midpoint.κ[2] for i in eachindex(t)]
-    κ3SG = [states[i][SGelem].midpoint.κ[3] for i in eachindex(t)]
+    t = sol.tProbes
+    tipAoA = sol.probes[:tipAoA]
+    ϵ11SG = sol.probes[:ϵ11SG]
+    κ2SG = sol.probes[:κ2SG]
+    κ3SG = sol.probes[:κ3SG]
     eps_SGLE = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE
     # Last time before the solution becomes NaN (or final time)
     tValid = isnothing(findfirst(isnan, tipAoA)) ? tf : t[findfirst(isnan, tipAoA)] - 1

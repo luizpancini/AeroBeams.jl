@@ -1,0 +1,97 @@
+Case: LE_FPSnone_Theta10.0_U42.3_tf30_Indicial_refined_mesh_μWing5.0e-6_μRod5.0e-5
+Aeroelastic modes at U = 42.3 m/s (wing energy fractions A, IP, OOP, T):
+  5.2 Hz (OOP1)                ζ = -0.1570   (0.08, 0.00, 0.92, 0.00)
+  28.8 Hz (OOP2+T1)            ζ = -0.0760   (0.04, 0.11, 0.64, 0.21)
+  29.7 Hz (T1+OOP2+IP1)        ζ = +0.0181   (0.02, 0.20, 0.43, 0.35)
+  58.6 Hz (T1)                 ζ = -0.0078   (0.01, 0.31, 0.07, 0.60)
+  83.5 Hz (OOP3+OOP1+T1+OOP2)  ζ = -0.0120   (0.12, 0.00, 0.83, 0.05)
+  137.4 Hz (R1)                ζ = -0.0213   (0.06, 0.05, 0.55, 0.34)
+OOP disp. of the tip element's midpoint: steady (U = Unom) = 25.09% semispan, LCO mean = 27.03%, LCO range = [25.13, 29.24]%
+Base frequencies: f1 = 29.865 Hz, f2 = 4.245 Hz, f1/f2 = 7.0347 (closest p/q with q ≤ 6: 7/1, |f1 - p/q f2| = 0.1474 Hz, frequency resolution = 0.0667 Hz)
+f1/f2 is not a low-order rational: the lines are combinations of two incommensurate frequencies (2-torus)
+Spectral lines (combined spectrum, level relative to the maximum, combination m*f1 + n*f2, residual): 34 lines, 0 not explained by the combinations
+     4.240 Hz   -16.7 dB  f2        m = 0, n = +1, residual = -0.006 Hz
+     8.482 Hz   -32.7 dB  2f2       m = 0, n = +2, residual = -0.009 Hz
+    12.721 Hz   -61.3 dB  3f2       m = 0, n = +3, residual = -0.016 Hz
+    17.142 Hz   -64.2 dB  f1-3f2    m = 1, n = -3, residual = +0.013 Hz
+    21.381 Hz   -37.4 dB  f1-2f2    m = 1, n = -2, residual = +0.006 Hz
+    25.623 Hz   -11.2 dB  f1-f2     m = 1, n = -1, residual = +0.003 Hz
+    29.862 Hz     0.0 dB  f1        m = 1, n = +0, residual = -0.003 Hz
+    34.102 Hz   -22.5 dB  f1+f2     m = 1, n = +1, residual = -0.008 Hz
+    38.344 Hz   -46.2 dB  f1+2f2    m = 1, n = +2, residual = -0.012 Hz
+    42.584 Hz   -67.0 dB  f1+3f2    m = 1, n = +3, residual = -0.017 Hz
+    47.004 Hz   -59.9 dB  2f1-3f2   m = 2, n = -3, residual = +0.010 Hz
+    51.243 Hz   -33.9 dB  2f1-2f2   m = 2, n = -2, residual = +0.004 Hz
+    55.486 Hz   -11.5 dB  2f1-f2    m = 2, n = -1, residual = +0.001 Hz
+    59.725 Hz    -4.2 dB  2f1       m = 2, n = +0, residual = -0.005 Hz
+    63.965 Hz   -23.0 dB  2f1+f2    m = 2, n = +1, residual = -0.011 Hz
+    68.207 Hz   -48.8 dB  2f1+2f2   m = 2, n = +2, residual = -0.014 Hz
+    72.447 Hz   -65.2 dB  2f1+3f2   m = 2, n = +3, residual = -0.019 Hz
+    76.867 Hz   -45.2 dB  3f1-3f2   m = 3, n = -3, residual = +0.008 Hz
+    81.106 Hz   -17.5 dB  3f1-2f2   m = 3, n = -2, residual = +0.001 Hz
+    85.348 Hz   -15.5 dB  3f1-f2    m = 3, n = -1, residual = -0.002 Hz
+    89.587 Hz    -8.1 dB  3f1       m = 3, n = +0, residual = -0.008 Hz
+    93.828 Hz   -26.9 dB  3f1+f2    m = 3, n = +1, residual = -0.013 Hz
+    98.069 Hz   -52.1 dB  3f1+2f2   m = 3, n = +2, residual = -0.017 Hz
+   102.488 Hz   -67.8 dB  3f1+3f2   m = 3, n = +3, residual = +0.156 Hz
+   106.729 Hz   -51.8 dB  4f1-3f2   m = 4, n = -3, residual = +0.005 Hz
+   110.968 Hz   -38.6 dB  4f1-2f2   m = 4, n = -2, residual = -0.001 Hz
+   115.211 Hz   -27.2 dB  4f1-f2    m = 4, n = -1, residual = -0.004 Hz
+   119.450 Hz   -24.9 dB  4f1       m = 4, n = +0, residual = -0.011 Hz
+   123.691 Hz   -34.1 dB  4f1+f2    m = 4, n = +1, residual = -0.015 Hz
+   127.931 Hz   -54.2 dB  4f1+2f2   m = 4, n = +2, residual = -0.020 Hz
+   136.592 Hz   -47.4 dB  5f1-3f2   m = 5, n = -3, residual = +0.002 Hz
+   140.831 Hz   -34.3 dB  5f1-2f2   m = 5, n = -2, residual = -0.004 Hz
+   145.073 Hz   -31.0 dB  5f1-f2    m = 5, n = -1, residual = -0.007 Hz
+   149.312 Hz   -27.6 dB  5f1       m = 5, n = +0, residual = -0.014 Hz
+Harmonic groups (inner analysis window): mean envelope of the 1st and 2nd groups, modulation depth (std/mean), correlation of the envelopes, and locking of the phase of the 2nd group to twice that of the 1st group of g7TE (ψ = φ2 - 2φ1)
+  tipOOP    A1 = 1.365 (29.5%), A2 = 0.2175 (40.2%), A2/A1 = 0.159, corr(A1,A2) = -0.80, ψ: PLV = 0.683, max. deviation = 87 deg
+  tipTwist  A1 = 7.635 (19.5%), A2 = 5.52 (32.9%), A2/A1 = 0.723, corr(A1,A2) = -0.88, ψ: PLV = 0.768, max. deviation = 73 deg
+  g7LE      A1 = 463.9 (15.8%), A2 = 289 (19.5%), A2/A1 = 0.623, corr(A1,A2) = -0.53, ψ: PLV = 0.847, max. deviation = 55 deg
+  g7TE      A1 = 439.3 (21.7%), A2 = 18.42 (30.9%), A2/A1 = 0.042, corr(A1,A2) = +0.81, ψ: PLV = 0.839, max. deviation = 71 deg
+  rootOOP   A1 = 657.2 (21.8%), A2 = 64.9 (45.8%), A2/A1 = 0.099, corr(A1,A2) = +0.63, ψ: PLV = 0.893, max. deviation = 54 deg
+  rootIP    A1 = 176.7 (17.7%), A2 = 282.2 (16.9%), A2/A1 = 1.597, corr(A1,A2) = -0.86, ψ: PLV = 0.860, max. deviation = 51 deg
+  kappa1    A1 = 0.4295 (19.1%), A2 = 0.3594 (12.1%), A2/A1 = 0.837, corr(A1,A2) = -0.89, ψ: PLV = 0.882, max. deviation = 44 deg
+Instantaneous frequency of the 1st group of g7TE: mean = 29.867 Hz, 1%-99% range = [28.814, 31.429] Hz
+Slow dynamics at f2 = 4.245 Hz (amplitude of the oscillation, relative to the mean for the envelopes; phase relative to A1 of g7TE):
+  A1 of g7TE                         amplitude = 0.3054 (relative), phase =   +0.0 deg
+  A1 of rootIP                       amplitude = 0.2488 (relative), phase =  +16.3 deg
+  A2 of g7TE                         amplitude = 0.3835 (relative), phase =  +18.2 deg
+  A2 of rootIP                       amplitude = 0.229 (relative), phase = -139.4 deg
+  slow tipOOP                        amplitude = 0.4153, phase =  -82.8 deg
+  inst. freq. of LCO [Hz]            amplitude = 1.153, phase = +145.4 deg
+  ψ of rootIP [deg]                  amplitude = 42.78, phase =  -87.8 deg
+Mode compared with the slow dynamics: fn = 5.270 Hz (undamped), ζ = 0.157. At f2: f2/fn = 0.806; a linear oscillator with these properties, forced at f2, lags the force by 35.8 deg; for it to oscillate freely at f2, the coupling with the LCO must change its stiffness by -35.1% and cancel its damping
+Poincaré section: 418 points; 0-1 test for chaos (tipOOP on the section): K = -0.038
+ACF of tipOOP: maximum over the second half of the lags (2.5-5.0 s) = 0.997
+ACF of g7TE: maximum over the second half of the lags (2.5-5.0 s) = 0.998
+ACF of rootIP: maximum over the second half of the lags (2.5-5.0 s) = 1.000
+Bicoherence (segments: 26), at the main pairs of lines:
+  g7TE      (f1,f1)   b² = 1.000
+  g7TE      (f1,f2)   b² = 1.000
+  g7TE      (2f1,f2)  b² = 0.964
+  g7TE      (f2,f2)   b² = 1.000
+  g7TE      (2f1,f1)  b² = 0.963
+  rootIP    (f1,f1)   b² = 1.000
+  rootIP    (f1,f2)   b² = 1.000
+  rootIP    (2f1,f2)  b² = 0.995
+  rootIP    (f2,f2)   b² = masked
+  rootIP    (2f1,f1)  b² = 0.996
+LCO saturates at t ≈ 3.17 s; the f2 band of tipOOP grows from 3.67 to 5.22 s at σ = 0.719 1/s, with frequency 4.607 Hz (4.245 Hz once saturated): Floquet multipliers of the LCO |μ| = 1.0244, arg μ = ±55.5 deg (2π f/f1)
+MAC between the ODS of the strongest lines and the aeroelastic modes (largest two):
+  4.24 Hz (f2)               -16.7 dB: 5.2 Hz (OOP1): 0.85, 28.8 Hz (OOP2+T1): 0.16
+  8.48 Hz (2f2)              -32.7 dB: 5.2 Hz (OOP1): 0.95, 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.22
+  25.62 Hz (f1-f2)           -11.2 dB: 29.7 Hz (T1+OOP2+IP1): 0.80, 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.23
+  29.86 Hz (f1)                0.0 dB: 29.7 Hz (T1+OOP2+IP1): 0.97, 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.15
+  34.1 Hz (f1+f2)            -22.5 dB: 29.7 Hz (T1+OOP2+IP1): 0.45, 5.2 Hz (OOP1): 0.26
+  55.49 Hz (2f1-f2)          -11.5 dB: 58.6 Hz (T1): 0.99, 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.19
+  59.72 Hz (2f1)              -4.2 dB: 58.6 Hz (T1): 0.99, 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.17
+  63.97 Hz (2f1+f2)          -23.0 dB: 58.6 Hz (T1): 0.95, 29.7 Hz (T1+OOP2+IP1): 0.10
+  81.11 Hz (3f1-2f2)         -17.5 dB: 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.98, 58.6 Hz (T1): 0.26
+  85.35 Hz (3f1-f2)          -15.5 dB: 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.91, 58.6 Hz (T1): 0.31
+  89.59 Hz (3f1)              -8.1 dB: 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.93, 58.6 Hz (T1): 0.24
+  93.83 Hz (3f1+f2)          -26.9 dB: 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.81, 58.6 Hz (T1): 0.22
+  115.21 Hz (4f1-f2)         -27.2 dB: 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.57, 28.8 Hz (OOP2+T1): 0.16
+  119.45 Hz (4f1)            -24.9 dB: 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.30, 28.8 Hz (OOP2+T1): 0.11
+  145.07 Hz (5f1-f2)         -31.0 dB: 137.4 Hz (R1): 0.58, 28.8 Hz (OOP2+T1): 0.03
+  149.31 Hz (5f1)            -27.6 dB: 137.4 Hz (R1): 0.08, 83.5 Hz (OOP3+OOP1+T1+OOP2): 0.08

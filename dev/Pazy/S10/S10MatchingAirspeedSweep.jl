@@ -18,7 +18,7 @@ integrationMethod = GeneralizedAlpha(ρ∞=ρGenα)
 mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = true
+beamWingtipRod = false
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
@@ -35,7 +35,7 @@ aeroSolver = Indicial()
 
 # Time variables [s]
 Δt = 1e-4
-trackingFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+probesFrequency = 1
 
 # Set system solver options
 systemSolver = aeroSolver isa DynamicStallSolver ?
@@ -179,70 +179,99 @@ solve!(steadyProblem)
 # Model for dynamic problem
 dynamicModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,sweepAngle=Λ,pitchAngle=deg2rad(θ),airspeed=Uprofile,tipLossFunctionIsAirspeedDependent=true,tipMassConfig=tipMassConfig,fps=overrideFPS ? :nominal : fps,μWing=μWing,μRod=μRod,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,tipRodInertiaCorrection=!beamWingtipRod,tipMasses=tipMasses,ηtipMasses=ηtipMasses,tipMassesInertias=tipMassesInertias)
 
-# Create and solve dynamic problem
-dynamicProblem = create_DynamicProblem(model=dynamicModel,integrationMethod=integrationMethod,initialTime=t_exp[1],finalTime=t_exp[end],Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
-solve!(dynamicProblem)
-
-# Unpack numerical solution
-sol = dynamicProblem.solutionHistory
-iConv = sol.index - 1
-t = sol.t[1:iConv]
-tipAoA = [sol.aeroVariables[j][nElem].unsteadyKin.αₑ for j in eachindex(t)]
-tipOOP = -[sol.states[j][nElem].nodal.u2[1] for j in eachindex(t)]
-tipTwist = [twist_angle(sol.states[j][nElem].nodal.p2_b) for j in eachindex(t)]
-ϵ11Root = [sol.states[j][1].midpoint.γ[1] for j in eachindex(t)]
-κ2Root = [sol.states[j][1].midpoint.κ[2] for j in eachindex(t)]
-κ3Root = [sol.states[j][1].midpoint.κ[3] for j in eachindex(t)]
-rootEpsLE = (ϵ11Root .- κ2Root*x3SG .- κ3Root*x2SG_LE)
-rootEpsTE = (ϵ11Root .- κ2Root*x3SG .- κ3Root*x2SG_TE)
-ϵ11SG = [sol.states[j][SGelem].midpoint.γ[1] for j in eachindex(t)]
-κ2SG = [sol.states[j][SGelem].midpoint.κ[2] for j in eachindex(t)]
-κ3SG = [sol.states[j][SGelem].midpoint.κ[3] for j in eachindex(t)]
-SGEpsLE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE)
-SGEpsTE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE)
-
-# Accelerometer readings (specific force, i.e. acceleration minus gravity, resolved in the sensor axes) at the positions of the experiment: the readings at the midpoints of the two elements around each sensor, where the sectional variables are computed, are interpolated linearly along the beam. At a midpoint, with V, Ω the sectional velocities, Vdot, Ωdot their rates (all in basis B), r the offset of the sensor from the reference axis, g the gravity and aA the acceleration of basis A due to the airspeed profile, the reading is f = Vdot + Ω×V + Ωdot×r + Ω×(Ω×r) - RR0'*(aA + g). Vdot+Ω×V is the acceleration of the reference axis. Differentiating the velocity compatibility F_V = RR0*V - v - ω×u - udot = 0 (ω = 0) gives the acceleration in basis A, uddot = RR0*(Vdot+Ω×V) - aA
+# Specific force (acceleration minus gravity, resolved in the sensor axes) of an element, from its midpoint states and rates. At a midpoint, with V, Ω the sectional velocities, Vdot, Ωdot their rates (all in basis B), r the offset of the sensor from the reference axis, g the gravity and aA the acceleration of basis A due to the airspeed profile, the reading is f = Vdot + Ω×V + Ωdot×r + Ω×(Ω×r) - RR0'*(aA + g). Vdot+Ω×V is the acceleration of the reference axis. Differentiating the velocity compatibility F_V = RR0*V - v - ω×u - udot = 0 (ω = 0) gives the acceleration in basis A, uddot = RR0*(Vdot+Ω×V) - aA
 function specific_force(state,r,aA,R0,gravity)
     V,Ω,p = state.midpoint.V,state.midpoint.Ω,state.midpoint.p
     Vdot,Ωdot = state.rates.Vdot,state.rates.Ωdot
     RR0 = rotation_tensor_WM(p)*R0
     return Vdot + cross(Ω,V) + cross(Ωdot,r) + cross(Ω,cross(Ω,r)) - RR0'*(aA+gravity)
 end
-accelSim = map(zip(accelPositions,accelOffsets)) do (xA,offset)
-    elements = dynamicProblem.model.assemblyData.elements
-    elementMidpoints = [elements[e].geometry.x1 for e in 1:nElem]
-    e1 = findlast(elementMidpoints .<= xA)
+
+# Elements of the main wing around a sensor position, and the weight of the second one in the linear interpolation of the readings at the midpoints of the elements (where the sectional variables are computed)
+elementMidpoints = [element.geometry.x1 for element in dynamicModel.assemblyData.elements[1:nElem]]
+function sensor_interpolation(x)
+    e1 = findlast(elementMidpoints .<= x)
     e2 = e1 + 1
-    w = (xA-elementMidpoints[e1])/(elementMidpoints[e2]-elementMidpoints[e1])
+    return e1,e2,(x-elementMidpoints[e1])/(elementMidpoints[e2]-elementMidpoints[e1])
+end
+sensorAxes = [cos(Λ) sin(Λ) 0; sin(Λ) -cos(Λ) 0; 0 0 -1]
+hU = 1e-4
+accelA(t) = (Uprofile(t+hU)-Uprofile(t-hU))/(2hU) * [0,1,0]
+gravity = dynamicModel.gravityVector
+
+# Time of the time step being saved (the probes only receive the elements)
+current_time() = dynamicProblem.time.timeVector[dynamicProblem.time.state.timeIndex]
+
+# Accelerometer reading [g] along the axis accelAxis, at the position xA with offset from the reference axis
+function accel_probe(xA,offset)
+    e1,e2,w = sensor_interpolation(xA)
     r = [0,offset,0]
-    reading = zeros(length(t),3)
-    hU = 1e-4; accelA = t -> (Uprofile(t+hU)-Uprofile(t-hU))/(2hU) * [0,1,0]
-    accelAxes = [cos(Λ) sin(Λ) 0; sin(Λ) -cos(Λ) 0; 0 0 -1]
-    gravity = dynamicProblem.model.gravityVector
-    for j in eachindex(t)
-        aA = accelA(t[j])
-        f1 = specific_force(sol.states[j][e1],r,aA,elements[e1].geometry.R0,gravity)
-        f2 = specific_force(sol.states[j][e2],r,aA,elements[e2].geometry.R0,gravity)
-        reading[j,:] = accelAxes*((1-w)*f1+w*f2)/norm(gravity)
+    return elements -> begin
+        aA = accelA(current_time())
+        f1 = specific_force(elements[e1].state,r,aA,elements[e1].geometry.R0,gravity)
+        f2 = specific_force(elements[e2].state,r,aA,elements[e2].geometry.R0,gravity)
+        (sensorAxes*((1-w)*f1+w*f2)/norm(gravity))[accelAxis]
     end
-    reading
 end
 
-# Gyroscope readings [deg/s]: sectional angular velocity Ω (basis b) interpolated linearly between the midpoints of the two elements around each sensor and resolved in the sensor axes. Columns: axis 1 (about the chord, bending) and axis 2 (about the span, torsion)
-gyroSim = map(gyroPositions) do xG
-    elements = dynamicProblem.model.assemblyData.elements
-    elementMidpoints = [elements[e].geometry.x1 for e in 1:nElem]
-    e1 = findlast(elementMidpoints .<= xG)
-    e2 = e1 + 1
-    w = (xG-elementMidpoints[e1])/(elementMidpoints[e2]-elementMidpoints[e1])
-    sensorAxes = [cos(Λ) sin(Λ) 0; sin(Λ) -cos(Λ) 0; 0 0 -1]
-    rate = zeros(length(t),2)
-    for j in eachindex(t)
-        sensorΩ = sensorAxes*((1-w)*sol.states[j][e1].midpoint.Ω + w*sol.states[j][e2].midpoint.Ω)
-        rate[j,:] = rad2deg.(gyroSigns .* [sensorΩ[2],sensorΩ[1]])
+# Gyroscope reading [deg/s] along the axis 1 (about the chord, bending) or 2 (about the span, torsion): sectional angular velocity Ω (basis b) interpolated linearly between the midpoints of the two elements around the sensor and resolved in the sensor axes
+function gyro_probe(xG,axis)
+    e1,e2,w = sensor_interpolation(xG)
+    component = axis == 1 ? 2 : 1
+    return elements -> begin
+        sensorΩ = sensorAxes*((1-w)*elements[e1].state.midpoint.Ω + w*elements[e2].state.midpoint.Ω)
+        rad2deg(gyroSigns[axis]*sensorΩ[component])
     end
-    rate
 end
+
+# Quantities saved at each probed time step (instead of tracking the full solution): tip angle of attack, OOP displacement and twist, strains and curvatures at the root and strain gauge elements, and the accelerometer and gyroscope readings
+probesList = Pair{Symbol,Function}[
+    :tipAoA => elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+    :tipOOP => elements -> -elements[nElem].state.nodal.u2[1],
+    :tipTwist => elements -> twist_angle(elements[nElem].state.nodal.p2_b),
+    :ϵ11Root => elements -> elements[1].state.midpoint.γ[1],
+    :κ2Root => elements -> elements[1].state.midpoint.κ[2],
+    :κ3Root => elements -> elements[1].state.midpoint.κ[3],
+    :ϵ11SG => elements -> elements[SGelem].state.midpoint.γ[1],
+    :κ2SG => elements -> elements[SGelem].state.midpoint.κ[2],
+    :κ3SG => elements -> elements[SGelem].state.midpoint.κ[3],
+]
+for (k,(xA,offset)) in enumerate(zip(accelPositions,accelOffsets))
+    push!(probesList, Symbol("accel",k) => accel_probe(xA,offset))
+end
+for (k,xG) in enumerate(gyroPositions), axis in 1:2
+    push!(probesList, Symbol("gyro",k,"Axis",axis) => gyro_probe(xG,axis))
+end
+probes = (; probesList...)
+
+# Create and solve dynamic problem
+dynamicProblem = create_DynamicProblem(model=dynamicModel,integrationMethod=integrationMethod,initialTime=t_exp[1],finalTime=t_exp[end],Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingTimeSteps=false,probes=probes,probesFrequency=probesFrequency)
+solve!(dynamicProblem)
+
+# Unpack numerical solution
+sol = dynamicProblem.solutionHistory
+iConv = sol.probesIndex - 1
+t = sol.tProbes[1:iConv]
+probeValues(name) = sol.probes[name][1:iConv]
+tipAoA = probeValues(:tipAoA)
+tipOOP = probeValues(:tipOOP)
+tipTwist = probeValues(:tipTwist)
+ϵ11Root = probeValues(:ϵ11Root)
+κ2Root = probeValues(:κ2Root)
+κ3Root = probeValues(:κ3Root)
+rootEpsLE = (ϵ11Root .- κ2Root*x3SG .- κ3Root*x2SG_LE)
+rootEpsTE = (ϵ11Root .- κ2Root*x3SG .- κ3Root*x2SG_TE)
+ϵ11SG = probeValues(:ϵ11SG)
+κ2SG = probeValues(:κ2SG)
+κ3SG = probeValues(:κ3SG)
+SGEpsLE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE)
+SGEpsTE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE)
+
+# Accelerometer readings (acceleration minus gravity, resolved in the sensor axes) at the positions of the experiment, with only the axis accelAxis saved; the other columns are kept as NaN
+accelSim = [(reading = fill(NaN,length(t),3); reading[:,accelAxis] = probeValues(Symbol("accel",k)); reading) for k in eachindex(accelPositions)]
+
+# Gyroscope readings [deg/s]: columns are axis 1 (about the chord, bending) and axis 2 (about the span, torsion)
+gyroSim = [hcat(probeValues(Symbol("gyro",k,"Axis",1)), probeValues(Symbol("gyro",k,"Axis",2))) for k in eachindex(gyroPositions)]
 
 # Torsion-to-bending ratio of the rates at the flutter frequency, in sliding windows: the frequency is that of the largest torsion (axis 2) component in 15-50 Hz, and the ratio is that of the complex amplitudes of axes 2 and 1 (magnitude and phase [deg] of torsion relative to bending). Windows with the torsion amplitude below phasorMinAmp or with clipped samples are NaN
 phasor(x,tt,f) = 2*sum(x .* cis.(-2π*f*(tt .- tt[1])))/length(x)
@@ -289,7 +318,7 @@ lw = 2
 ms = 6
 msw = 1
 α = 0.5
-windowFFT = 2^14
+windowFFT = 2^15
 lsExp = :solid
 if interactivePlots
     plotlyjs()
@@ -439,28 +468,32 @@ end
 # Root TE strains spectrogram
 f_rootEps, t_rootEps, S_rootEps = spectrogram(t, rootEpsTE*1e6, window=windowFFT)
 tt = title * ", root TE"
-plt_rootEps_spectrum = heatmap(t_rootEps .+ t[1], f_rootEps, S_rootEps; ylims=[0,100], title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+idxF = findall(f_rootEps .<= 100)
+plt_rootEps_spectrum = heatmap(t_rootEps .+ t[1], f_rootEps[idxF], S_rootEps[idxF, :]; ylims=[0,100], clims=(-15,135), title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 display(plt_rootEps_spectrum)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_rootEpsTESpectrogram.pdf"))
 
-# Experimental root LE strains spectrogram
+# Experimental root TE strains spectrogram
 f_eps, t_eps, S_eps = spectrogram(t_exp, root_eps_TE_exp, window=2^12)
 tt = title * ", root TE Exp."
-plt_rootEps_spectrum_exp = heatmap(t_eps .+ t_exp[1], f_eps, S_eps; ylims=[0,100], title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+idxF = findall(f_eps .<= 100)
+plt_rootEps_spectrum_exp = heatmap(t_eps .+ t_exp[1], f_eps[idxF], S_eps[idxF, :]; ylims=[0,100], clims=(-15,135), title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 display(plt_rootEps_spectrum_exp)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_rootEpsTESpectrogram_exp.pdf"))
 
 # Selected gauge TE strains spectrogram
 f_gEps, t_gEps, S_gEps = spectrogram(t, SGEpsTE*1e6, window=windowFFT)
 tt = title * ", " * gaugeName
-plt_gEps_spectrum = heatmap(t_gEps .+ t[1], f_gEps, S_gEps; ylims=[0,100], title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+idxF = findall(f_gEps .<= 100)
+plt_gEps_spectrum = heatmap(t_gEps .+ t[1], f_gEps[idxF], S_gEps[idxF, :]; ylims=[0,100], clims=(-15,135), title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 display(plt_gEps_spectrum)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTESpectrogram.pdf"))
 
 # Experimental gauge TE strains spectrogram
 f_gEps, t_gEps, S_gEps = spectrogram(t_exp, gauge_eps_TE_exp, window=2^12)
 tt = title * ", " * gaugeName * " Exp."
-plt_gEps_spectrum_exp = heatmap(t_gEps .+ t_exp[1], f_gEps, S_gEps; ylims=[0,100], title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+idxF = findall(f_gEps .<= 100)
+plt_gEps_spectrum_exp = heatmap(t_gEps .+ t_exp[1], f_gEps[idxF], S_gEps[idxF, :]; ylims=[0,100], clims=(-15,135), title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 display(plt_gEps_spectrum_exp)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTESpectrogram_exp.pdf"))
 

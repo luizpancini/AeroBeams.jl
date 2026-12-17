@@ -9,7 +9,7 @@ Unom = 45
 # Time variables [s]
 tf = 30
 Δt = 1e-4
-trackingFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+probesFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
 
 # Airspeed profile: constant at Unom, with a small random noise to induce flutter
 σn = 1e-3 * Unom
@@ -177,21 +177,28 @@ dynModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,beamWingtipRod=beamWing
 steadyProblem = create_SteadyProblem(model=dynModel)
 solve!(steadyProblem)
 
+# Quantities saved at each probed time step (instead of tracking the full solution): tip angle of attack and OOP displacement, and the strains and curvatures at the strain gauge element
+probes = (
+    tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+    tipOOP = elements -> -elements[nElem].state.nodal.u2[1],
+    ϵ11SG = elements -> elements[SGelem].state.midpoint.γ[1],
+    κ2SG = elements -> elements[SGelem].state.midpoint.κ[2],
+    κ3SG = elements -> elements[SGelem].state.midpoint.κ[3],
+)
+
 # Create and solve dynamic problem
-dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
+dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingTimeSteps=false,probes=probes,probesFrequency=probesFrequency)
 solve!(dynamicProblem)
 
 ## --- Unpack dynamic problem solution ---
 # Unpack numerical solution
 sol = dynamicProblem.solutionHistory
-t = sol.t
-states = sol.states
-aeroVars = sol.aeroVariables
-tipAoA = [aeroVars[i][nElem].unsteadyKin.αₑ for i in eachindex(t)]
-tipOOP = -[states[i][nElem].nodal.u2[1] for i in eachindex(t)]
-ϵ11SG = [states[i][SGelem].midpoint.γ[1] for i in eachindex(t)]
-κ2SG = [states[i][SGelem].midpoint.κ[2] for i in eachindex(t)]
-κ3SG = [states[i][SGelem].midpoint.κ[3] for i in eachindex(t)]
+t = sol.tProbes
+tipAoA = sol.probes[:tipAoA]
+tipOOP = sol.probes[:tipOOP]
+ϵ11SG = sol.probes[:ϵ11SG]
+κ2SG = sol.probes[:κ2SG]
+κ3SG = sol.probes[:κ3SG]
 eps_SGLE = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE
 eps_SGTE = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE
 

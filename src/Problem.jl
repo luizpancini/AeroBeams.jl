@@ -145,6 +145,9 @@ LoadStepHistory() = LoadStepHistory(
 # - `aeroVariables`: array of attached-flow aerodynamic variables over time
 # - `bliAeroVariables`: array of BLi model aerodynamic variables over time
 # - `bloAeroVariables`: array of BLo model aerodynamic variables over time
+# - `probesIndex`: current saved probes index
+# - `tProbes`: array of time instances at which the probes are saved
+# - `probes`: values of each probe over time (at `tProbes`)
 #
 mutable struct SolutionHistory
 
@@ -157,11 +160,20 @@ mutable struct SolutionHistory
     bliAeroVariables::Vector{Vector{Union{Nothing,BLiAeroVariables{Float64}}}}
     bloAeroVariables::Vector{Vector{Union{Nothing,BLoAeroVariables{Float64}}}}
 
+    probesIndex::Int
+    tProbes::Vector{Float64}
+    probes::Dict{Symbol,Vector{Float64}}
+
 end
 SolutionHistory() = SolutionHistory(
     1,
     Vector{Float64}(), Vector{Vector{ElementState}}(), Vector{Vector{Union{Nothing,HACStateUnion}}}(), Vector{Vector{Union{Nothing,AttachedAeroVariables{Float64}}}}(), Vector{Vector{Union{Nothing,BLiAeroVariables{Float64}}}}(), Vector{Vector{Union{Nothing,BLoAeroVariables{Float64}}}}(),
+    1,
+    Vector{Float64}(), Dict{Symbol,Vector{Float64}}(),
 )
+
+# Groups of data that can be tracked in the solution history of a dynamic problem: midpoint states, nodal states, states' rates, attached-flow aerodynamic variables, BLi and BLo aerodynamic variables, and hinge axis constraints' states
+const TRACKABLE_DATA = (:midpoint,:nodal,:rates,:aero,:bli,:blo,:hac)
 
 
 # TimeState composite type
@@ -292,6 +304,10 @@ export EigenProblem
 # - `skipInitialStatesUpdate`: flag to skip update of initial states
 # - `trackingTimeSteps`: flag to track time step solutions
 # - `trackingFrequency`: frequency of time steps in which to track solution
+# - `trackedElements`: elements whose data is tracked
+# - `trackedData`: groups of data that are tracked (see `TRACKABLE_DATA`)
+# - `probes`: functions of the elements that return the scalars to be tracked at each probed time step
+# - `probesFrequency`: frequency of time steps in which to evaluate the probes
 # - `displayProgress`: flag to display progress
 # - `displayFrequency`: frequency of time steps in which to display progress
 # - `time`: time variables
@@ -307,6 +323,10 @@ export EigenProblem
     skipInitialStatesUpdate::Bool
     trackingTimeSteps::Bool
     trackingFrequency::Int
+    trackedElements::Vector{Int}
+    trackedData::Vector{Symbol}
+    probes::NamedTuple
+    probesFrequency::Int
     displayProgress::Bool
     displayFrequency::Int
 
@@ -501,8 +521,12 @@ Dynamic problem constructor. Unless `skipInitialStatesUpdate` is set, the initia
 - `systemSolver::SystemSolver`: system solver
 - `integrationMethod::Union{Symbol,IntegrationMethod}`: time integration method, either `:newmark` (trapezoidal rule), `:bdf2` or `:gen_alpha` (with their default parameters), or one created with [`Newmark`](@ref Newmark), [`BDF2`](@ref BDF2) or [`GeneralizedAlpha`](@ref GeneralizedAlpha), to set its parameters (default: `:newmark`).
 - `skipInitialStatesUpdate::Bool`: flag to skip update of initial states
-- `trackingTimeSteps::Bool`: flag to track time step solutions
+- `trackingTimeSteps::Bool`: flag to track time step solutions (states and aerodynamic variables of the elements, and hinge axis constraints' states)
 - `trackingFrequency::Int`: frequency of time steps in which to track solution
+- `trackedElements::Union{Symbol,AbstractVector{<:Integer}}`: elements whose data is tracked, either `:all` or their global IDs. The data of the other elements is not stored, and reads as NaN in the solution history
+- `trackedData::Union{Symbol,AbstractVector{Symbol}}`: groups of data that are tracked, either `:all` or any of `:midpoint` (midpoint states), `:nodal` (nodal states), `:rates` (states' rates), `:aero` (attached-flow aerodynamic variables), `:bli` and `:blo` (BLi and BLo aerodynamic variables) and `:hac` (hinge axis constraints' states). The groups that are not tracked read as NaN (`nothing`, for `:bli`, `:blo` and `:hac`) in the solution history
+- `probes::NamedTuple`: scalar quantities to be tracked, regardless of `trackingTimeSteps`, `trackingFrequency`, `trackedElements` and `trackedData`. Each entry is a function that takes the vector of the model's elements and returns a number, e.g., `probes=(tipOOP = elements -> elements[end].state.nodal.u2[3],)` (note the trailing comma for a single probe). The values are stored in `problem.solutionHistory.probes[:tipOOP]`, at the times `problem.solutionHistory.tProbes`, and require much less memory than the tracked time steps
+- `probesFrequency::Int`: frequency of time steps in which to evaluate the probes
 - `displayProgress::Bool`: flag to display progress
 - `displayFrequency::Union{Nothing,Int}`: frequency of time steps in which to display progress
 - `initialTime::Real`: initial time
@@ -518,6 +542,10 @@ function create_DynamicProblem(;
     integrationMethod::Union{Symbol,IntegrationMethod}=:newmark,
     trackingTimeSteps::Bool=true,
     trackingFrequency::Int=1,
+    trackedElements::Union{Symbol,AbstractVector{<:Integer}}=:all,
+    trackedData::Union{Symbol,AbstractVector{Symbol}}=:all,
+    probes::NamedTuple=(;),
+    probesFrequency::Int=1,
     displayProgress::Bool=true,
     displayFrequency::Union{Nothing,Int}=nothing,
     initialTime::Real=0.0,
@@ -530,7 +558,11 @@ function create_DynamicProblem(;
     )
 
     # Validate inputs
-    validate_dynamic_problem_inputs(systemSolver,trackingFrequency,displayFrequency,displayProgress,x0,skipInitialStatesUpdate)
+    validate_dynamic_problem_inputs(systemSolver,trackingFrequency,trackedElements,trackedData,probes,probesFrequency,model.assemblyData.nElementsTotal,displayFrequency,displayProgress,x0,skipInitialStatesUpdate)
+
+    # Set the elements and groups of data that are tracked
+    trackedElements = trackedElements == :all ? collect(1:model.assemblyData.nElementsTotal) : sort(unique(Int.(trackedElements)))
+    trackedData = trackedData == :all ? collect(TRACKABLE_DATA) : unique(trackedData isa Symbol ? [trackedData] : collect(trackedData))
 
     # Set integration method
     integrationMethod = integration_method(integrationMethod)
@@ -555,7 +587,7 @@ function create_DynamicProblem(;
     end
 
     # Initialize solution history
-    solutionHistory = initialize_solution_history(time,model.assemblyData.elements,model.hingeAxisConstraints,trackingTimeSteps,trackingFrequency)
+    solutionHistory = initialize_solution_history(time,model.assemblyData.elements,model.hingeAxisConstraints,trackingTimeSteps,trackingFrequency,trackedElements,trackedData,probes,probesFrequency)
 
     # Set display frequency if not input
     if isnothing(displayFrequency)
@@ -569,6 +601,10 @@ function create_DynamicProblem(;
         skipInitialStatesUpdate,
         trackingTimeSteps,
         trackingFrequency,
+        trackedElements,
+        trackedData,
+        probes,
+        probesFrequency,
         displayProgress,
         displayFrequency,
         time,
@@ -733,13 +769,21 @@ end
 
 
 # Validate inputs for dynamic problem
-function validate_dynamic_problem_inputs(systemSolver,trackingFrequency,displayFrequency,displayProgress,x0,skipInitialStatesUpdate)
+function validate_dynamic_problem_inputs(systemSolver,trackingFrequency,trackedElements,trackedData,probes,probesFrequency,nElementsTotal,displayFrequency,displayProgress,x0,skipInitialStatesUpdate)
 
     if systemSolver isa LinearSolver
         @assert isempty(x0) "initial guess `x0` must be empty for linear solvers"
     end
 
     @assert trackingFrequency > 0 "`trackingFrequency` must be positive"
+
+    @assert trackedElements == :all || all(e -> 1 <= e <= nElementsTotal, trackedElements) "`trackedElements` must be `:all` or contain element IDs between 1 and the total number of elements in the model ($nElementsTotal)"
+
+    @assert trackedData == :all || all(d -> d in TRACKABLE_DATA, trackedData isa Symbol ? [trackedData] : trackedData) "`trackedData` must be `:all` or contain only $(join(TRACKABLE_DATA,", "))"
+
+    @assert all(f -> f isa Function, values(probes)) "each entry of `probes` must be a function of the elements' vector"
+
+    @assert probesFrequency > 0 "`probesFrequency` must be positive"
 
     if !isnothing(displayFrequency) && displayProgress
         @assert displayFrequency > 0 "`displayFrequency` must be positive"
@@ -1114,10 +1158,7 @@ end
 
 
 # Initializes the solution history for a dynamic problem
-function initialize_solution_history(time,elements,hingeAxisConstraints,trackingTimeSteps,trackingFrequency)
-
-    # Get total number of elements
-    nElementsTotal = length(elements)
+function initialize_solution_history(time,elements,hingeAxisConstraints,trackingTimeSteps,trackingFrequency,trackedElements,trackedData,probes,probesFrequency)
 
     # Initialize solution history
     solutionHistory = SolutionHistory()
@@ -1129,29 +1170,34 @@ function initialize_solution_history(time,elements,hingeAxisConstraints,tracking
         nSavedSteps = length(savedTimeIndices)
         # Set array of saved time instances
         setfield!(solutionHistory, :t, time.timeVector[savedTimeIndices])
+        # Flags of the elements that are tracked and of the groups of data that are tracked
+        isElementTracked = [e in trackedElements for e in eachindex(elements)]
+        trackMidpoint,trackNodal,trackRates,trackAero,trackBLi,trackBLo,trackHAC = (d in trackedData for d in TRACKABLE_DATA)
+        # Placeholders (NaN or nothing) for the data that is not tracked, which are shared by all saved steps
+        nanStates = ElementState[ElementNaNState(element,NaN) for element in elements]
+        noAero = Union{Nothing,AttachedAeroVariables{Float64}}[isnothing(element.aero.surface) ? nothing : AttachedNaNAeroVariables() for element in elements]
+        noBLi = Union{Nothing,BLiAeroVariables{Float64}}[nothing for _ in elements]
+        noBLo = Union{Nothing,BLoAeroVariables{Float64}}[nothing for _ in elements]
+        noHAC = Union{Nothing,HACStateUnion}[nothing for _ in hingeAxisConstraints]
         # Preallocate arrays for states and aerodynamic variables over time
-        states = Vector{Vector{ElementState}}(undef, nSavedSteps)
-        hacStates = Vector{Vector{Union{Nothing,HACStateUnion}}}(undef, nSavedSteps)
-        aeroVariables = Vector{Vector{Union{Nothing,AttachedAeroVariables{Float64}}}}(undef, nSavedSteps)
-        bliAeroVariables = Vector{Vector{Union{Nothing,BLiAeroVariables{Float64}}}}(undef, nSavedSteps)
-        bloAeroVariables = Vector{Vector{Union{Nothing,BLoAeroVariables{Float64}}}}(undef, nSavedSteps)
-        for k in 1:nSavedSteps
-            states[k] = Vector{ElementState}(undef, nElementsTotal)
-            aeroVariables[k] = Vector{Union{Nothing,AttachedAeroVariables{Float64}}}(nothing, nElementsTotal)
-            hacStates[k] = Vector{Union{Nothing,HACStateUnion}}(nothing, length(hingeAxisConstraints))
-            bliAeroVariables[k] = Vector{Union{Nothing,BLiAeroVariables{Float64}}}(nothing, nElementsTotal)
-            bloAeroVariables[k] = Vector{Union{Nothing,BLoAeroVariables{Float64}}}(nothing, nElementsTotal)
-            for (e, element) in enumerate(elements)
-                states[k][e] = ElementNaNState(element,NaN)
-                if !isnothing(element.aero.surface)
-                    aeroVariables[k][e] = AttachedNaNAeroVariables()
-                    bliAeroVariables[k][e] = copy(element.aero.stateCache.bliVars)
-                    bloAeroVariables[k][e] = copy(element.aero.stateCache.bloVars)
-                end
-            end
-            for (h, hac) in enumerate(hingeAxisConstraints)
-                hacStates[k][h] = copy(hac.state)
-            end
+        states = preallocate_over_saved_steps(nSavedSteps, nanStates, isElementTracked .& (trackMidpoint || trackNodal || trackRates)) do e
+            ElementState(
+                trackMidpoint ? MidpointNaNStates(elements[e],NaN) : nanStates[e].midpoint,
+                trackNodal ? NodalNaNStates() : nanStates[e].nodal,
+                trackRates ? StatesRatesNaN(elements[e],NaN) : nanStates[e].rates,
+            )
+        end
+        aeroVariables = preallocate_over_saved_steps(nSavedSteps, noAero, isElementTracked .& trackAero .& [!isnothing(element.aero.surface) for element in elements]) do e
+            AttachedNaNAeroVariables()
+        end
+        bliAeroVariables = preallocate_over_saved_steps(nSavedSteps, noBLi, isElementTracked .& trackBLi .& [has_BLi_solver(element) for element in elements]) do e
+            copy(elements[e].aero.stateCache.bliVars)
+        end
+        bloAeroVariables = preallocate_over_saved_steps(nSavedSteps, noBLo, isElementTracked .& trackBLo .& [has_BLo_solver(element) for element in elements]) do e
+            copy(elements[e].aero.stateCache.bloVars)
+        end
+        hacStates = preallocate_over_saved_steps(nSavedSteps, noHAC, fill(trackHAC, length(hingeAxisConstraints))) do h
+            copy(hingeAxisConstraints[h].state)
         end
         setfield!(solutionHistory, :states, states)
         setfield!(solutionHistory, :hacStates, hacStates)
@@ -1160,9 +1206,34 @@ function initialize_solution_history(time,elements,hingeAxisConstraints,tracking
         setfield!(solutionHistory, :bloAeroVariables, bloAeroVariables)
     end
 
+    # If there are probes, preallocate the arrays of probed time and values over time
+    if !isempty(probes)
+        probedTimeIndices = collect(1:probesFrequency:time.sizeOfTime)
+        setfield!(solutionHistory, :tProbes, time.timeVector[probedTimeIndices])
+        setfield!(solutionHistory, :probes, Dict(name => fill(NaN,length(probedTimeIndices)) for name in keys(probes)))
+    end
+
     return solutionHistory
 
 end
+
+# Initializes the solution history of a dynamic problem with the problem's tracking options
+initialize_solution_history(problem) = initialize_solution_history(problem.time,problem.model.assemblyData.elements,problem.model.hingeAxisConstraints,problem.trackingTimeSteps,problem.trackingFrequency,problem.trackedElements,problem.trackedData,problem.probes,problem.probesFrequency)
+
+
+# Preallocates the history of one kind of data of the elements over the saved steps, as an array (for each saved step) of arrays (for each element). The entries flagged as tracked are created with `makeEntry(e)` for each saved step, while the others share the `placeholders` among all saved steps. If no entry is tracked, the whole array of placeholders is shared
+function preallocate_over_saved_steps(makeEntry,nSavedSteps,placeholders::Vector{T},isTracked) where {T}
+    any(isTracked) || return fill(placeholders,nSavedSteps)
+    history = Vector{Vector{T}}(undef,nSavedSteps)
+    for k in 1:nSavedSteps
+        history[k] = T[isTracked[e] ? makeEntry(e) : placeholders[e] for e in eachindex(placeholders)]
+    end
+    return history
+end
+
+# Flags for elements with aerodynamic surface whose solvers include the BLi or BLo model
+has_BLi_solver(element) = !isnothing(element.aero.surface) && element.aero.surface.solvers.ppSolver isa BLi
+has_BLo_solver(element) = !isnothing(element.aero.surface) && element.aero.surface.solvers.ppSolver isa BLo
 
 
 # Sets the Jacobian indices' maps for each element, special node and hinge axis constraint
@@ -1822,8 +1893,8 @@ end
 function solve_dynamic!(problem)
 
     # Reset tracked history before running, if applicable
-    if problem.solutionHistory.index > 1
-        setfield!(problem, :solutionHistory, initialize_solution_history(problem.time,problem.model.assemblyData.elements,problem.model.hingeAxisConstraints,problem.trackingTimeSteps,problem.trackingFrequency))
+    if problem.solutionHistory.index > 1 || problem.solutionHistory.probesIndex > 1
+        setfield!(problem, :solutionHistory, initialize_solution_history(problem))
     end
 
     # Solve the initial time step to get consistent initial states, if applicable
@@ -1831,9 +1902,12 @@ function solve_dynamic!(problem)
         solve_initial_dynamic!(problem)
     end
 
-    # Save initial time step data, if applicable
+    # Save initial time step data and probes, if applicable
     if problem.trackingTimeSteps
         save_time_step_data!(problem)
+    end
+    if !isempty(problem.probes)
+        save_probes!(problem)
     end
 
     # Time march
@@ -1977,6 +2051,10 @@ function initial_static_problem(problem)
         skipInitialStatesUpdate=true,
         trackingTimeSteps=false,
         trackingFrequency=1,
+        trackedElements=Int[],
+        trackedData=Symbol[],
+        probes=(;),
+        probesFrequency=1,
         displayProgress=false,
         displayFrequency=1,
         time=timeCopy,
@@ -2534,6 +2612,10 @@ function time_march!(problem)
         if trackingTimeSteps && iszero(rem(timeIndex-1,trackingFrequency))
             save_time_step_data!(problem)           
         end
+        # Save probes, if applicable
+        if !isempty(problem.probes) && iszero(rem(timeIndex-1,problem.probesFrequency))
+            save_probes!(problem)
+        end
         # Display progress, if applicable
         if displayProgress && (iszero(rem(timeIndex-1,displayFrequency)) || timeIndex == sizeOfTime)
             progress = round(timeIndex/sizeOfTime*100,digits=1)
@@ -2757,19 +2839,23 @@ function save_hac_loadstep_data!(h,hac,stepHACStates)
 end
 
 
-# Saves the solution at the current time step
+# Saves the solution at the current time step: the tracked groups of data of the tracked elements and, if tracked, of the hinge axis constraints
 function save_time_step_data!(problem)
 
     @unpack states,hacStates,aeroVariables,bliAeroVariables,bloAeroVariables,index = problem.solutionHistory
+    @unpack trackedElements,trackedData = problem
+    elements = problem.model.assemblyData.elements
 
-    # Loop over elements
-    for (e, element) in enumerate(problem.model.assemblyData.elements)
-        save_element_time_step_data!(e,element,states,aeroVariables,bliAeroVariables,bloAeroVariables,index)
+    # Loop over tracked elements
+    for e in trackedElements
+        save_element_time_step_data!(e,elements[e],trackedData,states,aeroVariables,bliAeroVariables,bloAeroVariables,index)
     end
 
-    # Loop over hinge axis constraints
-    for (h,hac) in enumerate(problem.model.hingeAxisConstraints)
-        save_hac_time_step_data!(h,hac,hacStates,index)
+    # Loop over hinge axis constraints, if tracked
+    if :hac in trackedData
+        for (h,hac) in enumerate(problem.model.hingeAxisConstraints)
+            save_hac_time_step_data!(h,hac,hacStates,index)
+        end
     end
 
     # Update solution history index
@@ -2779,37 +2865,49 @@ end
 
 
 # Functional unit of save_time_step_data!
-function save_element_time_step_data!(e,element,states,aeroVariables,bliAeroVariables,bloAeroVariables,index)
-
-    # Alias
-    s = element.aero.surface
+function save_element_time_step_data!(e,element,trackedData,states,aeroVariables,bliAeroVariables,bloAeroVariables,index)
 
     # Set states
     dest = states[index][e]
-    copy_fields!(dest.midpoint, element.state.midpoint)
-    copy_fields!(dest.nodal,    element.state.nodal)
-    copy_fields!(dest.rates,    element.state.rates)
+    :midpoint in trackedData && copy_fields!(dest.midpoint, element.state.midpoint)
+    :nodal in trackedData && copy_fields!(dest.nodal, element.state.nodal)
+    :rates in trackedData && copy_fields!(dest.rates, element.state.rates)
 
     # Set attached-flow aerodynamic quantities
-    aeroVariables[index][e] = isnothing(s) ? 
-                              nothing : 
-                              copy(element.aero.stateCache.attachedVars)
+    if :aero in trackedData && !isnothing(element.aero.surface)
+        aeroVariables[index][e] = copy(element.aero.stateCache.attachedVars)
+    end
 
     # Set BLi aerodynamic quantities
-    bliAeroVariables[index][e] = isnothing(s) || !isa(s.solvers.ppSolver, BLi) ? 
-                                 nothing : 
-                                 copy(element.aero.stateCache.bliVars)
+    if :bli in trackedData && has_BLi_solver(element)
+        bliAeroVariables[index][e] = copy(element.aero.stateCache.bliVars)
+    end
 
     # Set BLo aerodynamic quantities
-    bloAeroVariables[index][e] = isnothing(s) || !isa(s.solvers.ppSolver, BLo) ? 
-                                 nothing : 
-                                 copy(element.aero.stateCache.bloVars)
+    if :blo in trackedData && has_BLo_solver(element)
+        bloAeroVariables[index][e] = copy(element.aero.stateCache.bloVars)
+    end
 
 end
 
 # Functional unit of save_time_step_data! for hinge axis constraints
 function save_hac_time_step_data!(h,hac,hacStates,index)
     hacStates[index][h] = copy(hac.state)
+end
+
+# Saves the probes at the current time step
+function save_probes!(problem)
+
+    @unpack probesIndex,probes = problem.solutionHistory
+    elements = problem.model.assemblyData.elements
+
+    for (name,probe) in pairs(problem.probes)
+        probes[name][probesIndex] = probe(elements)
+    end
+
+    # Update probes index
+    setfield!(problem.solutionHistory, :probesIndex, probesIndex + 1)
+
 end
 
 # Returns the current time index of the problem

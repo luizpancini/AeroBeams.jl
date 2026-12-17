@@ -10,13 +10,14 @@ This document summarizes the investigation of the multi-frequency spectrum of th
 | [S10LCOCharacterizationExperiment.jl](../../S10LCOCharacterizationExperiment.jl) | The same characterization for the strain gauges of ID 5209, compared with the simulation and with the modes |
 | [LCOCharacterizationTools.jl](../../../General/LCOCharacterizationTools.jl) | Tools shared by the two scripts |
 
-For each case there is a `*_summary.txt` with all the numbers and the figures `*_time`, `*_PSD`, `*_ODS_MAC`, `*_envelopes`, `*_slowCycle`, `*_Poincare`, `*_ACF`, `*_bicoherence` and `*_modulationGrowth` (`.pdf`). The experiment also has `*_PSDcomparison`. The names start with `S10BeamRodLCOCharacterization_LE_FPSnone_Theta10.0_U42.3_tf<tf>_..._μRod5.0e-5<suffix>` or `S10InertiaRodLCOCharacterization_...`. The cases:
+For each case there is a `*_summary.txt` with all the numbers and the figures `*_time`, `*_PSD`, `*_ODS_MAC`, `*_envelopes`, `*_slowCycle`, `*_Poincare`, `*_ACF`, `*_bicoherence` and `*_modulationGrowth` (`.pdf`). The experiment also has `*_PSDcomparison`. The names start with `S10BeamRodLCOCharacterization_LE_FPSnone_Theta10.0_U42.3_tf<tf>_..._μRod5.0e-5<suffix>` or `S10InertiaRodLCOCharacterization_...`. All the cases use the Pazy VLM tip loss function with the induced incidence (`tipLossType=:VLM`, as in the current `src/SampleModels.jl`). The cases:
 
 | Case | Suffix / prefix | Remark |
 |---|---|---|
-| Real wing (rod as beam) | `tf40` (no suffix) | reference case |
+| Real wing (rod as beam) | `tf40` (no suffix) | reference case; the `tf30` rerun (same suffix) gives the same f₁ and f₂ to 0.01 Hz |
+| Real wing without structural damping | `..._μWing0.0_μRod0.0` (`tf30`, and `tf40` from an earlier run) | μ<sub>wing</sub> = μ<sub>rod</sub> = 0; every case below also has a `..._μWing0.0_μRod0.0_...` version (`tf30`) |
 | Nominal FPS | `FPSnominal_..._tf30` | R1 = 64 Hz (the one in the paper) |
-| Wing EI₃ × 0.3 and × 3 | `_IPStiffness0.3`, `_IPStiffness3.0` | detune the T1+IP1 mode |
+| Wing EI₃ × 0.3, × 0.5, × 2 and × 3 | `_IPStiffness0.3`, `_IPStiffness0.5`, `_IPStiffness2.0`, `_IPStiffness3.0` | detune the T1+IP1 mode (× 0.5 and × 2 are the mild detunings) |
 | Rod E, G × 0.5 and × 10 | `_RodStiffness0.5`, `_RodStiffness10.0` | rod flexibility |
 | Rod by inertia, with correction | `S10InertiaRod..._tf30` | as in S10MatchingAirspeedSweep.jl |
 | Rod by inertia, without correction | `..._noTipInertiaCorrection` | as in the dynamic model of S10ConstantAirspeed.jl |
@@ -40,67 +41,68 @@ To reproduce, run from the repository root `julia --project=. -t 6 dev/Pazy/S10/
 
 ## 3. The real case (rod as beam)
 
-Aeroelastic modes at 42.3 m/s, around the static equilibrium (tip at 24.1% of the semispan):
+Aeroelastic modes at 42.3 m/s, around the static equilibrium (tip element's midpoint at 25.1% of the semispan):
 
 | Mode | f [Hz] | ζ | Composition (wing) |
 |---|---|---|---|
-| OOP1 | 5.20 | −0.158 | OOP |
-| OOP2(+T1) | 29.07 | −0.071 | OOP 0.67, T 0.20 |
-| **Flutter** (T1+OOP2+IP1) | **30.16** | **+0.013** | OOP 0.40, T 0.39, IP 0.20 |
-| **T1+IP1** | **59.11** | −0.0075 | T 0.58, IP 0.34 |
-| OOP3 | 83.7 | −0.012 | OOP |
+| OOP1 | 5.20 | −0.157 | OOP |
+| OOP2(+T1) | 28.8 | −0.076 | OOP 0.64, T 0.21 |
+| **Flutter** (T1+OOP2+IP1) | **29.7** | **+0.018** | OOP 0.43, T 0.35, IP 0.20 |
+| **T1+IP1** | **58.6** | −0.0078 | T 0.60, IP 0.31 |
+| OOP3 | 83.5 | −0.012 | OOP |
 | R1 (rod, in-plane bending) | 137.4 | −0.021 | rod |
 
-With θ = 0 (no static deflection) the modes become pure again (T1 40.2 Hz and IP1 102.2 Hz). The 59 Hz T1+IP1 mode exists because the deflection couples T1 and IP1.
+With θ = 0 (no static deflection) the modes become pure again (T1 40.2 Hz and IP1 102.2 Hz; not recomputed with the current tip loss). The 58.6 Hz T1+IP1 mode exists because the deflection couples T1 and IP1.
 
 Motion characteristics:
 
-- **2-torus** with f₁ = 30.125 Hz and f₂ = 4.523 Hz (f₁/f₂ = 6.660). The 38 lines up to 146 Hz are combinations m·f₁ + n·f₂ with residual ≤ 1 mHz.
+- **2-torus** with f₁ = 29.865 Hz and f₂ = 4.245 Hz (f₁/f₂ = 7.03). The 34 lines up to 149 Hz are all combinations m·f₁ + n·f₂, with residual ≤ 0.03 Hz (except one line at −68 dB, 0.16 Hz).
 - **Line attribution** (ODS–MAC):
 
   | Lines | Mode | MAC |
   |---|---|---|
-  | f₂ and 2f₂ | OOP1 | 0.91 and 0.95 |
-  | f₁ and f₁ ± f₂ | flutter | 0.94 at f₁ |
+  | f₂ and 2f₂ | OOP1 | 0.85 and 0.95 |
+  | f₁ and f₁ − f₂ | flutter | 0.97 and 0.80 (0.45 at f₁ + f₂) |
   | **2f₁ and 2f₁ ± f₂** | **T1+IP1** | **0.95–0.99** |
-  | 3f₁ ± n·f₂ | OOP3 | 0.82–0.98 |
+  | 3f₁ ± n·f₂ | OOP3 | 0.81–0.98 |
 
-  R1 only appears at 5f₁ − f₂ = 146 Hz (MAC 0.47, −30 dB).
+  R1 only appears at 5f₁ − f₂ = 145 Hz (MAC 0.58, −31 dB).
 - **Energy exchange:**
   - The envelopes of the f₁ group (flutter mode) and of the 2f₁ group in the root IP deformation (T1+IP1 mode) are anticorrelated: corr = −0.86 (−0.89 in the twist curvature).
-  - The 2f₁ group is resonantly amplified, with A₂/A₁ = 1.58 in the root IP deformation.
-  - ψ oscillates (librates) with an amplitude of 48° and does not drift (PLV 0.82).
-  - The mean deflection oscillates ±0.63% at f₂, and the instantaneous LCO frequency varies between 28.9 and 32.1 Hz.
-- **Regularity:** the Poincaré section and the return map are closed curves. The 0–1 test gives K = 0.006, the autocorrelation stays at ≈ 0.997 up to 5 s and the bicoherence is ≈ 1.
-- **Birth:** the LCO saturates at ~3.9 s and becomes periodic. Between 4.4 and 9 s the modulation grows exponentially with σ = 0.905 s⁻¹ and frequency **5.01 Hz**, giving Floquet multipliers with \|μ\| = 1.031 and arg μ = ±60°. It is a Neimark–Sacker bifurcation (secondary Hopf) of the LCO. Upon saturation (~11 s), the frequency drops to **4.52 Hz** (`modulationGrowth`).
+  - The 2f₁ group is resonantly amplified, with A₂/A₁ = 1.60 in the root IP deformation.
+  - ψ oscillates (librates) with an amplitude of 43° and does not drift (PLV 0.86).
+  - The mean deflection oscillates ±0.42% at f₂, and the instantaneous LCO frequency varies between 28.8 and 31.4 Hz.
+- **Regularity:** the Poincaré section and the return map are closed curves. The 0–1 test gives K = −0.04, the autocorrelation stays at ≈ 0.998 up to 5 s and the bicoherence is ≈ 1 (≥ 0.96 for the pairs with 2f₁).
+- **Birth:** the LCO saturates at ~3.2 s and becomes periodic. Between 3.7 and 5.2 s the modulation grows exponentially with σ = 0.72 s⁻¹ and frequency **4.61 Hz**, giving Floquet multipliers with \|μ\| = 1.024 and arg μ = ±55.5°. It is a Neimark–Sacker bifurcation (secondary Hopf) of the LCO. Once saturated, the frequency drops to **4.25 Hz** (`modulationGrowth`).
+- **Structural damping:** without it (μ<sub>wing</sub> = μ<sub>rod</sub> = 0), the regime is the same 2-torus (f₁ = 29.80 Hz, f₂ = 4.18 Hz, A₂/A₁ = 1.63, corr = −0.82, ψ with amplitude 50° and PLV 0.81, K = 0.03, ACF ≈ 0.996). The differences are small: the modulation of the f₁ group is slightly deeper (relative amplitude of A₁ at f₂ of 0.35 vs. 0.31; the mean deflection oscillates ±0.41% vs. ±0.42%), there are more weak lines (79, 3 of them not explained by the combinations, vs. 34 and none) and the bicoherence of the 2f₁ group with f₁ and f₂ drops from ≈ 0.96–1.0 to 0.28–0.85. The modes that change are R1 (ζ from −0.0213 to −0.0002) and T1+IP1 (from −0.0078 to −0.0061), so the 2f₁ group becomes less coherent. No exponential growth interval of the f₂ band was found in the simulation without damping (the LCO saturates at ~2.9 s), so there is no estimate of its Floquet multipliers.
 
-## 4. Respostas às perguntas
+## 4. Answers
 
-### 4.1 What sets the modulating frequency (4.52 Hz, more than 10% below OOP1)?
+### 4.1 What sets the modulating frequency (4.25 Hz, ~18% below OOP1)?
 
-f₂ is not a natural frequency of the static equilibrium. It is the frequency of the **critical Floquet mode of the LCO**, that is, an eigenvalue of the linearization around the periodic orbit and not around the fixed point. It is analogous to the flutter frequency (30.2 Hz), which does not coincide with that of any isolated mode (T1 at 42 Hz or OOP2 at 29 Hz). The evidence:
+f₂ is not a natural frequency of the static equilibrium. It is the frequency of the **critical Floquet mode of the LCO**, that is, an eigenvalue of the linearization around the periodic orbit and not around the fixed point. It is analogous to the flutter frequency (29.7 Hz), which does not coincide with that of any isolated mode (T1 at 42 Hz or OOP2 at 29 Hz). The evidence:
 
-1. **At birth, the critical mode is the OOP1 branch.** During linear growth (4.4–9 s), the f₂ band oscillates at 5.01 Hz, with OOP1 shape (MAC 0.91 in the field). Around the static equilibrium, OOP1 has exponent −5.2 ± i·2π·5.20 s⁻¹. Around the LCO, this branch has +0.90 ± i·2π·5.01 s⁻¹: the coupling with the LCO barely changes its frequency (−4%), but cancels the aerodynamic damping (ζ = 0.16) and makes it unstable.
-2. **Afterwards, the frequency depends on amplitude.** With finite-amplitude modulation (limit cycle of the slow dynamics), the frequency drops from 5.01 to 4.52 Hz (~10% softening). It is the same effect as an LCO frequency that varies with amplitude, but for the slow motion.
-3. **f₂ depends on the fast dynamics, not only on OOP1.** OOP1 is 5.2 Hz (f<sub>n</sub> = 5.26 Hz) in all cases, but the modulation frequency changes:
+1. **At birth, the critical mode is the OOP1 branch.** During linear growth (3.7–5.2 s), the f₂ band oscillates at 4.61 Hz, with OOP1 shape (MAC 0.85 in the field at f₂, with the rest in OOP2+T1, 0.16). Around the static equilibrium, OOP1 has exponent −5.2 ± i·2π·5.20 s⁻¹. Around the LCO, this branch has +0.72 ± i·2π·4.61 s⁻¹: the coupling with the LCO lowers its frequency by 11%, cancels the aerodynamic damping (ζ = 0.16) and makes it unstable.
+2. **Afterwards, the frequency depends on amplitude.** With finite-amplitude modulation (limit cycle of the slow dynamics), the frequency drops from 4.61 to 4.25 Hz (~8% softening). It is the same effect as an LCO frequency that varies with amplitude, but for the slow motion.
+3. **f₂ depends on the fast dynamics, not only on OOP1.** OOP1 is 5.2 Hz (f<sub>n</sub> = 5.27 Hz) in all cases, but the modulation frequency changes:
 
    | Case | f₂ at birth | f₂ saturated |
    |---|---|---|
-   | Real wing | 5.01 Hz | 4.52 Hz |
-   | EI₃ × 0.3 | 6.07 Hz | 5.63 Hz |
-   | Nominal FPS | 7.63 Hz | 7.41 Hz (locked at f₁/4) |
-   | Rigid rod, by inertia | — | 6.0–6.2 Hz (irregular motion) |
+   | Real wing | 4.61 Hz | 4.25 Hz |
+   | EI₃ × 0.3 | 5.86 Hz | 5.58 Hz |
+   | Nominal FPS | — | periodic LCO (no modulation) |
+   | Rigid rod, by inertia | — | 6.2–6.4 Hz (irregular motion) |
 
-4. **Reading as an oscillator.** For OOP1 (ζ = 0.158) to oscillate freely at 4.52 Hz, the LCO must provide it an effective stiffness of −26% and a negative damping equal to the aerodynamic one. This requires a delay in the loop "mean deflection → fast dynamics → mean load", and the delay comes mainly from the 2:1 exchange with the T1+IP1 mode, which is lightly damped (ζ = 0.0075, time constant 1/(ζω) ≈ 0.36 s).
-   - At f₂, the amplitude of the 2f₁ group (T1+IP1) lags 145° behind that of the f₁ group (flutter).
-   - The mean deflection lags 84°.
-   - In the strain gauges, the slow shape has curvature with a sign change along the span (g7 and g10 at 130–155° from the root). The Floquet mode is not exactly OOP1: it has OOP2-type content.
+4. **Reading as an oscillator.** For OOP1 (ζ = 0.157) to oscillate freely at 4.25 Hz, the LCO must provide it an effective stiffness of −35% and a negative damping equal to the aerodynamic one. This requires a delay in the loop "mean deflection → fast dynamics → mean load", and the delay comes mainly from the 2:1 exchange with the T1+IP1 mode, which is lightly damped (ζ = 0.0078, time constant 1/(ζω) ≈ 0.35 s).
+   - At f₂, the amplitude of the 2f₁ group (T1+IP1) lags 156° behind that of the f₁ group (flutter), both measured in the root IP strain.
+   - The mean deflection lags 83° (relative to A₁ of the g7 TE strain).
+   - The Floquet mode is not exactly OOP1: it has OOP2-type content (MAC 0.16 with OOP2+T1).
 
 Summary: the modulator is born as OOP1 destabilized by the LCO, and its frequency is that of the coupled slow system (OOP1 + amplitude and phase of the flutter + amplitude and phase of the T1+IP1 mode). That is why it stays near OOP1, but not equal to it.
 
 ### 4.2 How does the 2:1 resonance relate to quasi-periodicity?
 
-- **Which modes are in 2:1.** The resonance is not between the uncoupled T1 and IP1 modes. It is between two branches of the T1/IP1 pair coupled by the static deflection: the flutter mode (30.2 Hz, where this branch also coalesces with OOP2) and the T1+IP1 mode (59.1 Hz). Both contain T1 and IP1, and the ratio 59.1/30.2 = 1.96 is a structural property of the deformed wing. At θ = 5°, 7° and 10°, the ratio is 1.96–2.00 near the onset of flutter.
+- **Which modes are in 2:1.** The resonance is not between the uncoupled T1 and IP1 modes. It is between two branches of the T1/IP1 pair coupled by the static deflection: the flutter mode (29.7 Hz, where this branch also coalesces with OOP2) and the T1+IP1 mode (58.6 Hz). Both contain T1 and IP1, and the ratio 58.6/29.7 = 1.97 is a structural property of the deformed wing. (The earlier estimate of a ratio of 1.96–2.00 at θ = 5°, 7° and 10° near the onset of flutter was not recomputed with the current tip loss.)
 - **The coupling.** On the deflected wing, the equilibrium has quadratic terms (products of OOP bending and torsion generate in-plane moment, and vice versa). The flutter mode q₁ forces the T1+IP1 mode at 2f₁ (q₁² term), and the response q₂ acts back on q₁ at f₁ (q₁q₂ term). The direction of energy flow depends on the relative phase ψ = φ₂ − 2φ₁.
 - **The slow description.** By time averaging, the slow variables are a₁, a₂, ψ and the mean deflection (OOP1).
   - A **fixed point** of this averaged system is a **periodic LCO**: a₁, a₂ and ψ constant, pure harmonics.
@@ -108,15 +110,16 @@ Summary: the modulator is born as OOP1 destabilized by the LCO, and its frequenc
   - The Hopf of the averaged system is the Neimark–Sacker bifurcation of the LCO.
 - **In the real-case data**, the signals are those of energy exchange in internal resonance, not of a "slaved" harmonic:
   - anticorrelated envelopes (−0.86), instead of A₂ ∝ A₁²;
-  - A₂/A₁ = 1.58, an amplified harmonic;
+  - A₂/A₁ = 1.60, an amplified harmonic;
   - ψ librating without drifting;
   - closed curves in `slowCycle` (A₁ × A₂, ψ × A₂/A₁, mean deflection × A₁).
 - **Causal tests** (same U and θ; see the table in section 4.3 and the `*_summary.txt` files):
-  - EI₃ × 3 (T1+IP1 mode at 61.7 Hz, above 2f₁ = 56.6 Hz): **periodic LCO**, with only 5 harmonics and constant envelopes (0.1%).
-  - EI₃ × 0.3 (mode at 52.9 Hz, below 2f₁): **another torus**. f₂ = 5.63 Hz is above OOP1, the 2f₁ group does not exchange energy with the f₁ group (corr +0.30) and the modulation is much deeper.
-  - Nominal FPS (mode at 51.6 Hz, 2f₁ = 59.3 Hz): **1:4 locked torus** (f₂ = f₁/4, arg μ = 90°, strong resonance). R1 (64 Hz) responds at 2f₁ + f₂ (MAC 1.00).
+  - EI₃ × 3 (T1+IP1 mode at 60.9 Hz, above 2f₁ = 56.3 Hz): **periodic LCO** (f₁ = 28.17 Hz), with only 5 harmonics and constant envelopes (0.1%).
+  - Mild detunings (with structural damping): EI₃ × 2 (mode at 60.3 Hz, flutter at 29.9 Hz, ratio 2.016, 2f₁ = 56.4 Hz) and EI₃ × 0.5 (55.7 and 29.2 Hz, ratio 1.908, 2f₁ = 58.5 Hz) are both **periodic LCOs** (f₁ = 28.21 and 29.25 Hz, 5 lines). The 2-torus of the real wing (ratio 1.973) therefore exists only in a narrow window of the ratio around 2, of about ±2–3% (the edges between 1.91 and 2.02 were not mapped). Without damping, both detunings give a modulated motion (section 4.5).
+  - EI₃ × 0.3 (mode at 52.9 Hz, below 2f₁ = 56.8 Hz): **another torus**. f₂ = 5.58 Hz is above OOP1, the modulation is deeper (the slow variation of the f₁ group in the instantaneous frequency is ±2.2 Hz vs. ±1.2 Hz), and the 2f₁ group, with A₂/A₁ = 0.78, still exchanges energy with the f₁ group (corr −0.68, vs. +0.30 in the earlier model) with ψ locked more strongly (PLV 0.94).
+  - Nominal FPS (mode at 51.0 Hz, 2f₁ = 58.8 Hz): **periodic LCO** (f₁ = 29.40 Hz, 5 harmonics). In the earlier model, it was a 1:4 locked torus. Here, the 2f₁ line is a mix of T1 (MAC 0.65) and R1 (0.20), and the 4f₁ and 5f₁ lines are T2 (111 Hz).
 
-  The position of the T1+IP1 mode relative to 2f₁ organizes the regime. But the map is not monotonic in the linear detuning: EI₃ × 3 and rod E × 10 have the T1+IP1 mode at nearly the same frequency (61.7 and 61.6 Hz) and different regimes (periodic and irregular). Coupling forces, damping and LCO amplitude also matter.
+  The position of the T1+IP1 mode relative to 2f₁ organizes the regime. But the map is not monotonic in the linear detuning: EI₃ × 3 and rod E × 10 have the T1+IP1 mode at nearly the same frequency (60.9 and 61.1 Hz) and different regimes (periodic and irregular). Coupling forces, damping and LCO amplitude also matter.
 
 ### 4.3 Role of rod flexibility (R1 at 137 Hz does not participate)
 
@@ -126,17 +129,16 @@ Linearly, at 42.3 m/s:
 
 | Rod | Flutter [Hz] | T1+IP1 [Hz] | Ratio | Simulated regime (LCO f₁) |
 |---|---|---|---|---|
-| E × 0.5 | 30.01 | 56.41 | 1.880 | **periodic** (29.53 Hz) |
-| Real | 30.16 | 59.11 | 1.960 | **2-torus**, 2:1 exchange (30.13 Hz) |
-| E × 2 | 30.22 | 60.51 | 2.002 | — |
-| E × 10 | 30.28 | 61.63 | 2.036 | **irregular** (K = 0.82, ACF ≈ 0.6–0.7, 77 lines outside the combinations) |
-| By inertia, with correction | 30.28 | 62.28 | 2.057 | **intermittent/chaotic** (K = 0.98, ACF ≈ 0.2) |
-| By inertia, without correction | 30.31 | 62.46 | 2.061 | **intermittent/chaotic** (K = 0.98, ACF ≈ 0.2–0.4) |
+| E × 0.5 | 29.6 | 55.8 | 1.885 | **periodic** (29.36 Hz) |
+| Real | 29.7 | 58.6 | 1.973 | **2-torus**, 2:1 exchange (29.87 Hz) |
+| E × 10 | 29.8 | 61.1 | 2.050 | **irregular** (K = 0.69, ACF ≈ 0.24, 63 of 141 lines outside the combinations) |
+| By inertia, with correction | 30.0 | 62.4 | 2.080 | **irregular** (K = 0.87, ACF ≈ 0.3–0.5, 63 of 158 lines outside the combinations) |
+| By inertia, without correction | 30.2 | 63.7 | 2.109 | **irregular** (K = 0.72, ACF ≈ 0.6, 68 of 115 lines outside the combinations) |
 
-In this table, K comes from the Poincaré section of the tip OOP displacement (`*_summary.txt` of each case). In the table of section 4.4, it comes from the root OOP strain, the signal available in the test.
+In this table, K comes from the Poincaré section of the tip OOP displacement (`*_summary.txt` of each case). In the table of section 4.4, it comes from the root OOP strain, the signal available in the test. The E × 2 case of the earlier version of this table (no simulation) was not recomputed.
 
-- The ad hoc inertia correction (I<sub>yy</sub> × 1.40) barely changes anything here (62.28 vs. 62.46 Hz). A constant inertia does not reproduce an effective inertia that varies with frequency.
-- In the cases with a rigid rod (by inertia) or a very stiff one (E × 10), the T1+IP1 mode stops locking at 2f₁ and oscillates at its own frequency (lines at 58–62 Hz with MAC 0.96–0.99). The response has bursts (tip between 11% and 44% of the semispan), and the ACF decays.
+- The ad hoc inertia correction (I<sub>yy</sub> × 1.40) changes the T1+IP1 mode by 1.3 Hz (62.4 vs. 63.7 Hz) and the flutter mode by 0.2 Hz. A constant inertia does not reproduce an effective inertia that varies with frequency.
+- In the cases with a rigid rod (by inertia) or a very stiff one (E × 10), the T1+IP1 mode stops locking at 2f₁ and oscillates at its own frequency (lines at 57–63 Hz with MAC 0.92–1.00 with it, off the combinations). The response has bursts (tip between 16% and 40% of the semispan, 19–34% for E × 10), and the ACF decays.
 
 **Open discrepancy.** In my simulations, the rod by inertia does not produce a periodic LCO, either with or without the correction, using the same velocity noise as S10ConstantAirspeed.jl and tf = 30 s. Possible reasons for the difference from the original observation:
 
@@ -148,39 +150,65 @@ In this table, K comes from the Poincaré section of the tip OOP displacement (`
 - **Data:** 46–70 s window, with U = 42.06–42.75 m/s (mean 42.34).
   - The camera (tip displacement and twist) only has data between 35 and 41.5 s, and the IMUs saturate (8 g and 100 °/s).
   - Therefore the analysis uses the 6 strain gauges (root, g7 and g10, LE and TE, 1 kHz), filtered below 150 Hz. At the root, (LE+TE)/2 measures OOP bending and (LE−TE)/2 in-plane bending.
-  - In the simulation, the root and g10 strains come from the curvatures, without the axial strain. At g7 this gives 25 με rms of difference, versus 390–455 με rms of the LCO.
+  - In the simulation, the root and g10 strains come from the curvatures, without the axial strain. At g7 this gives 23.5 με rms of difference, versus 386–444 με rms of the LCO.
 - **Also a 2-torus, but of another type:**
   - f₁ = 28.43 Hz and f₂ = 5.71 Hz. f₁/f₂ = 4.98 is not locked, since |f₁ − 5f₂| = 0.12 Hz ≫ resolution.
   - Lines up to 3f₁ ± f₂ are combinations. Three extra lines (5.07, 23.35 and 33.49 Hz) are OOP1 excited by tunnel turbulence (broad peak at 5.07 Hz) and f₁ ± 5.07 Hz.
   - Regularity: ACF ≈ 0.92 at long lags and bicoherence (f₁, f₂) ≈ 0.99, so a deterministic modulation. K = 0.14 is inflated by noise.
-  - The modulation is shallow: A₁ depth of 7%, versus 24% in the simulation.
-  - The 2f₁ group in the root IP bending is small and slaved to A₁: A₂/A₁ = 0.24 (1.58 in the simulation), corr = +0.48 (−0.86 in the simulation) and PLV = 0.98.
+  - The modulation is shallow: A₁ depth of 7%, versus 22% in the simulation.
+  - The 2f₁ group in the root IP bending is small and slaved to A₁: A₂/A₁ = 0.24 (1.59 in the simulation), corr = +0.48 (−0.85 in the simulation) and PLV = 0.98.
 - **Strain-gauge ODS:**
   - f₁: MAC 0.97 with the simulation.
   - 3f₁ ± f₂ group: MAC 0.94–0.95 (OOP3).
-  - 2f₁ and 2f₁ + f₂: MAC 0.73–0.74 (IP pattern, with LE and TE in opposition at the root).
-  - f₂: pure OOP1 (MAC 0.96, all gauges in phase). In the simulation, the slow shape has OOP2-type content (MAC 0.16 between the two).
-- **Indicators compared** (same signals in all cases):
+  - 2f₁ and 2f₁ + f₂: MAC 0.73 and 0.76 (IP pattern, with LE and TE in opposition at the root).
+  - f₂: pure OOP1 (MAC 0.96, all gauges in phase). In the simulation, the slow shape has OOP2-type content (MAC 0.13 between the two).
+- **Indicators compared** (same signals in all cases, with the `tf40` real-wing simulation):
 
   | Case | f₁ | f₂ | f₁/f₂ | A₁ depth | A₂/A₁ | corr | PLV ψ | K |
   |---|---|---|---|---|---|---|---|---|
   | Experiment ID 5209 | 28.43 | 5.71 | 4.98 | 7.0% | 0.24 | +0.48 | 0.98 | 0.14 |
-  | Real wing | 30.13 | 4.52 | 6.66 | 24.2% | 1.58 | −0.86 | 0.82 | 0.01 |
-  | EI₃ × 0.3 | 28.44 | 5.63 | 5.05 | 31.1% | 0.70 | +0.30 | 0.90 | 0.03 |
-  | EI₃ × 3 | 28.30 | — | — | 0.1% | 1.04 | +0.57 | 1.00 | (periodic) |
-  | Rod E × 0.5 | 29.53 | — | — | 0.0% | 1.23 | −0.23 | 1.00 | (periodic) |
-  | Rod E × 10 | 28.23 | 5.98 | 4.72 | 26.8% | 1.33 | −0.79 | 0.51 | 0.84 |
-  | By inertia, with correction | 28.28 | 6.01 | 4.71 | 45.8% | 1.34 | −0.53 | 0.33 | 0.91 |
-  | By inertia, without correction | 28.33 | 6.19 | 4.58 | 51.5% | 1.14 | −0.31 | 0.37 | 0.89 |
+  | Real wing | 29.86 | 4.24 | 7.04 | 22.2% | 1.59 | −0.85 | 0.86 | 0.04 |
+  | EI₃ × 0.3 | 28.42 | 5.58 | 5.09 | 22.9% | 0.78 | −0.68 | 0.94 | 0.11 |
+  | EI₃ × 3 | 28.17 | — | — | 0.1% | 1.08 | +0.68 | 1.00 | (periodic) |
+  | Rod E × 0.5 | 29.36 | — | — | 0.1% | 1.22 | +0.89 | 1.00 | (periodic) |
+  | Rod E × 10 | 28.18 | 6.07 | 4.64 | 41.4% | 1.24 | −0.60 | 0.55 | 0.51 |
+  | By inertia, with correction | 28.41 | 6.21 | 4.57 | 31.8% | 1.41 | −0.56 | 0.42 | 0.84 |
+  | By inertia, without correction | 28.70 | 6.40 | 4.48 | 33.4% | 1.35 | −0.24 | 0.19 | 0.92 |
 
 - **Interpretation:**
-  - The test is quasi-periodic and regular, but of the "OOP1" type: f₂ is slightly above OOP1, and the second harmonic is slaved and does not exchange energy. It resembles the EI₃ × 0.3 case, not the 2:1 resonant torus of the real-wing model nor the irregular cases.
-  - The test's f₁ (28.4 Hz) coincides with that of all cases in which the T1+IP1 mode is not tuned to 2f₁ (28.2–28.4 Hz). The tuned simulated real wing has f₁ = 30.1 Hz, pulled by the resonance.
+  - The test is quasi-periodic and regular, but of the "OOP1" type: f₂ is slightly above OOP1, and the second harmonic is small and slaved (corr +0.48) instead of exchanging energy. Among the simulations, EI₃ × 0.3 is the closest in the frequencies (f₁ = 28.42 vs. 28.43 Hz, f₁/f₂ = 5.09 vs. 4.98), but, with the current tip loss, it still has a deep modulation (22.9% vs. 7%) and an energy exchange with the 2f₁ group (corr −0.68, A₂/A₁ = 0.78). The 2:1 resonant torus of the real-wing model and the irregular cases are farther.
+  - The test's f₁ (28.4 Hz) coincides with that of the cases in which the T1+IP1 mode is not tuned to 2f₁ (28.2–28.7 Hz). The tuned simulated real wing has f₁ = 29.9 Hz, pulled by the resonance.
+  - This suggests the model places the T1+IP1 mode closer to 2f₁ than the real wing does. Candidates include T1/IP1 coupling at large deflections, in-plane stiffness and the properties of the nylon rod, which shift this frequency by a few Hz. It is a hypothesis to investigate.
+  - The growth fit of the experiment (44–46.7 s) coincides with the end of the velocity ramp, so it is not a clean Floquet estimate.
   - This suggests the model places the T1+IP1 mode closer to 2f₁ than the real wing does. Candidates include T1/IP1 coupling at large deflections, in-plane stiffness and the properties of the nylon rod, which shift this frequency by a few Hz. It is a hypothesis to investigate.
   - The growth fit of the experiment (44–46.7 s) coincides with the end of the velocity ramp, so it is not a clean Floquet estimate.
 
+### 4.5 Effect of the structural damping
+
+Each case was also simulated with μ<sub>wing</sub> = μ<sub>rod</sub> = 0 (same noise, `tf` = 30 s, window 15–30 s). The linear modes barely change (the T1+IP1 mode goes from ζ ≈ −0.008 to −0.006 and R1, when it exists, from −0.021 to −0.0002; the frequencies are the same to 0.1 Hz), but the regimes do:
+
+| Case | T1+IP1 / flutter [Hz] (ratio) | With damping | Without damping |
+|---|---|---|---|
+| Nominal FPS | 51.0 / 29.2 (1.75) | periodic (f₁ = 29.40 Hz) | modulated: f₂ = 6.71 Hz, 133 lines (81 outside the combinations), ACF 0.58, K = 0.39 |
+| EI₃ × 0.3 | 52.9 / 28.6 (1.85) | 2-torus (f₂ = 5.58 Hz) | 2-torus (f₂ = 5.57 Hz), same, with 126 lines (16 outside); growth \|μ\| = 1.068 vs. 1.044 |
+| Rod E × 0.5 | 55.9 / 29.6 (1.89) | periodic (29.36 Hz) | 2-torus with a very shallow modulation (f₂ = 6.80 Hz, A₁ depth 1%, 15 lines, all combinations) |
+| EI₃ × 0.5 | 55.7 / 29.2 (1.91) | periodic (29.25 Hz) | 2-torus with a very shallow modulation (f₂ = 5.53 Hz, A₁ depth 0.3%, 12 lines) |
+| **Real** | **58.6 / 29.7 (1.97)** | **2-torus (f₂ = 4.25 Hz)** | **2-torus (f₂ = 4.18 Hz)**, same |
+| EI₃ × 2 | 60.3 / 29.9 (2.02) | periodic (28.21 Hz) | modulated and irregular: 128 lines (82 outside), ACF 0.82, K = 0.22, f₂ ≈ 5.85 Hz |
+| EI₃ × 3 | 60.9 / 30.0 (2.03) | periodic (28.17 Hz) | modulated and irregular: f₂ = 6.03 Hz, 133 lines (66 outside), ACF 0.92, ψ PLV 0.71 |
+| Rod E × 10 | 61.1 / 29.8 (2.05) | irregular (K = 0.69, ACF 0.24) | irregular (K = 0.96, ACF 0.15, 119 of 190 lines outside) |
+| By inertia, with correction | 62.4 / 30.0 (2.08) | irregular (K = 0.87) | irregular (K = 0.76, ACF 0.17, 78 of 140 lines outside) |
+| By inertia, without correction | 63.7 / 30.2 (2.11) | irregular (K = 0.72) | irregular (K = 0.79, ACF 0.39, 108 of 160 lines outside) |
+
+(The summary of EI₃ × 2 without damping reports "phase-locked at f₂/5", which should be disregarded: the 82 unexplained lines and ACF < 1 show that it is not periodic.)
+
+- **The structural damping stabilizes the modulation.** Every case that is periodic with damping (nominal FPS, EI₃ × 0.5, × 2 and × 3, rod E × 0.5) becomes a torus or irregular without it. The cases that were already tori or irregular stay so, with more lines and less coherent 2f₁ groups. The real wing and EI₃ × 0.3 are the ones that do not change.
+- **Its effect is on the secondary instability, not on the LCO.** The LCO itself is the same (f₁ differs by less than 0.5 Hz and the mean deflection by less than 0.3% of the semispan in the cases that are modulated in both). In the periodic cases, the secondary modes (the slow OOP1 branch and the T1+IP1 mode, which is lightly damped) are presumably marginally stable with damping and unstable without it (not verified by a Floquet analysis). The f₂ band of the undamped EI₃ × 2 and × 3 cases grows at σ = 0.39 and 1.10 s⁻¹ (at 5.94 and 6.26 Hz), against 0.72 s⁻¹ for the damped real wing.
+- **Consequence for the experiment.** The shallow modulation of ID 5209 (A₁ depth of 7%, f₂ = 5.71 Hz) resembles the shallow tori of the undamped rod E × 0.5 and EI₃ × 0.5 (0.3–1%, f₂ = 5.5–6.8 Hz) more than the deep torus of the real-wing model (22%, 4.2 Hz). So a lower damping in the model than in the wing, or a T1+IP1 mode at 1.91–1.95 times the flutter frequency, would also be consistent with the test. The data does not distinguish between them.
+- **The regimes are sensitive to tf and noise.** The damped real wing was reproduced between `tf` = 30 and 40 s to 0.01 Hz, but there is one realization of the noise per case, and the irregular cases can change in detail.
+
 ## 5. Limitations
 
-- **Numerical experiments.** Scaling EI₃ and rod E changes more than one thing: it also alters the damping of the flutter mode (ζ between 0.008 and 0.021) and the mode shapes. Therefore they are sensitivity tests, not perfect isolations.
+- **Numerical experiments.** Scaling EI₃ and rod E changes more than one thing: it also alters the damping of the flutter mode (ζ between 0.011 and 0.022) and the mode shapes. Therefore they are sensitivity tests, not perfect isolations.
 - **One realization per case.** There is a single realization of the velocity noise, over 30–40 s. In the irregular cases, chaos was not distinguished from higher-dimensional tori with a Lyapunov test.
 - **Experimental ODS.** The comparison uses only 6 strain gauges, a coarse basis: MAC separates OOP/IP patterns and root/half-span, but not modes with similar deformations (e.g., flutter and OOP2).

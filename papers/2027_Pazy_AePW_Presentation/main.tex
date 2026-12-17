@@ -227,7 +227,8 @@
     \end{column}
     \end{columns}
     \vfill
-    {\footnotesize \textbf{*} Methodology and results (for the same reference axis) are the same as those of Riso for the AePW3 \cite{riso2022aepw}}
+    \visible<4->{
+    {\footnotesize \textbf{*} Methodology and results (for the same reference axis) are the same as those of Riso et al. for the AePW3 \cite{riso2022aepw}}}
 \end{frame}
 
 % --- Stiffness condensation: tip load cases ---
@@ -330,6 +331,7 @@
     \par\vspace{0.7cm}
     \begin{itemize}
         \item<1-> S$\Lambda$LE/S$\Lambda$TE: defined by FPS/weight position on the rod
+        \item<2-> Following swept models with FPS unless otherwise noted
     \end{itemize}
 \end{frame}
 
@@ -379,7 +381,7 @@
                 \item<1-> Rod modeled by its \textbf{inertia only} (\cite{riso2022aepw}'s approach)
                 \item<2-> Reference: \textbf{rigid-rod} Nastran model
                 \item<3-> Rod's rigidity also affects the main-wing stiffness condensation
-                \item<4-> Ad hoc \textbf{tip inertia correction} $\Delta J_{yy}$ to account for the omitted flexibility (mainly that of the breaking beam)
+                \item<4-> Ad hoc \textbf{tip inertia correction} $\Delta J_{yy}$ to account for the omitted flexibility (only in GVT and aeroelastic analyses): NASA LaRC's idea from July 2026 meeting
             \end{itemize}
         \end{column}
     \end{columns}
@@ -498,18 +500,20 @@
 \begin{frame}{Secant x tangent slope methods}
     \begin{columns}[c]
         \begin{column}{0.5\textwidth}
-            \centering
-            \includegraphics[width=\linewidth]{../../dev/Pazy/General/outputs/tipLossComparisonVLM_Nastran/cnalpha_compare_VLM_Nastran_case2.pdf}
-            \par\vspace{0.3cm}
-            {\scriptsize Nastran data from Technion's July 2024 presentation\par}
-        \end{column}
-        \begin{column}{0.5\textwidth}
             \begin{tikzpicture}[blk/.append style={text width=7.0cm, font=\footnotesize, minimum height=1.9cm}]
                 \node[blk, visible on=<1->] (a) {\textbf{Secant:} $c_{n_\alpha}^{\sec} = c_n/\alpha$\\ Reproduces the actual UVLM distribution};
                 \node[blk, below=0.5cm of a, visible on=<1->] (b) {\textbf{Tangent:} $c_{n_\alpha}^{\tan} = \dfrac{c_n(\theta+\Delta\theta) - c_n(\theta-\Delta\theta)}{\alpha(\theta+\Delta\theta) - \alpha(\theta-\Delta\theta)}$\\[2pt] Perturbation of the root pitch $\theta$ with the deformed shape frozen };
                 \node[blk, below=0.5cm of b, visible on=<3->] (c) {\textbf{Induced incidence:} $\alpha_i = \dfrac{c_n^{\mathrm{3D}}}{2\pi\,\varpi} - \alpha$\\[2pt] Offset on the tangent slope, so both the steady load and the Jacobian match the UVLM's};
             \end{tikzpicture}
         \end{column}
+        \visible<2->{
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{../../dev/Pazy/General/outputs/tipLossComparisonVLM_Nastran/cnalpha_compare_VLM_Nastran_case2.pdf}
+            \par\vspace{0.3cm}
+            {\scriptsize Nastran data from Technion's July 2024 presentation\par}
+        \end{column}
+        }
     \end{columns}
 \end{frame}
 
@@ -650,8 +654,8 @@
     \end{columns}
     \vfill
     \begin{itemize}
-        \item<1-> \textbf{Fixed-weights:} no FPS, $\sim$ mass $\implies$ $\neq$ S10LE from previous modal/flutter analyses
-        \item<2-> \textbf{Beam- vs inertia-rod}: better regularity and amplitude prediction for the beam-rod
+        \item<2-> \textbf{Fixed-weights:} no FPS, $\sim$ mass $\implies$ $\neq$ S10LE of previous modal/flutter analyses
+        \item<3-> \textbf{Beam- vs inertia-rod}: better regularity and amplitude prediction for the beam-rod
     \end{itemize}
 \end{frame}
 
@@ -732,9 +736,9 @@
         headN/.style={font=\bfseries\normalsize, text=cyan!70!black},
     ]
         \node[headC] (hc) at (-2.6,0) {Summary};
-        \node[card, below=0.2cm of hc.south, anchor=north] (c1) {\textbf{Beam models} ($\Inertiae$ and $\Stiffe$) for the S0, S10 and S20 \textbf{validated} against Nastran and GVT \\ Available $@$ \href{https://github.com/luizpancini/BeamROM}{\texttt{BeamROM}}};
-        \node[card, below=0.18cm of c1] (c2) {\textbf{Aerodynamics:} strip theory with UVLM-corrected distribution and viscous effects yields \textbf{reasonable} flutter/post-flutter predictions in swept wings too};
-        \node[card, below=0.18cm of c2] (c3) {\textbf{Beam-rod} and \textbf{inertia-rod} wingtip models: rod flexibility and specific inertia  distribution may affect LCO dynamics};
+        \node[card, below=0.2cm of hc.south, anchor=north] (c1) {\textbf{Beam models} (ref. axis, $\Inertiae$ and $\Stiffe$) for the S0, S10 and S20 \textbf{validated} against Nastran and GVT \\ Available $@$ \href{https://github.com/luizpancini/BeamROM}{\texttt{BeamROM}}};
+        \node[card, below=0.18cm of c1] (c2) {\textbf{Strip theory with UVLM-corrected distribution} and viscous effects yields \textbf{reasonable} flutter/post-flutter predictions in swept wings too};
+        \node[card, below=0.18cm of c2] (c3) {\textbf{Rod flexibility} and specific \textbf{inertia distribution} may affect LCO dynamics};
         \foreach \i in {1,2,3} \node[numC] at ([xshift=-0.45cm]c\i.west) {\i};
 
         \node[headN] (hn) at (5.1,0) {Next steps};

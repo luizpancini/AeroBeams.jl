@@ -142,7 +142,7 @@ N = length(URangeDyn)
 
 # Time variables
 Δt = 1e-4
-trackingFrequency = clamp(round(Int,5e-4/Δt), 1, 5)
+probesFrequency = clamp(round(Int,5e-4/Δt), 1, 5)
 
 # System solver options
 systemSolver = aeroSolver isa DynamicStallSolver ?
@@ -170,6 +170,15 @@ timespan = Array{Float64}(undef,N-1)
 initialTime = Array{Float64}(undef,N-1)
 finalTime = Array{Float64}(undef,N-1)
 
+# Quantities saved at each probed time step: tip angle of attack and OOP displacement, and the strains and curvatures at the strain gauge element
+probes = (
+    tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+    tipOOP = elements -> -elements[nElem].state.nodal.u2[1],
+    ϵ11SG = elements -> elements[SGelem].state.midpoint.γ[1],
+    κ2SG = elements -> elements[SGelem].state.midpoint.κ[2],
+    κ3SG = elements -> elements[SGelem].state.midpoint.κ[3],
+)
+
 # Step over airspeeds
 for (j,U) in enumerate(URangeDyn[1:end-1])
     # Display progress
@@ -187,19 +196,19 @@ for (j,U) in enumerate(URangeDyn[1:end-1])
     # Reference dynamic problem
     refDynamicProblem = j==1 ? nothing : dynamicProblem[j-1]
     # Create and solve dynamic problem
-    dynamicProblem[j] = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,initialTime=initialTime[j],finalTime=finalTime[j],Δt=Δt,systemSolver=systemSolver,x0=x0,refDynamicProblem=refDynamicProblem,trackingFrequency=trackingFrequency)
+    dynamicProblem[j] = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,initialTime=initialTime[j],finalTime=finalTime[j],Δt=Δt,systemSolver=systemSolver,x0=x0,refDynamicProblem=refDynamicProblem,trackingTimeSteps=false,probes=probes,probesFrequency=probesFrequency)
     solve!(dynamicProblem[j])
     # Unpack numerical solution
     sol = dynamicProblem[j].solutionHistory
     # Skip the initial sample of continuation segments to avoid duplicated time points
-    idx = j == 1 ? eachindex(sol.t) : 2:length(sol.t)
-    t[j] = sol.t[idx]
+    idx = j == 1 ? eachindex(sol.tProbes) : 2:length(sol.tProbes)
+    t[j] = sol.tProbes[idx]
     Uvec[j] = airspeed.(t[j])
-    tipAoA[j] = [sol.aeroVariables[i][nElem].unsteadyKin.αₑ for i in idx]
-    tipOOP[j] = -[sol.states[i][nElem].nodal.u2[1] for i in idx]
-    ϵ11SG = [sol.states[i][SGelem].midpoint.γ[1] for i in idx]
-    κ2SG = [sol.states[i][SGelem].midpoint.κ[2] for i in idx]
-    κ3SG = [sol.states[i][SGelem].midpoint.κ[3] for i in idx]
+    tipAoA[j] = sol.probes[:tipAoA][idx]
+    tipOOP[j] = sol.probes[:tipOOP][idx]
+    ϵ11SG = sol.probes[:ϵ11SG][idx]
+    κ2SG = sol.probes[:κ2SG][idx]
+    κ3SG = sol.probes[:κ3SG][idx]
     epsSG[j] = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG)
 end
 

@@ -16,7 +16,7 @@ fps = :nominal
 Δt = 2e-4
 tRamp = 90
 tf = tRamp
-trackingFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+probesFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
 
 # Time integration method for the dynamic solver
 integrationMethod = GeneralizedAlpha(ρ∞=0.8)
@@ -195,28 +195,41 @@ dynModel,_ = create_Pazy(aeroSolver=aeroSolver,sweepAngle=Λ,pitchAngle=θ,airsp
 steadyProblem = create_SteadyProblem(model=dynModel)
 solve!(steadyProblem)
 
+# Quantities saved at each probed time step (instead of tracking the full solution): tip angle of attack and OOP displacement, and the strains and curvatures at the root and gauge elements
+probes = (
+    tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+    tipOOP = elements -> -elements[nElem].state.nodal.u2[1],
+    ϵ11Root = elements -> elements[1].state.midpoint.γ[1],
+    κ2Root = elements -> elements[1].state.midpoint.κ[2],
+    κ3Root = elements -> elements[1].state.midpoint.κ[3],
+    ϵ11G7 = elements -> elements[gaugeElems.g7].state.midpoint.γ[1],
+    κ2G7 = elements -> elements[gaugeElems.g7].state.midpoint.κ[2],
+    κ3G7 = elements -> elements[gaugeElems.g7].state.midpoint.κ[3],
+    ϵ11G10 = elements -> elements[gaugeElems.g10].state.midpoint.γ[1],
+    κ2G10 = elements -> elements[gaugeElems.g10].state.midpoint.κ[2],
+    κ3G10 = elements -> elements[gaugeElems.g10].state.midpoint.κ[3],
+)
+
 # Create and solve dynamic problem
-dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
+dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingTimeSteps=false,probes=probes,probesFrequency=probesFrequency)
 solve!(dynamicProblem)
 
 # Unpack numerical solution
 sol = dynamicProblem.solutionHistory
-t = sol.t
-states = sol.states
-aeroVars = sol.aeroVariables
-tipAoA = [aeroVars[i][nElem].unsteadyKin.αₑ for i in eachindex(t)]
-tipOOP = -[states[i][nElem].nodal.u2[1] for i in eachindex(t)]
+t = sol.tProbes
+tipAoA = sol.probes[:tipAoA]
+tipOOP = sol.probes[:tipOOP]
 
-# Strains at the LE and TE gauges of the cross-section of a given element
-function strains_LE_TE(elem)
-    ϵ11 = [states[i][elem].midpoint.γ[1] for i in eachindex(t)]
-    κ2 = [states[i][elem].midpoint.κ[2] for i in eachindex(t)]
-    κ3 = [states[i][elem].midpoint.κ[3] for i in eachindex(t)]
+# Strains at the LE and TE gauges of the cross-section of the element with the given suffix in the probes' names
+function strains_LE_TE(suffix)
+    ϵ11 = sol.probes[Symbol("ϵ11",suffix)]
+    κ2 = sol.probes[Symbol("κ2",suffix)]
+    κ3 = sol.probes[Symbol("κ3",suffix)]
     return ϵ11 .- κ2*x3SG .- κ3*x2SG_LE, ϵ11 .- κ2*x3SG .- κ3*x2SG_TE
 end
-epsRootLE,epsRootTE = strains_LE_TE(1)
-epsG7LE,epsG7TE = strains_LE_TE(gaugeElems.g7)
-epsG10LE,epsG10TE = strains_LE_TE(gaugeElems.g10)
+epsRootLE,epsRootTE = strains_LE_TE("Root")
+epsG7LE,epsG7TE = strains_LE_TE("G7")
+epsG10LE,epsG10TE = strains_LE_TE("G10")
 epsSGLE,epsSGTE = SGelem == gaugeElems.g7 ? 
                   (epsG7LE,epsG7TE) : 
                   (epsG10LE,epsG10TE)

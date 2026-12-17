@@ -9,9 +9,9 @@ runPart = :full
 # Mesh: :nominal or :refined
 mesh = :refined
 
-# Time variables [s]
+# Time variables [s] and frequency of time steps in which the probed quantities are saved
 Δt = 1e-4
-trackingFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+probesFrequency = 1
 
 # Time integration method
 ρGenα = 0.8
@@ -22,7 +22,7 @@ smoothAirspeedSignal = false
 smoothingWindow = Int(5e2)
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = false
+beamWingtipRod = true
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
@@ -182,6 +182,16 @@ end
 ## Dynamic analysis
 println("Solving dynamic problems")
 
+# Quantities saved at each probed time step
+probes = (
+    tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+    tipOOP = elements -> -elements[nElem].state.nodal.u2[1],
+    tipTwist = elements -> twist_angle(elements[nElem].state.nodal.p2_b),
+    ϵ11SG = elements -> elements[SGelem].state.midpoint.γ[1],
+    κ2SG = elements -> elements[SGelem].state.midpoint.κ[2],
+    κ3SG = elements -> elements[SGelem].state.midpoint.κ[3],
+)
+
 # Steady problem for the initial airspeed and root AoA
 steadyProblem = create_SteadyProblem(model=create_dynamic_model(θs[1],Uprofile(initialTimes[1])))
 solve!(steadyProblem)
@@ -193,21 +203,21 @@ for (k,θ) in enumerate(θs)
     dynModel = create_dynamic_model(θ,Uprofile)
     x0 = k == 1 ? steadyProblem.systemArrays.x : dynamicProblem[k-1].systemArrays.x
     refDynamicProblem = k == 1 ? nothing : dynamicProblem[k-1]
-    dynamicProblem[k] = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,initialTime=initialTimes[k],finalTime=finalTimes[k],Δt=Δt,systemSolver=systemSolver,x0=x0,refDynamicProblem=refDynamicProblem,trackingFrequency=trackingFrequency)
+    dynamicProblem[k] = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,initialTime=initialTimes[k],finalTime=finalTimes[k],Δt=Δt,systemSolver=systemSolver,x0=x0,refDynamicProblem=refDynamicProblem,trackingTimeSteps=false,probes=probes,probesFrequency=probesFrequency)
     solve!(dynamicProblem[k])
 end
 
 # Unpack numerical solution (skipping the initial sample of each continuation problem to avoid duplicated time points)
 sols = [problem.solutionHistory for problem in dynamicProblem]
-idx = [k == 1 ? (1:sols[k].index-1) : (2:sols[k].index-1) for k in eachindex(sols)]
-t = vcat([sols[k].t[idx[k]] for k in eachindex(sols)]...)
-get_all(f) = vcat([[f(sols[k],j) for j in idx[k]] for k in eachindex(sols)]...)
-tipAoA = get_all((sol,j) -> sol.aeroVariables[j][nElem].unsteadyKin.αₑ)
-tipOOP = get_all((sol,j) -> -sol.states[j][nElem].nodal.u2[1])
-tipTwist = get_all((sol,j) -> twist_angle(sol.states[j][nElem].nodal.p2_b))
-ϵ11SG = get_all((sol,j) -> sol.states[j][SGelem].midpoint.γ[1])
-κ2SG = get_all((sol,j) -> sol.states[j][SGelem].midpoint.κ[2])
-κ3SG = get_all((sol,j) -> sol.states[j][SGelem].midpoint.κ[3])
+idx = [k == 1 ? (1:sols[k].probesIndex-1) : (2:sols[k].probesIndex-1) for k in eachindex(sols)]
+t = vcat([sols[k].tProbes[idx[k]] for k in eachindex(sols)]...)
+get_probe(name) = vcat([sols[k].probes[name][idx[k]] for k in eachindex(sols)]...)
+tipAoA = get_probe(:tipAoA)
+tipOOP = get_probe(:tipOOP)
+tipTwist = get_probe(:tipTwist)
+ϵ11SG = get_probe(:ϵ11SG)
+κ2SG = get_probe(:κ2SG)
+κ3SG = get_probe(:κ3SG)
 SGEpsLE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE)
 SGEpsTE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE)
 
@@ -257,7 +267,7 @@ ms = 4
 msw = 1
 αLin = 0.5
 αShade = 0.15
-windowFFT = 2^13
+windowFFT = 2^14
 lsExp = :solid
 lsAoA = [:solid, :dash, :dot]
 if interactivePlots
@@ -369,13 +379,14 @@ savePlots && savefig(string(absPath,"/S0$(rodModel)MatchingAirspeedSweep_",idStr
 # Selected gauge TE strains spectrograms, simulation and experiment
 f_gEps, t_gEps, S_gEps = spectrogram(t, SGEpsTE*1e6, window=windowFFT)
 tt = title * ", " * gaugeName
-plt_gEps_spectrum = heatmap(t_gEps .+ t[1], f_gEps, S_gEps; ylims=[0,100], xlims=runWindow, title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+idxF = findall(f_gEps .<= 100)
+plt_gEps_spectrum = heatmap(t_gEps .+ t[1], f_gEps[idxF], 10*log10.(S_gEps[idxF, :]); xlims=runWindow, title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 display(plt_gEps_spectrum)
 savePlots && savefig(string(absPath,"/S0$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTESpectrogram.pdf"))
 
 f_gEps_exp, t_gEps_exp, S_gEps_exp = spectrogram(t_exp, gauge_eps_TE_exp, window=2^11)
 tt = title * ", " * gaugeName * " Exp."
-plt_gEps_spectrum_exp = heatmap(t_gEps_exp .+ t_exp[1], f_gEps_exp, S_gEps_exp; ylims=[0,100], xlims=runWindow, title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+plt_gEps_spectrum_exp = heatmap(t_gEps_exp .+ t_exp[1], f_gEps_exp, 10*log10.(S_gEps_exp); ylims=[0,100], xlims=runWindow, clims=(-25,135), title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 display(plt_gEps_spectrum_exp)
 savePlots && savefig(string(absPath,"/S0$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTESpectrogram_exp.pdf"))
 

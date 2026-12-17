@@ -12,7 +12,7 @@ tHoldEnd = τUp + τHold
 tDownEnd = τUp + τHold + τDown
 tf = tDownEnd
 Δt = 1e-4
-trackingFrequency = clamp(round(Int,5e-4/Δt), 1, 5)
+probesFrequency = clamp(round(Int,5e-4/Δt), 1, 5)
 
 # Profile for airspeed [m/s]: upsweep Umin -> Umax, hold at Umax, downsweep Umax -> Umin, then hold at Umin (contains a small random noise to induce flutter)
 Umin = 35
@@ -65,9 +65,9 @@ systemSolver = aeroSolver isa DynamicStallSolver ?
                create_NLsolver(method=:newton,linesearch=false,displayStatus=false)
 
 # Strain gauge coordinates (the spar cs is 60 x 2.25 mm)
-SGelem = 3          # element number where the strain gauge is located (see Fig. 12 of https://doi.org/10.2514/1.J060621: FBG^1_3 is @ 127 mm spanwise, but wing root is at 32 mm -> actual spanwise position is 127 - 32 = 95 mm which is at the midpoint of element 3)
 x2SG = 50e-3/2      # chordwise position: close to LE
 x3SG = 2.25e-3/2    # height: on top
+SGelem,SGpos = mesh == :refined ? (3,"Near root") : (4,"1/4-span")
 
 # Name of the wingtip rod model, for the outputs
 rodModel = beamWingtipRod ? "BeamRod" : "InertiaRod"
@@ -165,19 +165,26 @@ steadyProblem = create_SteadyProblem(model=dynModel)
 solve!(steadyProblem)
 
 # Create and solve dynamic problem
-dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
+# Quantities saved at each probed time step (instead of tracking the full solution): tip angle of attack and OOP displacement, and the strains and curvatures at the strain gauge element
+probes = (
+    tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+    tipOOP = elements -> -elements[nElem].state.nodal.u2[1],
+    ϵ11SG = elements -> elements[SGelem].state.midpoint.γ[1],
+    κ2SG = elements -> elements[SGelem].state.midpoint.κ[2],
+    κ3SG = elements -> elements[SGelem].state.midpoint.κ[3],
+)
+
+dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingTimeSteps=false,probes=probes,probesFrequency=probesFrequency)
 solve!(dynamicProblem)
 
 # Unpack numerical solution
 sol = dynamicProblem.solutionHistory
-t = sol.t
-states = sol.states
-aeroVars = sol.aeroVariables
-tipAoA = [aeroVars[i][nElem].unsteadyKin.αₑ for i in eachindex(t)]
-tipOOP = -[states[i][nElem].nodal.u2[1] for i in eachindex(t)]
-ϵ11SG = [states[i][SGelem].midpoint.γ[1] for i in eachindex(t)]
-κ2SG = [states[i][SGelem].midpoint.κ[2] for i in eachindex(t)]
-κ3SG = [states[i][SGelem].midpoint.κ[3] for i in eachindex(t)]
+t = sol.tProbes
+tipAoA = sol.probes[:tipAoA]
+tipOOP = sol.probes[:tipOOP]
+ϵ11SG = sol.probes[:ϵ11SG]
+κ2SG = sol.probes[:κ2SG]
+κ3SG = sol.probes[:κ3SG]
 eps_SG = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG
 
 # Phase indices (upsweep: t ≤ τ; downsweep: tHoldEnd ≤ t ≤ tDownEnd)
@@ -250,8 +257,8 @@ end
 display(plt_tipAOA)
 savefig(string(absPath,"/S0$(rodModel)AirspeedSweepUpDown_",idString,"_tipAoA.pdf"))
 
-# Strains at the selected spanwise location (approximately 1/6-span)
-plt_eps = plot(xlabel="Time [s]", ylabel="1/6-span strains (\$\\mu\\epsilon\$)", xlims=[0,tf], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+# Strains at the selected spanwise location
+plt_eps = plot(xlabel="Time [s]", ylabel="$SGpos strains (\$\\mu\\epsilon\$)", xlims=[0,tf], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
 plot!(t, eps_SG*1e6, lw=lw, c=colors[1], label=false)
 for jF in flutterIdx
     scatter!([t[jF]], [eps_SG[jF]]*1e6, marker=:circle, ms=ms, msw=msw, mc=:white, msc=:red, label=false)
@@ -264,8 +271,8 @@ end
 display(plt_eps)
 savefig(string(absPath,"/S0$(rodModel)AirspeedSweepUpDown_",idString,"_eps.pdf"))
 
-# 1/6-span strains vs airspeed, upsweep and downsweep together
-plt_eps_U = plot(xlabel="Airspeed [m/s]", ylabel="1/6-span strain (\$\\mu\$)", tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+# Strains vs airspeed, upsweep and downsweep together
+plt_eps_U = plot(xlabel="Airspeed [m/s]", ylabel="$SGpos strains (\$\\mu\\epsilon\$)", tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
 plot!(U.(t[iUp]), eps_SG[iUp]*1e6, alpha=0.7, lw=lw, c=colors[1], label="Upsweep")
 plot!(U.(t[iDown]), eps_SG[iDown]*1e6, alpha=0.7, lw=lw, c=colors[2], label="Downsweep")
 if !isnothing(jFup)

@@ -16,8 +16,8 @@ fps = :none
 # Nominal (constant) airspeed [m/s]
 Unom = 42.3
 
-# Time variables [s]: the response is saved every saveΔt (the history of the states takes about 0.1 MB per saved time step)
-tf = 40
+# Time variables [s]: the response is saved every saveΔt (only the midpoint states of all elements are tracked)
+tf = 30
 Δt = 1e-4
 saveΔt = 1e-3
 trackingFrequency = round(Int, saveΔt/Δt)
@@ -191,7 +191,16 @@ if rerun || !isfile(dataFile)
     dynModel = pazy_model(U; tipLossFunctionIsAirspeedDependent=true)
     steadyProblem = create_SteadyProblem(model=dynModel)
     solve!(steadyProblem)
-    dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
+    # Quantities saved at each tracked time step (tip kinematics and strains at the gauge g7), so that only the midpoint states are tracked in full
+    probes = (
+        tipOOP = elements -> -elements[nElem].state.nodal.u2[1],
+        tipTwist = elements -> twist_angle(elements[nElem].state.nodal.p2_b),
+        tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+        ϵ11SG = elements -> elements[SGelem].state.midpoint.γ[1],
+        κ2SG = elements -> elements[SGelem].state.midpoint.κ[2],
+        κ3SG = elements -> elements[SGelem].state.midpoint.κ[3],
+    )
+    dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency,trackedData=[:midpoint],probes=probes,probesFrequency=trackingFrequency)
     solve!(dynamicProblem)
 
     # Unpack the saved response: fields of displacements and rotations, curvatures of all elements, tip kinematics and strains at the gauge g7
@@ -203,11 +212,14 @@ if rerun || !isfile(dataFile)
     nElemAll = length(states[1])
     Y = reduce(hcat, [state_field(s) for s in states])'
     K = reduce(hcat, [reduce(vcat, [s.midpoint.κ for s in st]) for st in states])'
-    tipOOP = -[s[nElem].nodal.u2[1] for s in states]
-    tipTwist = [twist_angle(s[nElem].nodal.p2_b) for s in states]
-    tipAoA = [sol.aeroVariables[i][nElem].unsteadyKin.αₑ for i in 1:nT]
-    epsSGLE = [s[SGelem].midpoint.γ[1] - s[SGelem].midpoint.κ[2]*x3SG - s[SGelem].midpoint.κ[3]*x2SG_LE for s in states]
-    epsSGTE = [s[SGelem].midpoint.γ[1] - s[SGelem].midpoint.κ[2]*x3SG - s[SGelem].midpoint.κ[3]*x2SG_TE for s in states]
+    tipOOP = sol.probes[:tipOOP][1:nT]
+    tipTwist = sol.probes[:tipTwist][1:nT]
+    tipAoA = sol.probes[:tipAoA][1:nT]
+    ϵ11SG = sol.probes[:ϵ11SG][1:nT]
+    κ2SG = sol.probes[:κ2SG][1:nT]
+    κ3SG = sol.probes[:κ3SG][1:nT]
+    epsSGLE = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE
+    epsSGTE = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE
     states = nothing; sol = nothing; dynamicProblem = nothing; GC.gc()
 
     # Save

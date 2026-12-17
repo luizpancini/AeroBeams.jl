@@ -1,0 +1,41 @@
+Case: LE_FPSnone_Theta10.0_U42.3_tf40_Indicial_refined_mesh_μWing5.0e-6_μRod5.0e-5_IPStiffness3.0
+Aeroelastic modes at U = 42.3 m/s (wing energy fractions A, IP, OOP, T):
+  5.2 Hz (OOP1)                ζ = -0.1570   (0.08, 0.00, 0.92, 0.00)
+  29.0 Hz (OOP2+T1)            ζ = -0.0734   (0.04, 0.10, 0.65, 0.21)
+  30.0 Hz (T1+OOP2)            ζ = +0.0146   (0.02, 0.19, 0.41, 0.38)
+  60.9 Hz (T1)                 ζ = -0.0076   (0.01, 0.34, 0.07, 0.58)
+  83.5 Hz (OOP3+T1+OOP1+OOP2)  ζ = -0.0118   (0.12, 0.00, 0.83, 0.06)
+  137.6 Hz (R1)                ζ = -0.0214   (0.06, 0.04, 0.59, 0.30)
+OOP disp. of the tip element's midpoint: steady (U = Unom) = 25.08% semispan, LCO mean = 26.33%, LCO range = [24.64, 27.79]%
+No spectral line below f1/2: periodic LCO with fundamental f1 = 28.172 Hz
+Spectral lines (combined spectrum, level relative to the maximum, combination m*f1 + n*f2, residual): 5 lines, 0 not explained by the combinations
+    28.172 Hz     0.7 dB  f1        m = 1, n = +0, residual = +0.000 Hz
+    56.343 Hz    -5.7 dB  2f1       m = 2, n = +0, residual = -0.002 Hz
+    84.515 Hz    -5.2 dB  3f1       m = 3, n = +0, residual = -0.002 Hz
+   112.688 Hz   -23.4 dB  4f1       m = 4, n = +0, residual = -0.002 Hz
+   140.858 Hz   -27.1 dB  5f1       m = 5, n = +0, residual = -0.004 Hz
+Harmonic groups (inner analysis window): mean envelope of the 1st and 2nd groups, modulation depth (std/mean), correlation of the envelopes, and locking of the phase of the 2nd group to twice that of the 1st group of g7TE (ψ = φ2 - 2φ1)
+  tipOOP    A1 = 1.548 (0.1%), A2 = 0.2082 (0.4%), A2/A1 = 0.134, corr(A1,A2) = +0.72, ψ: PLV = 1.000, max. deviation = 3 deg
+  tipTwist  A1 = 9.258 (0.1%), A2 = 5.347 (0.1%), A2/A1 = 0.578, corr(A1,A2) = +0.86, ψ: PLV = 1.000, max. deviation = 1 deg
+  g7LE      A1 = 651.9 (0.1%), A2 = 126 (0.3%), A2/A1 = 0.193, corr(A1,A2) = +0.76, ψ: PLV = 1.000, max. deviation = 3 deg
+  g7TE      A1 = 642.4 (0.1%), A2 = 68.61 (0.5%), A2/A1 = 0.107, corr(A1,A2) = +0.65, ψ: PLV = 1.000, max. deviation = 5 deg
+  rootOOP   A1 = 1135 (0.1%), A2 = 94.5 (0.6%), A2/A1 = 0.083, corr(A1,A2) = +0.63, ψ: PLV = 1.000, max. deviation = 6 deg
+  rootIP    A1 = 45.86 (0.1%), A2 = 49.57 (0.1%), A2/A1 = 1.081, corr(A1,A2) = +0.87, ψ: PLV = 1.000, max. deviation = 1 deg
+  kappa1    A1 = 0.3577 (0.1%), A2 = 0.1179 (0.2%), A2/A1 = 0.330, corr(A1,A2) = +0.58, ψ: PLV = 1.000, max. deviation = 1 deg
+Instantaneous frequency of the 1st group of g7TE: mean = 28.172 Hz, 1%-99% range = [28.148, 28.194] Hz
+Poincaré section: 676 points; 0-1 test for chaos (tipOOP on the section): K = -0.472
+ACF of tipOOP: maximum over the second half of the lags (2.5-5.0 s) = 1.000
+ACF of g7TE: maximum over the second half of the lags (2.5-5.0 s) = 1.000
+ACF of rootIP: maximum over the second half of the lags (2.5-5.0 s) = 1.000
+Bicoherence (segments: 45), at the main pairs of lines:
+  g7TE      (f1,f1)   b² = 1.000
+  g7TE      (2f1,f1)  b² = masked
+  rootIP    (f1,f1)   b² = 1.000
+  rootIP    (2f1,f1)  b² = masked
+LCO saturates at t ≈ 3.77 s; the LCO remains periodic (no modulation)
+MAC between the ODS of the strongest lines and the aeroelastic modes (largest two):
+  28.17 Hz (f1)                0.7 dB: 30.0 Hz (T1+OOP2): 0.93, 83.5 Hz (OOP3+T1+OOP1+OOP2): 0.15
+  56.34 Hz (2f1)              -5.7 dB: 60.9 Hz (T1): 0.96, 30.0 Hz (T1+OOP2): 0.22
+  84.52 Hz (3f1)              -5.2 dB: 83.5 Hz (OOP3+T1+OOP1+OOP2): 0.97, 60.9 Hz (T1): 0.27
+  112.69 Hz (4f1)            -23.4 dB: 60.9 Hz (T1): 0.32, 83.5 Hz (OOP3+T1+OOP1+OOP2): 0.16
+  140.86 Hz (5f1)            -27.1 dB: 137.6 Hz (R1): 0.87, 29.0 Hz (OOP2+T1): 0.01

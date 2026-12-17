@@ -61,26 +61,32 @@ function solve_dynamic_case(mesh,nElementsWingtipRod)
     # Geometric properties and strain gauge element (whose midpoint is closest to the gauge): g7 (element 4) for the :nominal mesh, g2 (element 3) for the :refined mesh
     nElem,L,_,_,_ = geometrical_properties_Pazy(mesh=mesh)
     SGelem = mesh == :refined ? 3 : 4
-    # Tracking frequency, so that the solution is stored at approximately the same time interval
-    trackingFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+    # Frequency of probed time steps, so that the solution is stored at approximately the same time interval
+    probesFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+    # Quantities saved at each probed time step
+    probes = (
+        tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+        tipOOP = elements -> -elements[nElem].state.nodal.u2[1],
+        ϵ11SG = elements -> elements[SGelem].state.midpoint.γ[1],
+        κ2SG = elements -> elements[SGelem].state.midpoint.κ[2],
+        κ3SG = elements -> elements[SGelem].state.midpoint.κ[3],
+    )
     # Model
     dynModel,_ = create_Pazy(aeroSolver=aeroSolver,mesh=mesh,beamWingtipRod=beamWingtipRod,nElementsWingtipRod=nElementsWingtipRod,pitchAngle=θ,airspeed=U,tipLossFunctionIsAirspeedDependent=true,μWing=μWing,μRod=μRod)
     # Create and solve steady problem for initial airspeed
     steadyProblem = create_SteadyProblem(model=dynModel)
     solve!(steadyProblem)
     # Create and solve dynamic problem
-    dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
+    dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingTimeSteps=false,probes=probes,probesFrequency=probesFrequency)
     solve!(dynamicProblem)
     # Unpack the solution
     sol = dynamicProblem.solutionHistory
-    t = sol.t
-    states = sol.states
-    aeroVars = sol.aeroVariables
-    tipAoA = [aeroVars[i][nElem].unsteadyKin.αₑ for i in eachindex(t)]
-    tipOOP = -[states[i][nElem].nodal.u2[1] for i in eachindex(t)]
-    ϵ11SG = [states[i][SGelem].midpoint.γ[1] for i in eachindex(t)]
-    κ2SG = [states[i][SGelem].midpoint.κ[2] for i in eachindex(t)]
-    κ3SG = [states[i][SGelem].midpoint.κ[3] for i in eachindex(t)]
+    t = sol.tProbes
+    tipAoA = sol.probes[:tipAoA]
+    tipOOP = sol.probes[:tipOOP]
+    ϵ11SG = sol.probes[:ϵ11SG]
+    κ2SG = sol.probes[:κ2SG]
+    κ3SG = sol.probes[:κ3SG]
     eps_SGLE = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE
     # Last time before the solution becomes NaN (or final time)
     tValid = isnothing(findfirst(isnan, tipAoA)) ? tf : t[findfirst(isnan, tipAoA)] - 1

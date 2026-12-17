@@ -1202,6 +1202,23 @@ function _saved_steps(problem::DynamicProblem)
     return nSaved
 end
 
+# Asserts that the groups of data are tracked in the solution history of a dynamic problem, for the given elements (all by default)
+function _check_tracked(problem::DynamicProblem, data; elements=eachindex(problem.model.assemblyData.elements))
+    for d in data
+        @assert d in problem.trackedData "the data `:$d` needed to plot was not tracked: create the problem with it in `trackedData`"
+    end
+    @assert all(in(problem.trackedElements), elements) "the data of the elements needed to plot was not tracked: create the problem with them in `trackedElements`"
+    return nothing
+end
+
+# Asserts that the data needed to draw the configuration of a dynamic problem (and its loads, if applicable) is tracked
+function _check_tracked_configuration(problem::DynamicProblem, plotDistLoads)
+    _check_tracked(problem, (:midpoint,:nodal))
+    hasAero = any(element -> !isnothing(element.aero.surface), problem.model.assemblyData.elements)
+    plotDistLoads && hasAero && _check_tracked(problem, (:aero,))
+    return nothing
+end
+
 # Transformation from the basis A to the basis of the observer, at the time index ti. The observer is inertial and at rest (:none, :assembly) or attached to basis A, with its origin at the inertial origin (:basisA, so that the axes values read the position relative to it)
 function _observer_xform(problem::DynamicProblem, ti, follow::Symbol)
     uA = SVector{3,Float64}(problem.model.kinematicsBasisA.u_AVec[ti])
@@ -1268,6 +1285,7 @@ function plot_dynamic_deformation(problem::DynamicProblem; backend::Symbol=:gr, 
     @assert endswith(savePath,".gif") "set a savePath with the .gif extension"
     @assert length(scalePos) == 3 && length(timeStampPos) == 3 "set scalePos and timeStampPos with 3 components"
     nSaved = _saved_steps(problem)
+    _check_tracked_configuration(problem,plotDistLoads)
     _set_backend(backend)
 
     geom = _geometry(problem.model, surfaces=plotAeroSurf)
@@ -1353,6 +1371,7 @@ function plot_dynamic_deformations(problems::Array{DynamicProblem}; backend::Sym
     @assert isnan(normalizeByDim[1]) || normalizeByDim[1] > 0 "the dimension in normalizeByDim must be positive (or NaN, for no normalization)"
     # Saved time steps of each problem, cut at the maximum plot time
     nSaved = [_saved_steps(problem) for problem in problems]
+    foreach(problem -> _check_tracked_configuration(problem,plotDistLoads), problems)
     nSaved = [searchsortedlast(problem.solutionHistory.t[1:n], maxPlotTime+timeTol) for (problem,n) in zip(problems,nSaved)]
     @assert all(nSaved .>= 2) "the problems must have at least two saved time steps (up to maxPlotTime)"
     _set_backend(backend)
@@ -1426,6 +1445,7 @@ function plot_snapshots(problem::DynamicProblem; backend::Symbol=:gr, plotBCs::B
 
     _check_options(backend,DPI,plotLimits,surfα,plotSize, scale=scale, lw=lw, tolPlane=tolPlane)
     nSaved = _saved_steps(problem)
+    _check_tracked_configuration(problem,plotDistLoads)
     t = problem.solutionHistory.t[1:nSaved]
     @assert !isempty(snapshots) && issorted(snapshots) "set the snapshots in ascending order"
     @assert snapshots[1] >= t[1] && snapshots[end] <= t[end] "the snapshots must be within the time interval of the solution: [$(t[1]),$(t[end])]"
@@ -1489,6 +1509,9 @@ const _QUANTITIES = Dict{String,_Quantity}(
 const _STEADY_OUTPUTS = ["u","p","F","M","V","Ω","γ","κ","P","H","α","cn","cm","ct","cl","cd"]
 const _TIME_NODAL_OUTPUTS = ["u","p","F","M"]
 const _TIME_ELEMENTAL_OUTPUTS = vcat(_STEADY_OUTPUTS, ["udot","pdot","Vdot","Ωdot"])
+
+# Group of tracked data (see `TRACKABLE_DATA`) from which an output is read, at the element's midpoint or at its nodes
+_tracked_group(name, q, atNode) = q.aero ? :aero : name in ("udot","pdot","Vdot","Ωdot") ? :rates : atNode ? :nodal : :midpoint
 
 # Valid names of outputs: the quantities and, for the ones with three components, each of their components
 function _valid_outputs(names)
@@ -1683,7 +1706,8 @@ function plot_time_outputs(problem::DynamicProblem; backend::Symbol=:gr, nodes::
         hasData = false
         for (i,(label,e,n)) in enumerate(series)
             (name,c) in (n == 0 ? elementalPairs : nodalPairs) || continue
-            q.aero && isnothing(aeroVars[1][e]) && continue
+            q.aero && isnothing(modelElements[e].aero.surface) && continue
+            _check_tracked(problem, (_tracked_group(name,q,n > 0),), elements=(e,))
             y = [factor*_component(n == 0 ? q.value(states[k][e],aeroVars[k][e]) : q.nodal(states[k][e],n), c) for k in 1:nSaved]
             plot!(plt, time, y, lw=lw, c=colors[i], label=showLegend ? label : false)
             hasData = true

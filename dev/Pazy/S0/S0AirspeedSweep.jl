@@ -15,7 +15,10 @@ tf = test == 1 ? 1.5*30 :
      test == 3 ? 30 :
      error("Invalid test number")
 Δt = 1e-4
-trackingFrequency = clamp(round(Int,5e-4/Δt), 1, 5)
+probesFrequency = clamp(round(Int,5e-4/Δt), 1, 5)
+
+# Frequency of time steps in which the full solution is tracked, for the animation
+trackingFrequency = probesFrequency*round(Int,1e-2/Δt)
 
 # Profile for airspeed sweep [m/s] (contains a small random noise to induce flutter)
 Ui = test == 1 ? 35 :
@@ -174,19 +177,26 @@ steadyProblem = create_SteadyProblem(model=dynModel)
 solve!(steadyProblem)
 
 # Create and solve dynamic problem
-dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency)
+# Quantities saved at each probed time step: tip angle of attack and OOP displacement, and the strains and curvatures at the strain gauge element
+probes = (
+    tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
+    tipOOP = elements -> -elements[nElem].state.nodal.u2[1],
+    ϵ11SG = elements -> elements[SGelem].state.midpoint.γ[1],
+    κ2SG = elements -> elements[SGelem].state.midpoint.κ[2],
+    κ3SG = elements -> elements[SGelem].state.midpoint.κ[3],
+)
+
+dynamicProblem = create_DynamicProblem(model=dynModel,integrationMethod=integrationMethod,finalTime=tf,Δt=Δt,systemSolver=systemSolver,x0=steadyProblem.systemArrays.x,trackingFrequency=trackingFrequency,trackedData=[:midpoint,:nodal,:aero],probes=probes,probesFrequency=probesFrequency)
 solve!(dynamicProblem)
 
 # Unpack numerical solution
 sol = dynamicProblem.solutionHistory
-t = sol.t
-states = sol.states
-aeroVars = sol.aeroVariables
-tipAoA = [aeroVars[i][nElem].unsteadyKin.αₑ for i in eachindex(t)]
-tipOOP = -[states[i][nElem].nodal.u2[1] for i in eachindex(t)]
-ϵ11SG = [states[i][SGelem].midpoint.γ[1] for i in eachindex(t)]
-κ2SG = [states[i][SGelem].midpoint.κ[2] for i in eachindex(t)]
-κ3SG = [states[i][SGelem].midpoint.κ[3] for i in eachindex(t)]
+t = sol.tProbes
+tipAoA = sol.probes[:tipAoA]
+tipOOP = sol.probes[:tipOOP]
+ϵ11SG = sol.probes[:ϵ11SG]
+κ2SG = sol.probes[:κ2SG]
+κ3SG = sol.probes[:κ3SG]
 epsSG_LE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG)
 epsSG_TE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*-x2SG)
 
@@ -195,7 +205,7 @@ jF = [findfirst(ti -> U(ti) >= speed, t) for speed in [flutterOnsetSpeed, flutte
 
 ## Plots
 # Animation
-anim = plot_dynamic_deformation(dynamicProblem,follow=:basisA,plotFrequency=round(Int,1e-2/Δt),fps=24,plotLimits=([-L/2,L/2],[-L/2,L/2],[0,L]),save=true,savePath=string(relPath,"/S0$(rodModel)AirspeedSweep_",idString,"_deformation.gif"),displayProgress=true)
+anim = plot_dynamic_deformation(dynamicProblem,follow=:basisA,plotFrequency=1,fps=24,plotLimits=([-L/2,L/2],[-L/2,L/2],[0,L]),save=true,savePath=string(relPath,"/S0$(rodModel)AirspeedSweep_",idString,"_deformation.gif"),displayProgress=true)
 display(anim)
 
 # Plot configurations
