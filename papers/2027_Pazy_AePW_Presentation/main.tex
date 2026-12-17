@@ -200,10 +200,15 @@
         % Legend
         \begin{scope}[shift={(0,-\H/2-1.15)}, font=\scriptsize]
             \fill[gray!70] (0,0) circle (1.6pt) node[right=3pt, black] {GFEM node};
-            \node[draw=myblue, fill=white, thick, inner sep=2.2pt] at (0,-0.4) {};
-            \node[right=3pt, black] at (0,-0.4) {beam node};
-            \node[diamond, draw=myred, fill=myred, inner sep=1.6pt] at (0,-0.8) {};
-            \node[right=3pt, black] at (0,-0.8) {beam element center ($c_e$)};
+            \draw[very thick, myblue] (-0.12,-0.4) -- (0.12,-0.4) node[right=3pt, black] {reference axis};
+            \node[draw=myblue, fill=white, thick, inner sep=2.2pt] at (0,-0.8) {};
+            \node[right=3pt, black] at (0,-0.8) {beam node};
+            \node[diamond, draw=myred, fill=myred, inner sep=1.6pt] at (0,-1.2) {};
+            \node[right=3pt, black] at (0,-1.2) {beam element center ($c_e$)};
+            \fill[magenta!12] (-0.1,-1.7) rectangle (0.1,-1.5);
+            \node[right=3pt, black] at (0,-1.6) {influence zone of odd beam nodes};
+            \fill[cyan!15] (-0.1,-2.1) rectangle (0.1,-1.9);
+            \node[right=3pt, black] at (0,-2.0) {influence zone of even beam nodes};
         \end{scope}
     \end{tikzpicture}}
     \end{column}
@@ -241,7 +246,7 @@
         \begin{column}{0.63\textwidth}
             \begin{itemize}
                 \setlength{\itemsep}{1.75em}
-                \item<1-> Linear tip displacements for a prismatic anisotropic beam \citep{hodges2006nonlinear}:
+                \item<1-> Linear tip displacements for a clamped prismatic anisotropic beam \citep{hodges2006nonlinear}:
                 \begin{equation*}
                     \begin{bmatrix} \hat{\vect{u}} \\ \hat{\vect{\theta}} \end{bmatrix}
                     = \mat{\mathcal{C}}_{\text{global}}
