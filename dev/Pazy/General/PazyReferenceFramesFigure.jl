@@ -1,6 +1,6 @@
 using AeroBeams, LinearAlgebra, Printf
 
-# Data of the TikZ figure of the reference frames (A, b+, B*, w△ and W□) on the S20 wing, for papers/2027_Pazy/main.tex. It writes figures/Pazy_reference_frames_data.tex, which is read by figures/Pazy_reference_frames.tex (compile it with pdflatex from its directory to get figures/Pazy_reference_frames.pdf, the file included in main.tex). The wing is the model of `create_Pazy` kept horizontal (`upright=false`, so that basis A, which coincides with Io, has a1 along the span, a2 towards the leading edge and a3 up), with the airfoil sections of the NACA0018 database of its aerodynamic surface, and the deformed configuration is its steady aeroelastic solution (the nodal displacements and rotation tensors of the beam). The 3D shapes are drawn with the painter's algorithm (back faces culled, the remaining ones sorted by depth) under the orthographic view defined below, and the TikZ picture takes the projection from the camera vectors written to the file
+# Data of the TikZ figure of the reference frames (A, b+, B*, w△ and W□) on the S20 wing, for the figures of Parts I and II of the paper. It writes figures/Pazy_reference_frames_data.tex in the folder of each part (papers/2027_Pazy_I and papers/2027_Pazy_II), read by the figures/Pazy_reference_frames.tex of that folder (compile it with pdflatex from its directory to get figures/Pazy_reference_frames.pdf, the file included in the main.tex of that part). The wing is the model of `create_Pazy` kept horizontal (`upright=false`, so that basis A, which coincides with Io, has a1 along the span, a2 towards the leading edge and a3 up), with the airfoil sections of the NACA0018 database of its aerodynamic surface, and the deformed configuration is its steady aeroelastic solution (the nodal displacements and rotation tensors of the beam). The 3D shapes are drawn with the painter's algorithm (back faces culled, the remaining ones sorted by depth) under the orthographic view defined below, and the TikZ picture takes the projection from the camera vectors written to the file
 
 # Wing: sweep angle [rad], mesh, chord and reference axis position are those of `create_Pazy`
 Λ = deg2rad(20)
@@ -11,10 +11,15 @@ U = 70.0
 θ = deg2rad(10)
 URange = vcat(1e-3, 10:10:U)
 
-# Frames (A is at the root of the wing, and coincides with the inertial frame Io): station of the frames b+, B*, w△ and W□ (fraction of the span), and lengths of their axes [m]. With `hasAerodynamics=false`, the aerodynamic bases w△ and W□ and the sweep angle Λ are not drawn (the wing keeps its sweep)
-hasAerodynamics = false
+# Frames (A is at the root of the wing, and coincides with the inertial frame Io): station of the frames b+, B*, w△ and W□ (fraction of the span), and lengths of their axes [m]
 stationFraction = 1.0
 axisLength = 0.085
+
+# Outputs: folder of the figures of each part of the paper, and whether it draws the aerodynamic bases w△ and W□ and the sweep angle Λ (`hasAerodynamics`, false keeps the wing sweep without them). All parts share the same steady aeroelastic solution below
+targets = [
+    joinpath(pkgdir(AeroBeams),"papers","2027_Pazy_I","figures") => false,
+    joinpath(pkgdir(AeroBeams),"papers","2027_Pazy_II","figures") => true,
+]
 
 # Sections drawn along the span (fractions of the span), in addition to the station and the tip
 Δx = 0.05
@@ -33,11 +38,6 @@ nTones = 32
 # Light direction (in A) and its ambient fraction
 lightDir = normalize([1,1,1])
 ambient = 0.3
-
-# Output
-figuresDir = joinpath(pkgdir(AeroBeams),"papers","2027_Pazy","figures")
-mkpath(figuresDir)
-file = joinpath(figuresDir,"Pazy_reference_frames_data.tex")
 
 ## Steady aeroelastic solution (continuation in airspeed)
 model,_ = create_Pazy(sweepAngle=Λ, upright=false, pitchAngle=0, flightDirection=[0,cos(θ),-sin(θ)], mesh=mesh, tipLossPitchAngle=θ, gravityVector=zeros(3))
@@ -183,58 +183,64 @@ sectionStyles(wing) = unique(first, [[iStation => "$wing station", length(positi
 primitivesU = wing_primitives(positionsU, rotationsU, prefix="wu", sectionStyles=sectionStyles("undeformed"), edgeStyle="undeformed edge")
 primitivesD = wing_primitives(positionsD, rotationsD, prefix="wd", sectionStyles=sectionStyles("deformed"), edgeStyle="deformed edge")
 
-## Frames and annotations
-bPos = r0[kStation]
-BPos = r0[kStation] + u[kStation]
-RB = R[kStation]*R0
-frames = vcat(
-    [("A", zeros(3), Matrix(I,3,3), axisLength), ("b", bPos, R0, axisLength), ("B", BPos, RB, axisLength)],
-    hasAerodynamics ? [("w", bPos, R0*Rw, axisLength), ("W", BPos, RB*Rw, axisLength)] : []
-)
+for (figuresDir, hasAerodynamics) in targets
+    mkpath(figuresDir)
+    file = joinpath(figuresDir,"Pazy_reference_frames_data.tex")
 
-# Arc of the sweep angle, from b1 to w1 around b3, at the station, and point for its label
-arcRadius = 0.05
-arc = [bPos + arcRadius*(R0*rodrigues(τ*[0,0,1])*[1,0,0]) for τ in range(0, Λ, length=12)]
-arcLabel = bPos + 1.5arcRadius*(R0*rodrigues(Λ/2*[0,0,1])*[1,0,0])
+    ## Frames and annotations
+    bPos = r0[kStation]
+    BPos = r0[kStation] + u[kStation]
+    RB = R[kStation]*R0
+    frames = vcat(
+        [("A", zeros(3), Matrix(I,3,3), axisLength), ("b", bPos, R0, axisLength), ("B", BPos, RB, axisLength)],
+        hasAerodynamics ? [("w", bPos, R0*Rw, axisLength), ("W", BPos, RB*Rw, axisLength)] : []
+    )
 
-# Beam reference axis of both configurations
-axisU = r0
-axisD = [r0[k] + u[k] for k in 1:nNodes]
+    # Arc of the sweep angle, from b1 to w1 around b3, at the station, and point for its label
+    arcRadius = 0.05
+    arc = [bPos + arcRadius*(R0*rodrigues(τ*[0,0,1])*[1,0,0]) for τ in range(0, Λ, length=12)]
+    arcLabel = bPos + 1.5arcRadius*(R0*rodrigues(Λ/2*[0,0,1])*[1,0,0])
 
-## Output file
-io = IOBuffer()
-println(io, "% Generated by dev/Pazy/General/PazyReferenceFramesFigure.jl. Data of the figure: steady aeroelastic solution of the S20 at ", U, " m/s and ", round(rad2deg(θ),digits=1), " deg of angle of attack (tip displacement ", round(norm(u[end]),digits=3), " m)")
-println(io, "% Whether the aerodynamic bases and the sweep angle are drawn")
-println(io, "\\newif\\ifaerodynamics\\aerodynamics", hasAerodynamics ? "true" : "false")
-println(io, "% View (orthographic) and unit of the 3D coordinates (m)")
-println(io, "\\tikzset{view/.style={x={(", f(right[1]*scale), "cm,", f(up[1]*scale), "cm)}, y={(", f(right[2]*scale), "cm,", f(up[2]*scale), "cm)}, z={(", f(right[3]*scale), "cm,", f(up[3]*scale), "cm)}}}")
-println(io, "% Shading of the faces (light to dark, by the level of illumination)")
-for (prefix, (g0, g1)) in (("wu", (0.95, 0.78)), ("wd", (0.74, 0.34)))
-    for k in 1:nTones
-        g = g1 + (g0-g1)*(k-1)/(nTones-1)
-        println(io, "\\definecolor{", prefix, "c", k, "}{gray}{", f(g), "}")
-        println(io, "\\tikzset{", prefix, k, "/.style={fill=", prefix, "c", k, ",draw=", prefix, "c", k, ",line width=0.15pt,line join=round}}")
+    # Beam reference axis of both configurations
+    axisU = r0
+    axisD = [r0[k] + u[k] for k in 1:nNodes]
+
+    ## Output file
+    io = IOBuffer()
+    println(io, "% Generated by dev/Pazy/General/PazyReferenceFramesFigure.jl. Data of the figure: steady aeroelastic solution of the S20 at ", U, " m/s and ", round(rad2deg(θ),digits=1), " deg of angle of attack (tip displacement ", round(norm(u[end]),digits=3), " m)")
+    println(io, "% Whether the aerodynamic bases and the sweep angle are drawn")
+    println(io, "\\newif\\ifaerodynamics\\aerodynamics", hasAerodynamics ? "true" : "false")
+    println(io, "% View (orthographic) and unit of the 3D coordinates (m)")
+    println(io, "\\tikzset{view/.style={x={(", f(right[1]*scale), "cm,", f(up[1]*scale), "cm)}, y={(", f(right[2]*scale), "cm,", f(up[2]*scale), "cm)}, z={(", f(right[3]*scale), "cm,", f(up[3]*scale), "cm)}}}")
+    println(io, "% Shading of the faces (light to dark, by the level of illumination)")
+    for (prefix, (g0, g1)) in (("wu", (0.95, 0.78)), ("wd", (0.74, 0.34)))
+        for k in 1:nTones
+            g = g1 + (g0-g1)*(k-1)/(nTones-1)
+            println(io, "\\definecolor{", prefix, "c", k, "}{gray}{", f(g), "}")
+            println(io, "\\tikzset{", prefix, k, "/.style={fill=", prefix, "c", k, ",draw=", prefix, "c", k, ",line width=0.15pt,line join=round}}")
+        end
     end
-end
-println(io, "% Coordinates of the origins (-o) and axes' ends (-1, -2, -3) of the frames, and of the label of the sweep angle, to be called inside the picture")
-println(io, "\\newcommand{\\defineFrames}{%")
-for (name, origin, Rm, ℓ) in frames
-    println(io, "\\coordinate (", name, "-o) at ", pt(origin), ";%")
-    for i in 1:3
-        println(io, "\\coordinate (", name, "-", i, ") at ", pt(origin + ℓ*Rm[:,i]), ";%")
+    println(io, "% Coordinates of the origins (-o) and axes' ends (-1, -2, -3) of the frames, and of the label of the sweep angle, to be called inside the picture")
+    println(io, "\\newcommand{\\defineFrames}{%")
+    for (name, origin, Rm, ℓ) in frames
+        println(io, "\\coordinate (", name, "-o) at ", pt(origin), ";%")
+        for i in 1:3
+            println(io, "\\coordinate (", name, "-", i, ") at ", pt(origin + ℓ*Rm[:,i]), ";%")
+        end
     end
-end
-hasAerodynamics && println(io, "\\coordinate (sweep) at ", pt(arcLabel), ";%")
-println(io, "}")
-println(io, "% Arc of the sweep angle and beam reference axes")
-hasAerodynamics && println(io, "\\def\\sweepArc{", join(pt.(arc), " -- "), "}")
-println(io, "\\def\\axisUndeformed{", join(pt.(axisU), " -- "), "}")
-println(io, "\\def\\axisDeformed{", join(pt.(axisD), " -- "), "}")
-println(io, "% Wings (faces sorted from the farthest to the nearest to the camera)")
-for (name, primitives) in (("Undeformed", primitivesU), ("Deformed", primitivesD))
-    println(io, "\\newcommand{\\draw", name, "Wing}{%")
-    foreach(p -> println(io, p[2], "%"), primitives)
+    hasAerodynamics && println(io, "\\coordinate (sweep) at ", pt(arcLabel), ";%")
     println(io, "}")
+    println(io, "% Arc of the sweep angle and beam reference axes")
+    hasAerodynamics && println(io, "\\def\\sweepArc{", join(pt.(arc), " -- "), "}")
+    println(io, "\\def\\axisUndeformed{", join(pt.(axisU), " -- "), "}")
+    println(io, "\\def\\axisDeformed{", join(pt.(axisD), " -- "), "}")
+    println(io, "% Wings (faces sorted from the farthest to the nearest to the camera)")
+    for (name, primitives) in (("Undeformed", primitivesU), ("Deformed", primitivesD))
+        println(io, "\\newcommand{\\draw", name, "Wing}{%")
+        foreach(p -> println(io, p[2], "%"), primitives)
+        println(io, "}")
+    end
+    write(file, String(take!(io)))
+    println("Written ", file)
 end
-write(file, String(take!(io)))
 println("Finished PazyReferenceFramesFigure.jl: tip displacement ", round.(u[end],digits=4), ", tip rotation ", round.(rotation_vector(R[end]),digits=4))

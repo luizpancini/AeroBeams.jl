@@ -4,7 +4,7 @@ using AeroBeams
 steps = :down # :up or :down
 
 # Airspeed sweep parameters
-airspeedRange = :exp # :AB (AeroBeams) or :exp (experimental)
+airspeedRange = :AB # :AB (AeroBeams) or :exp (experimental)
 ΔU = 1
 
 # Root pitch angle [rad]
@@ -47,7 +47,7 @@ x2SG_LE = 50e-3/2    # x2-position: on LE
 x2SG_TE = -50e-3/2   # x2-position: on TE
 x3SG = 2.25e-3/2     # x3-position: on top
 
-# Strain gauge used in the comparisons, and the element whose midpoint (where strains are computed) is closest to it: g7 (element 4, 24.3% of the semispan) for the :nominal mesh, g2 (element 3, 8.7%) for the :refined mesh
+# Element and span location of the reference strain gauge
 SGelem,SGpos = mesh == :refined ? (3,"Near root") : (4,"1/4-span")
 
 # Name of the wingtip rod model, for the outputs

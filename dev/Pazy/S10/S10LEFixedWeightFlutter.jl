@@ -26,8 +26,8 @@ mesh = :refined
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 0e-6
-μRod = 0e-5
+μWing = 2e-5
+μRod = 1e-4
 
 # Aerodynamic solver
 aeroSolver = Indicial()

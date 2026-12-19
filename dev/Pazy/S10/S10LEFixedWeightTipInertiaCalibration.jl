@@ -1,4 +1,4 @@
-# This script is used to calibrate the T1 mode by adjusting the factor applied when applyTipInertiaCorrection=true, correcting Iyy[end], in inertia_matrices_Pazy for the S10 LE Pazy model with the fixed weights (fps=:none) and the rod lumped in the tip (beamWingtipRod=false). The factor of the wing with the FPS is calibrated in S10TipInertiaCalibration.jl. Set the result in tip_inertia_factor_Pazy (src/SampleModels.jl)
+# This script is used to calibrate the T1 mode by adjusting the factor applied when applyTipInertiaCorrection=true, correcting Iyy[end], in inertia_matrices_Pazy for the S10 LE Pazy model with the fixed weights (fps=:none) and the rod lumped in the tip (beamWingtipRod=false, inertia-rod approach). The factor of the wing with the FPS is calibrated in S10TipInertiaCalibration.jl. Set the result in tip_inertia_factor_Pazy (src/SampleModels.jl)
 using AeroBeams
 
 # Sweep angle [rad]

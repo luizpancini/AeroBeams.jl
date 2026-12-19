@@ -14,9 +14,9 @@ fps = :none
 Unom = 42.3
 
 # Time variables [s]
-tf = 30
+tf = 40
 Δt = 1e-4
-probesFrequency = clamp(round(Int,5e-4/Δt), 1, 5)
+probesFrequency = 1
 
 # Airspeed profile: constant at Unom, with a small random noise to induce flutter
 σn = 1e-3 * Unom
@@ -33,14 +33,14 @@ integrationMethod = GeneralizedAlpha(ρ∞=0.8)
 mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = false
+beamWingtipRod = true
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 0e-6
-μRod = 0e-5
+μWing = 2e-5
+μRod = 1e-4
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -227,9 +227,9 @@ ts = 10
 fs = 16
 lfs = 8
 lw = 2
-fftWindow = 2^13
+fftWindow = 2^14
 fftOverlap = 0.5
-psdWindow = 2^14
+psdWindow = 2^16
 if interactivePlots
     plotlyjs()
 else
@@ -237,7 +237,7 @@ else
 end
 
 # Time interval for the root strains PSD [s] (must be within [0,tf] and span at least psdWindow samples)
-tPSDStart = 10
+tPSDStart = 15
 tPSDEnd = isnothing(findfirst(isnan, tipAoA)) ? tf : t[findfirst(isnan, tipAoA)] - 1
 
 # Airspeed
@@ -267,7 +267,8 @@ saveFigs && savefig(string(absPath,"/S10$(rodModel)ConstantAirspeed_",idString,"
 
 # LE strains spectrogram over time
 f_eps, t_eps, S_eps = spectrogram(t, eps_SGLE*1e6; window=fftWindow, overlap=fftOverlap)
-plt_eps_spectrum = heatmap(t_eps, f_eps, S_eps; ylims=[0,100], title="Strains spectrogram", xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+idxF = findall(f_eps .<= 100)
+plt_eps_spectrum = heatmap(t_eps, f_eps[idxF], S_eps[idxF,:]; ylims=[0,100], title="Strains spectrogram", xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 if !isnan(flutterOnsetFreq)
     for k in 1:3
         plot!([0,tf], k*rads2Hz(flutterOnsetFreq)*[1,1], ls=:dash, c=:black, lw=lw, label=false)
@@ -292,7 +293,7 @@ plot!(f_psd[fMask], psd_eps[fMask], lw=lw, c=colors[2], label=false)
 scatter!([fDominant], [psd_eps[fMask][iDominant]], marker=:circle, ms=6, msw=1, mc=:white, msc=:red, label="Dominant")
 if !isnan(flutterOnsetFreq)
     for k in 1:3
-        plot!(k*rads2Hz(flutterOnsetFreq)*[1,1], [minimum(psd_eps[fMask]), maximum(psd_eps[fMask])], ls=:dash, c=:black, lw=lw, label=false)
+        plot!(k*fDominant*[1,1], [minimum(psd_eps[fMask]), maximum(psd_eps[fMask])], ls=:dash, c=:black, lw=lw, label=false)
     end
 end
 display(plt_eps_PSD)

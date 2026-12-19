@@ -23,12 +23,14 @@ U = t -> Unom + noise[clamp(round(Int, t/Δt) + 1, 1, length(noise))]
 # Time integration method for the dynamic solver
 integrationMethod = GeneralizedAlpha(ρ∞=0.8)
 
-# Main wing meshes and number of elements of the wingtip rod beam to evaluate
+# Main wing meshes to evaluate
 meshRange = [:nominal, :refined]
-nElementsWingtipRodRange = [16, 24]
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
 beamWingtipRod = true
+
+# Number of elements of the wingtip rod beam to evaluate (the inertia rod has no discretization, so a single case is run)
+nElementsWingtipRodRange = beamWingtipRod ? [16, 24] : [16]
 
 # Structural damping coefficients for the wing and wingtip rod
 μWing = 0e-6
@@ -58,11 +60,11 @@ mkpath(absPath)
 ## --- Solve dynamic problems ---
 # Solve the dynamic problem for a given mesh and wingtip rod discretization, keeping only the results of interest
 function solve_dynamic_case(mesh,nElementsWingtipRod)
-    # Geometric properties and strain gauge element (whose midpoint is closest to the gauge): g7 (element 4) for the :nominal mesh, g2 (element 3) for the :refined mesh
+    # Geometric properties and element for reference strain gauge
     nElem,L,_,_,_ = geometrical_properties_Pazy(mesh=mesh)
-    SGelem = mesh == :refined ? 3 : 4
+    SGelem = 1
     # Frequency of probed time steps, so that the solution is stored at approximately the same time interval
-    probesFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+    probesFrequency = 1
     # Quantities saved at each probed time step
     probes = (
         tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
@@ -90,7 +92,7 @@ function solve_dynamic_case(mesh,nElementsWingtipRod)
     eps_SGLE = ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_LE
     # Last time before the solution becomes NaN (or final time)
     tValid = isnothing(findfirst(isnan, tipAoA)) ? tf : t[findfirst(isnan, tipAoA)] - 1
-    label = string("mesh = ", mesh, ", rod elements = ", nElementsWingtipRod)
+    label = beamWingtipRod ? string("mesh = ", mesh, ", rod elements = ", nElementsWingtipRod) : string("mesh = ", mesh)
     println("Finished $(label)")
     return (label=label, L=L, t=t, tipOOP=tipOOP, tipAoA=tipAoA, eps_SGLE=eps_SGLE, tValid=tValid)
 end
@@ -129,27 +131,29 @@ end
 
 # Quantities of interest: file tag, signal, time-series label and PSD label
 quantities = [
-    (tag="tipOOP", signal=c->c.tipOOP./c.L*100, ylabel="Tip OOP disp. [% semispan]", psdLabel="Tip OOP PSD [dB]"),
-    (tag="tipAoA", signal=c->rad2deg.(c.tipAoA), ylabel="Tip angle of attack [deg]", psdLabel="Tip AoA PSD [dB]"),
-    (tag="eps_SGLE", signal=c->c.eps_SGLE*1e6, ylabel="LE strains (\$\\mu\\epsilon\$)", psdLabel="LE strains PSD [dB]"),
+    (tag="tipOOP", signal=c->c.tipOOP./c.L*100, ylabel="Tip OOP disp. [% semispan]", psdLabel=nothing),
+    (tag="tipAoA", signal=c->rad2deg.(c.tipAoA), ylabel="Tip angle of attack [deg]", psdLabel=nothing),
+    (tag="eps_SGLE", signal=c->c.eps_SGLE*1e6, ylabel="Near root LE strains (\$\\mu\\epsilon\$)", psdLabel="Near root LE strains PSD [dB]"),
 ]
 
 for q in quantities
     plt_ts = plot(xlabel="Time [s]", ylabel=q.ylabel, xlims=[0,tf], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-    plt_psd = plot(xlabel="Frequency [Hz]", ylabel=q.psdLabel, xlims=[0,100], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+    !isnothing(q.psdLabel) && (plt_psd = plot(xlabel="Frequency [Hz]", ylabel=q.psdLabel, xlims=[0,100], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs))
     for (k,c) in enumerate(cases)
         y = q.signal(c)
         plot!(plt_ts, c.t, y, lw=lw, alpha=alpha, c=colors[k], label=c.label)
         f,psd = psd_case(c,y)
         fMask = 0 .< f .<= 100
-        plot!(plt_psd, f[fMask], psd[fMask], lw=lw, alpha=alpha, c=colors[k], label=c.label)
+        !isnothing(q.psdLabel) && plot!(plt_psd, f[fMask], psd[fMask], lw=lw, alpha=alpha, c=colors[k], label=c.label)
         iDominant = argmax(psd[fMask])
         println("Dominant $(q.tag) frequency in [$(tPSDStart), $(tPSDEnd)] s, $(c.label): $(round(f[fMask][iDominant],digits=1)) Hz")
     end
     display(plt_ts)
     saveFigs && savefig(plt_ts, string(absPath,"/S0$(rodModel)ConstantAirspeedMesh_",idString,"_",q.tag,".pdf"))
-    display(plt_psd)
-    saveFigs && savefig(plt_psd, string(absPath,"/S0$(rodModel)ConstantAirspeedMesh_",idString,"_",q.tag,"_PSD.pdf"))
+    !isnothing(q.psdLabel) && begin
+        display(plt_psd)
+        saveFigs && savefig(plt_psd, string(absPath,"/S0$(rodModel)ConstantAirspeedMesh_",idString,"_",q.tag,"_PSD.pdf"))
+    end
 end
 
 println("Finished S0ConstantAirspeedMeshConv.jl")

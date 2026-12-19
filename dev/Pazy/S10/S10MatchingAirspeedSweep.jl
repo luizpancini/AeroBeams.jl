@@ -18,7 +18,7 @@ integrationMethod = GeneralizedAlpha(ρ∞=ρGenα)
 mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = false
+beamWingtipRod = true
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
@@ -27,8 +27,8 @@ nElementsWingtipRod = 16
 overrideFPS = false
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 0e-6
-μRod = 0e-5
+μWing = 2e-5
+μRod = 1e-4
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -497,6 +497,7 @@ plt_gEps_spectrum_exp = heatmap(t_gEps .+ t_exp[1], f_gEps[idxF], S_gEps[idxF, :
 display(plt_gEps_spectrum_exp)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTESpectrogram_exp.pdf"))
 
+##
 # PSD of the selected gauge TE strains
 minTime = refID == 5209 ? 50 : 
           refID == 4307 ? 72 : 
@@ -513,14 +514,14 @@ f_exp, _, psd_exp = get_FFT_and_PSD(t_exp[timeRangeIndExp], gauge_eps_TE_exp[tim
 tt = title * ", " * gaugeName * " [" * string(round(minTime,digits=1)) * " - " * string(round(maxTime,digits=1)) * " s]"
 
 plt_gEps_psd = plot(title=tt, xlabel="Frequency [Hz]", ylabel="Strain PSD [dB]\n(ref. 1 \$\\mu\\varepsilon^2\$/Hz)", xlims=[0,200], ylims=[-40,80], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:topright)
-plot!(f_exp, 10*log10.(psd_exp); lw=lw, c=epsColors[2], label="Exp.")
-plot!(f_sim, 10*log10.(psd_sim); lw=lw, c=epsColors[1], label="AB")
+plot!(f_exp, 10*log10.(psd_exp); lw=lw, alpha=α, c=epsColors[2], label="Exp.")
+plot!(f_sim, 10*log10.(psd_sim); lw=lw, alpha=α, c=epsColors[1], label="AB")
 display(plt_gEps_psd)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTEPSD.pdf"))
 
 plt_gEps_psdNorm = plot(title=tt, xlabel="Normalized frequency", ylabel="Strain PSD [dB]\n(ref. 1 \$\\mu\\varepsilon^2\$/Hz)", xlims=[0,7], ylims=[-40,80], tickfont=font(ts), guidefont=font(fs), legendfontsize=lfs, legend=:topright)
-plot!(f_exp/flutterFreqExp, 10*log10.(psd_exp); lw=lw, c=epsColors[2], label="Exp.")
-plot!(f_sim/(flutterOnsetFreq/2π), 10*log10.(psd_sim); lw=lw, c=epsColors[1], label="AB")
+plot!(f_exp/flutterFreqExp, 10*log10.(psd_exp); lw=lw, alpha=α, c=epsColors[2], label="Exp.")
+plot!(f_sim/(flutterOnsetFreq/2π), 10*log10.(psd_sim); lw=lw, alpha=α, c=epsColors[1], label="AB")
 display(plt_gEps_psdNorm)
 savePlots && savefig(string(absPath,"/S10$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTEPSDNorm.pdf"))
 

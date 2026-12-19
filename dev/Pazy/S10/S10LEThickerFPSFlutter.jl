@@ -23,8 +23,8 @@ beamWingtipRod = true
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 5e-6
-μRod = 5e-5
+μWing = 0e-6
+μRod = 0e-5
 
 # Aerodynamic solver
 aeroSolver = Indicial()

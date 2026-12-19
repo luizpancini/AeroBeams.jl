@@ -1,7 +1,7 @@
 using AeroBeams, LinearInterpolations, JLD2
 
 # Test (available: ID1008_v1, ID1008_v2, ID1009; reference data in test/referenceData/PazyS0)
-testName = "ID1009"
+testName = "ID1008_v1"
 
 # Part of the test to be run: :full (speed-up, AoA change and speed-down), :up (speed-up only) or :down (speed-down only)
 runPart = :full
@@ -224,24 +224,27 @@ SGEpsTE = (ϵ11SG .- κ2SG*x3SG .- κ3SG*x2SG_TE)
 # Root AoA over time [deg]
 rootAoA = [segmentAoAs[findlast(initialTimes .<= ti)] for ti in t]
 
+# First time at which a condition over the time vector holds, or NaN if it is never met
+firstTime(t, condition) = (i = findfirst(condition); isnothing(i) ? NaN : t[i])
+
 # Flutter onset and offset times
 flutterOnsetTimes = length(segmentAoAs) == 1 ? 
     [
-        t[findfirst(Uprofile.(t) .>= flutterOnsetSpeeds[1])], 
-        t[findfirst((t .> tUpEnd) .& (Uprofile.(t) .<= flutterOffsetSpeeds[1]))]
+        firstTime(t, Uprofile.(t) .>= flutterOnsetSpeeds[1]), 
+        firstTime(t, (t .> tUpEnd) .& (Uprofile.(t) .<= flutterOffsetSpeeds[1]))
     ] : 
     [
-        t[findfirst(Uprofile.(t) .>= flutterOnsetSpeeds[1])], 
-        t[findfirst((t .> finalTimes[1]) .& (Uprofile.(t) .<= flutterOffsetSpeeds[1]))]
+        firstTime(t, Uprofile.(t) .>= flutterOnsetSpeeds[1]), 
+        firstTime(t, (t .> finalTimes[1]) .& (Uprofile.(t) .<= flutterOffsetSpeeds[1]))
     ]
 flutterOffsetTimes = length(segmentAoAs) == 1 ? 
     [
-        t[findfirst(Uprofile.(t) .>= flutterOffsetSpeeds[1])], 
-        t[findfirst((t .> tUpEnd) .& (Uprofile.(t) .<= flutterOnsetSpeeds[1]))]
+        firstTime(t, Uprofile.(t) .>= flutterOffsetSpeeds[1]), 
+        firstTime(t, (t .> tUpEnd) .& (Uprofile.(t) .<= flutterOnsetSpeeds[1]))
     ] : 
     [
-        t[findfirst(Uprofile.(t) .>= flutterOffsetSpeeds[1])], 
-        t[findfirst((t .> finalTimes[1]) .& (Uprofile.(t) .<= flutterOnsetSpeeds[2]))]
+        firstTime(t, Uprofile.(t) .>= flutterOffsetSpeeds[1]), 
+        firstTime(t, (t .> finalTimes[1]) .& (Uprofile.(t) .<= flutterOnsetSpeeds[end]))
     ]
 
 ## Plots
@@ -380,13 +383,13 @@ savePlots && savefig(string(absPath,"/S0$(rodModel)MatchingAirspeedSweep_",idStr
 f_gEps, t_gEps, S_gEps = spectrogram(t, SGEpsTE*1e6, window=windowFFT)
 tt = title * ", " * gaugeName
 idxF = findall(f_gEps .<= 100)
-plt_gEps_spectrum = heatmap(t_gEps .+ t[1], f_gEps[idxF], 10*log10.(S_gEps[idxF, :]); xlims=runWindow, title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+plt_gEps_spectrum = heatmap(t_gEps .+ t[1], f_gEps[idxF], S_gEps[idxF, :]; xlims=runWindow, title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 display(plt_gEps_spectrum)
 savePlots && savefig(string(absPath,"/S0$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTESpectrogram.pdf"))
 
 f_gEps_exp, t_gEps_exp, S_gEps_exp = spectrogram(t_exp, gauge_eps_TE_exp, window=2^11)
 tt = title * ", " * gaugeName * " Exp."
-plt_gEps_spectrum_exp = heatmap(t_gEps_exp .+ t_exp[1], f_gEps_exp, 10*log10.(S_gEps_exp); ylims=[0,100], xlims=runWindow, clims=(-25,135), title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
+plt_gEps_spectrum_exp = heatmap(t_gEps_exp .+ t_exp[1], f_gEps_exp, S_gEps_exp; ylims=[0,100], xlims=runWindow, clims=(-25,135), title=tt, xlabel="Time [s]", ylabel="Frequency [Hz]", c=:rainbow, colorbar_title="Power [dB]", aspect_ratio=:auto, tickfont=font(ts), guidefont=font(fs))
 display(plt_gEps_spectrum_exp)
 savePlots && savefig(string(absPath,"/S0$(rodModel)MatchingAirspeedSweep_",idString,"_",gaugeName,"EpsTESpectrogram_exp.pdf"))
 

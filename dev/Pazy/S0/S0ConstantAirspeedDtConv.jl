@@ -52,7 +52,7 @@ systemSolver = aeroSolver isa DynamicStallSolver ?
 x2SG_LE = 50e-3/2    # x2-position: on LE
 x3SG = 2.25e-3/2     # x3-position: on top
 
-# Strain gauge used in the comparisons, and the element whose midpoint (where strains are computed) is closest to it: g7 (element 4, 24.3% of the semispan) for the :nominal mesh, g2 (element 3, 8.7%) for the :refined mesh
+# Element and span position for reference strain gauge
 SGelem,SGpos = mesh == :refined ? (3,"Near root") : (4,"1/4-span")
 
 # Name of the wingtip rod model, for the outputs
@@ -69,8 +69,8 @@ mkpath(absPath)
 ## --- Solve dynamic problems ---
 # Solve the dynamic problem for a given time step, keeping only the results of interest
 function solve_dynamic_case(Δt)
-    # Frequency of probed time steps, so that the solution is stored at approximately the same time interval
-    probesFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+    # Frequency of probed time steps
+    probesFrequency = 1
     # Quantities saved at each probed time step
     probes = (
         tipAoA = elements -> elements[nElem].aero.stateCache.attachedVars.unsteadyKin.αₑ,
@@ -140,27 +140,29 @@ end
 
 # Quantities of interest: file tag, signal, time-series label and PSD label
 quantities = [
-    (tag="tipOOP", signal=c->c.tipOOP./L*100, ylabel="Tip OOP disp. [% semispan]", psdLabel="Tip OOP PSD [dB]"),
-    (tag="tipAoA", signal=c->rad2deg.(c.tipAoA), ylabel="Tip angle of attack [deg]", psdLabel="Tip AoA PSD [dB]"),
+    (tag="tipOOP", signal=c->c.tipOOP./L*100, ylabel="Tip OOP disp. [% semispan]", psdLabel=nothing),
+    (tag="tipAoA", signal=c->rad2deg.(c.tipAoA), ylabel="Tip angle of attack [deg]", psdLabel=nothing),
     (tag="eps_SGLE", signal=c->c.eps_SGLE*1e6, ylabel="LE strains (\$\\mu\\epsilon\$)", psdLabel="LE strains PSD [dB]"),
 ]
 
 for q in quantities
     plt_ts = plot(xlabel="Time [s]", ylabel=q.ylabel, xlims=[0,tf], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
-    plt_psd = plot(xlabel="Frequency [Hz]", ylabel=q.psdLabel, xlims=[0,100], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs)
+    !isnothing(q.psdLabel) && (plt_psd = plot(xlabel="Frequency [Hz]", ylabel=q.psdLabel, xlims=[0,100], tickfont=font(ts), guidefont=font(fs), legend=:best, legendfontsize=lfs))
     for (k,c) in enumerate(cases)
         y = q.signal(c)
         plot!(plt_ts, c.t, y, lw=lw, alpha=alpha, c=colors[k], label=labels[k])
         f,psd = psd_case(c,y)
         fMask = 0 .< f .<= 100
-        plot!(plt_psd, f[fMask], psd[fMask], lw=lw, alpha=alpha, c=colors[k], label=labels[k])
+        !isnothing(q.psdLabel) && plot!(plt_psd, f[fMask], psd[fMask], lw=lw, alpha=alpha, c=colors[k], label=labels[k])
         iDominant = argmax(psd[fMask])
         println("Dominant $(q.tag) frequency in [$(tPSDStart), $(tPSDEnd)] s, $(labels[k]): $(round(f[fMask][iDominant],digits=1)) Hz")
     end
     display(plt_ts)
     saveFigs && savefig(plt_ts,string(absPath,"/S0$(rodModel)ConstantAirspeedDt_",idString,"_",q.tag,".pdf"))
-    display(plt_psd)
-    saveFigs && savefig(plt_psd,string(absPath,"/S0$(rodModel)ConstantAirspeedDt_",idString,"_",q.tag,"_PSD.pdf"))
+    !isnothing(q.psdLabel) && begin
+        display(plt_psd)
+        saveFigs && savefig(plt_psd,string(absPath,"/S0$(rodModel)ConstantAirspeedDt_",idString,"_",q.tag,"_PSD.pdf"))
+    end
 end
 
 println("Finished S0ConstantAirspeedDtConv.jl")

@@ -154,7 +154,7 @@ function tip_inertia_factor_Pazy(Λ, config, fixedWeight)
     if ΛDeg == 0
         return 1.10
     elseif fixedWeight
-        factors = Dict((10,:LE) => 1.11, (20,:LE) => 1.19)
+        factors = Dict((10,:LE) => 1.09, (20,:LE) => 1.19)
         haskey(factors, (ΛDeg,config)) || throw(ArgumentError("the tip inertia factor of the Pazy wing with the fixed weights lumped in the tip is not calibrated for the sweep angle $(ΛDeg)° and the tip mass configuration :$config"))
         return factors[(ΛDeg,config)]
     else
@@ -938,14 +938,14 @@ function pazy_fixed_tip_inertias(; Λ::Real, tipMassConfig::Symbol, fps::Symbol=
     # Return empty arrays if the fixed weights are in the inertia matrices of the wing (rod not modeled as a beam), or if fps is not :none (either :nominal or :thicker)
     (!beamWingtipRod || fps != :none) && return zeros(0), Vector{Vector{Float64}}(), Vector{Matrix{Float64}}()
 
-    # Tip mass (ring-shaped) properties (assumed, see /dev/Pazy/General/images/S20_20g_configuration.png)
+    # Tip mass (shaft collar) properties (assumed, see /dev/Pazy/General/images/S20_20g_configuration.png)
     Ri = 0.01/2
     Ro = 2*Ri
-    h = Λis10deg ? 0.008 : 0.011
+    h = Λis10deg ? 0.0055 : 0.011
     ρ = 7800
     ring = ring_inertia_properties(Ri, Ro, h, ρ)
 
-    # Position of the center of the ring along the rod, from its leading edge end [m] (positive aft, i.e., towards the spar)
+    # Position of the center of the ring along the rod, from its leading edge end [m] (positive aft, i.e., towards the spar). Values are estimates
     offsetFromTip = Λis10deg ? 0 : 2h
 
     # The data of the tip masses are resolved in the Nastran/Rod frame (x/x1 along the rod, positive aft from its leading edge, y/x2 spanwise unswept, z/x3 vertical), relative to the tip node of the wing

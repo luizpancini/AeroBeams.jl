@@ -7,11 +7,11 @@ using AeroBeams, Random
 Unom = 45
 
 # Final time [s]
-tf = 20
+tf = 30
 
 # Time step [s]
 Δt = 1e-4
-probesFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+probesFrequency = 1
 
 # Airspeed profile: constant at Unom, with a small random noise to induce flutter
 σn = 1e-3 * Unom
@@ -33,6 +33,9 @@ beamWingtipRod = true
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
 
+# Name of the wingtip rod model, for the outputs
+rodModel = beamWingtipRod ? "BeamRod" : "InertiaRod"
+
 # Structural damping coefficients for the wing and wingtip rod to evaluate. All combinations (grid) are simulated
 μWingRange = [0,5]*1e-6
 μRodRange = [0,5]*1e-5
@@ -52,8 +55,7 @@ systemSolver = aeroSolver isa DynamicStallSolver ?
 x2SG_LE = 50e-3/2    # x2-position: on LE
 x3SG = 2.25e-3/2     # x3-position: on top
 
-# Element whose midpoint (where strains are computed) is closest to the strain gauge g7 (≈40% of the semispan), located at 225 mm from the root along the reference axis
-tMid = (nodalPositions[1:end-1] .+ nodalPositions[2:end])/2 * L
+# Element and span position for reference strain gauge
 SGelem,SGpos = mesh == :refined ? (3,"Near root") : (4,"1/4-span")
 
 # Case ID
@@ -142,7 +144,7 @@ for (k,c) in enumerate(cases)
     println("Dominant LE strain frequency, $(labels[k]): $(round(f[fMask][iDominant],digits=1)) Hz")
 end
 display(plt_all)
-saveFigs && savefig(plt_all,string(absPath,"/S0ConstantAirspeedDampingConv_",idString,"_SGPSD_allCases.pdf"))
+saveFigs && savefig(plt_all,string(absPath,"/S0$(rodModel)ConstantAirspeedDampingConv_",idString,"_SGPSD_allCases.pdf"))
 
 # Each case separately
 for (k,c) in enumerate(cases)
@@ -150,7 +152,7 @@ for (k,c) in enumerate(cases)
     plt_case = plot(xlabel="Frequency [Hz]", ylabel="LE strains PSD [dB]", xlims=[0,100], title=string(SGpos, " LE strains, ", labels[k]), tickfont=font(ts), guidefont=font(fs))
     plot!(plt_case, f[fMask], psd[fMask], lw=lw, c=colors[k], label=false)
     display(plt_case)
-    saveFigs && savefig(plt_case,string(absPath,"/S0ConstantAirspeedDampingConv_",idString,"_SGPSD_muWing",c.μWing,"_muRod",c.μRod,".pdf"))
+    saveFigs && savefig(plt_case,string(absPath,"/S0$(rodModel)ConstantAirspeedDampingConv_",idString,"_SGPSD_muWing",c.μWing,"_muRod",c.μRod,".pdf"))
 end
 
 println("Finished S0ConstantAirspeedDampingConv.jl")

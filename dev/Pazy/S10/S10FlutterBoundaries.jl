@@ -20,14 +20,14 @@ aeroSolver = Indicial()
 mesh = :refined
 
 # Flag to model the wingtip rod as a beam (true) or with its inertia only (false)
-beamWingtipRod = false
+beamWingtipRod = true
 
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
 
 # Structural damping coefficients for the wing and wingtip rod
-μWing = 0e-6
-μRod = 0e-5
+μWing = 2e-5
+μRod = 1e-4
 
 # Fixed geometrical and discretization properties
 nElem,L,chord,referenceAxis,_ = geometrical_properties_Pazy(; Λ=Λ, mesh=mesh)

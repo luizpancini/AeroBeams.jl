@@ -186,7 +186,8 @@ function specific_force(state,r,aA,R0,gravity)
 end
 
 # Elements around a sensor position, and the weight of the second one in the linear interpolation of the readings at the midpoints of the elements (where the sectional variables are computed)
-elementMidpoints = [element.geometry.x1 for element in dynamicModel.assemblyData.elements]
+# Midpoints of the wing elements (the wingtip rod elements, if modeled, come after them, with their own span coordinate)
+elementMidpoints = [element.geometry.x1 for element in dynamicModel.assemblyData.elements[1:nElem]]
 function sensor_interpolation(x)
     e1 = findlast(elementMidpoints .<= x)
     e2 = e1 + 1

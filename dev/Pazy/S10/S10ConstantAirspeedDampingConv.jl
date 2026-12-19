@@ -14,11 +14,11 @@ fps = :none
 Unom = 42.3
 
 # Final time [s]
-tf = 20
+tf = 30
 
 # Time step [s]
 Δt = 1e-4
-probesFrequency = clamp(round(Int,2e-4/Δt), 1, 5)
+probesFrequency = 1
 
 # Airspeed profile: constant at Unom, with a small random noise to induce flutter
 σn = 1e-3 * Unom
@@ -40,9 +40,9 @@ beamWingtipRod = true
 # Number of elements of the wingtip rod beam (used only if beamWingtipRod is true)
 nElementsWingtipRod = 16
 
-# Structural damping coefficients for the wing and wingtip rod to evaluate. All combinations (grid) are simulated
-μWingRange = [0,5]*1e-6
-μRodRange = [0,5]*1e-5
+# Structural damping coefficients for the main wing and wingtip rod to evaluate
+μWingRange = [0,5,10]*1e-6
+μRodRange = [0,5,10]*1e-5
 
 # Aerodynamic solver
 aeroSolver = Indicial()
@@ -62,7 +62,7 @@ systemSolver = aeroSolver isa DynamicStallSolver ?
 x2SG_LE = 50e-3/2    # x2-position: on LE
 x3SG = 2.25e-3/2     # x3-position: on top
 
-# Element whose midpoint (where strains are computed) is closest to the strain gauge g7 (≈40% of the semispan), located at 225 mm from the root along the reference axis
+# Element and span location of the reference strain gauge
 tMid = (nodalPositions[1:end-1] .+ nodalPositions[2:end])/2 * L
 SGelem,SGpos = mesh == :refined ? (argmin(abs.(tMid .- 0.225)),"40% span") : (argmin(abs.(tMid .- 0.330)),"60% span")
 
